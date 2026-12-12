@@ -1,6 +1,6 @@
 {
   "assemblies": [
-    "bin/Debug/net9.0/backend.dll"
+    "bin/Debug/net10.0/backend.dll"
   ],
   "outputPath": "./../../typegen/generated",
   "typeScriptFileExtension": "ts",

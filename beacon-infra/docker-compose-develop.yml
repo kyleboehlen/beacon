@@ -51,7 +51,7 @@ services:
       - beacon-network
 
   backend-test:
-    image: mcr.microsoft.com/dotnet/sdk:9.0-alpine
+    image: mcr.microsoft.com/dotnet/sdk:10.0-alpine
     container_name: beacon-xunit
     working_dir: /src/backend.Tests
     volumes:
