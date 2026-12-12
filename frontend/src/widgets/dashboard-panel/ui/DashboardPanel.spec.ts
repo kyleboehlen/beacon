@@ -3,7 +3,6 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import DashboardPanel from './DashboardPanel.vue'
 import { useGameStore } from '@/entities/_game'
-import { useEconStore } from '@/entities/econ'
 import { TechKey } from '@/entities/econ'
 import type { RulesConfig } from '@/entities/rules'
 import { TechLevelTree } from '@/shared/ui/tech-level-tree'
@@ -28,12 +27,10 @@ describe('DashboardPanel', () => {
 
   it('renders one tech tree per derived tech state entry when rules exist', () => {
     const gameStore = useGameStore()
-    const econStore = useEconStore()
     gameStore.setGame()
     if (!gameStore.game) throw new Error('game should be instantiated')
     gameStore.game.rules = {} as RulesConfig
-
-    econStore.setTechDefinitions([
+    gameStore.game.techDefinitions = [
       {
         key: TechKey.Attack,
         displayName: 'Attack',
@@ -56,7 +53,7 @@ describe('DashboardPanel', () => {
         notes: null,
         levelNotes: null,
       },
-    ])
+    ]
 
     const wrapper = mount(DashboardPanel)
     const trees = wrapper.findAllComponents(TechLevelTree)

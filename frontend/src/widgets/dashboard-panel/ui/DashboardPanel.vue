@@ -26,7 +26,7 @@ const emit = defineEmits<{
       </div>
 
       <div class="w-1/4 min-w-[320px] p-4">
-        <TechTreeChart />
+        <TechTreeChart mode="read" />
       </div>
     </div>
   </div>

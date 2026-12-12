@@ -11,7 +11,7 @@ export const useEconStore = defineStore('econ', () => {
   const econRounds = ref<EconTransaction[]>([])
   const techUpgrades = ref<TechUpgradeTransaction[]>([])
   const activeRound = ref<EconTransaction>({
-    round: 1,
+    round: 1, // <-- this is pointless and derivable. Or not? is it possible to have an econ phase with no actions? No, still would be an empty econ phase
     mineralIncome: 0,
     colonyIncome: 0,
     bid: 0,
@@ -120,4 +120,20 @@ export const useEconStore = defineStore('econ', () => {
     commitActiveRound,
     clearEconState,
   }
+}, {
+  persist: {
+    serializer: {
+      serialize: (state) => JSON.stringify({
+        ...state,
+        pendingUpgrades: Object.fromEntries(state.pendingUpgrades as Map<string, TechUpgradeTransaction>),
+      }),
+      deserialize: (value) => {
+        const parsed = JSON.parse(value)
+        return {
+          ...parsed,
+          pendingUpgrades: new Map(Object.entries(parsed.pendingUpgrades ?? {})),
+        }
+      },
+    },
+  },
 })

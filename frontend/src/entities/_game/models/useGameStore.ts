@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import type { Game } from './types'
 import type { RulesConfig, RuleOption } from '@/entities/rules'
 import { RulesConfigStatus, useRulesConfigStore } from '@/entities/rules'
-import type { TechDefinition } from '@/entities/econ'
+import type { TechDefinition, TechStateEntry } from '@/entities/econ'
 import { useEconStore } from '@/entities/econ'
 
 const filterTechDefinitionsByRules = (rulesConfig: RulesConfig, allTechDefs: TechDefinition[]) =>
@@ -39,7 +39,17 @@ export const useGameStore = defineStore(
     // Reason for ternary: if game is not instantiated you will get unexpected behavior
     const hasRules = computed(() => isGameInstantiated.value ? game.value?.rules !== null : false)
 
-    const techState = computed(() => econStore.techState)
+    const techState = computed<TechStateEntry[]>(() =>
+      (game.value?.techDefinitions ?? []).map(definition => {
+        const committedCount = econStore.techUpgrades.filter(u => u.tech === definition.key).length
+        const stagedCount = [...econStore.pendingUpgrades.values()].filter(u => u.tech === definition.key).length
+        return {
+          definition,
+          currentLevel: definition.startingLevel + committedCount,
+          stagedLevel: definition.startingLevel + committedCount + stagedCount,
+        }
+      })
+    )
 
     // Available CP = historical mineral income
     //              - historical upgrade costs
@@ -135,9 +145,9 @@ export const useGameStore = defineStore(
     }
 
     const econ = {
-      activeRound: econStore.activeRound,
-      pendingUpgrades: econStore.pendingUpgrades,
-      techDefinitions: econStore.techDefinitions,
+      activeRound: computed(() => econStore.activeRound),
+      pendingUpgrades: computed(() => econStore.pendingUpgrades),
+      techDefinitions: computed(() => econStore.techDefinitions),
       techState: computed(() => econStore.techState),
       createNewRound: econStore.createNewRound,
       setMineralIncome: econStore.setMineralIncome,
