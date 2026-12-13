@@ -108,6 +108,14 @@ Content-Type: application/json
         client.assert(fighters.referenceNumber === "15.0", "fighters.referenceNumber should come from the server");
         client.assert(fighters.rulePage === 16, "fighters.rulePage should come from the server");
     });
+
+    client.test("Server sets createdAt and updatedAt, ignoring the client's 2025 timestamps", function() {
+        var rulesConfig = response.body.payload.rulesConfig;
+        var fiveMinutes = 5 * 60 * 1000;
+        client.assert(Math.abs(Date.now() - Date.parse(rulesConfig.createdAt)) < fiveMinutes, "createdAt should be now, not the client's value");
+        client.assert(Math.abs(Date.now() - Date.parse(rulesConfig.updatedAt)) < fiveMinutes, "updatedAt should be now, not the client's value");
+        client.global.set("createdRulesConfigCreatedAt", rulesConfig.createdAt);
+    });
 %}
 
 ### Rules - Get RulesConfig by ID
@@ -178,6 +186,41 @@ Content-Type: application/json
         var rulesConfig = response.body.payload.rulesConfig;
         client.assert(rulesConfig.msPipelines.value === false, "msPipelines should be false after update");
         client.assert(rulesConfig.defenseSatelliteNetworks.value === true, "defenseSatelliteNetworks should be true after update");
+    });
+
+    client.test("Update keeps the stored createdAt and sets updatedAt, ignoring the client's timestamps", function() {
+        var rulesConfig = response.body.payload.rulesConfig;
+        var storedCreatedAt = client.global.get("createdRulesConfigCreatedAt");
+        client.assert(Date.parse(rulesConfig.createdAt) === Date.parse(storedCreatedAt), "createdAt should stay the value Create stored");
+        client.assert(Date.parse(rulesConfig.updatedAt) >= Date.parse(storedCreatedAt), "updatedAt should be the server's time, not the client's 2025 value");
+    });
+%}
+
+### Rules - Update RulesConfig that doesn't exist
+PUT {{baseUrl}}/api/Rules/UpdateRulesConfig/000000000000000000000000
+Content-Type: application/json
+
+{
+  "rulesConfig": {
+    "id": "000000000000000000000000",
+    "status": 0,
+    "createdAt": "2025-01-01T00:00:00Z",
+    "updatedAt": "2025-01-01T00:00:00Z",
+    "fighters": { "value": true }
+  }
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response reports the rules config wasn't found", function() {
+        client.assert(response.body.success === false, "Success should be false");
+        client.assert(
+            response.body.errors[0].message.indexOf("No rules config found with id 000000000000000000000000") !== -1,
+            "Error should say no rules config was found"
+        );
     });
 %}
 

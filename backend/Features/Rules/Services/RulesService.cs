@@ -22,6 +22,10 @@ public class RulesService(IMongoDatabase database)
         if (violations.Length > 0)
             throw new InvalidOperationException(string.Join("; ", violations));
 
+        // The server owns the timestamps; any the client sent are ignored.
+        mergedRulesConfig.CreatedAt = DateTime.UtcNow;
+        mergedRulesConfig.UpdatedAt = mergedRulesConfig.CreatedAt;
+
         await _rulesConfigs.InsertOneAsync(mergedRulesConfig);
         return mergedRulesConfig;
     }
@@ -41,11 +45,16 @@ public class RulesService(IMongoDatabase database)
         if (violations.Length > 0)
             throw new InvalidOperationException(string.Join("; ", violations));
 
+        var stored = await _rulesConfigs.Find(r => r.Id == id).FirstOrDefaultAsync();
+        if (stored == null) return false;
+
         // The route id identifies the config; an id in the body is ignored (Mongo's _id can't change on replace).
+        // The server owns the timestamps: createdAt stays as stored, updatedAt is now.
         mergedRulesConfig.Id = id;
+        mergedRulesConfig.CreatedAt = stored.CreatedAt;
         mergedRulesConfig.UpdatedAt = DateTime.UtcNow;
         var result = await _rulesConfigs.ReplaceOneAsync(r => r.Id == id, mergedRulesConfig);
-        return result.ModifiedCount > 0;
+        return result.MatchedCount > 0;
     }
 
     public async Task<bool> DeleteRulesConfig(string id)
@@ -59,7 +68,8 @@ public class RulesService(IMongoDatabase database)
     //   so a config loaded from the DB has no code-declared fields until it is merged.
     // - Writes: Create and Update merge the request before validating and saving, so a client cannot
     //   change rule metadata or skip relationship validation by sending its own ruleRelationships.
-    // From the input: Id, Status, CreatedAt, UpdatedAt and each rule's Value.
+    // From the input: Id, Status, CreatedAt, UpdatedAt and each rule's Value. On writes, Create and Update then
+    // overwrite the timestamps (server-owned), and Update overwrites Id with the route id.
     // From the defaults: each rule's Key, Description, Category, ReferenceNumber and RulePage, and RuleRelationships.
     // A rule option that is null in the input keeps its default Value.
     // Reflection means new rules added to RulesConfig are picked up automatically with no changes here.
