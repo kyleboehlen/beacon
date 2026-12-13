@@ -37,9 +37,9 @@ N/A: no `.vue` changes.
 ## Steps
 
 ### Step 1 — Make the merge a shared, testable seam (PR A)
-**Goal:** `RulesService.MergeWithDefaults` becomes `public static` with its current behavior pinned by xunit tests. No behavior change.
+**Goal:** `RulesService.MergeWithDefaults` becomes `public static` with its current behavior pinned by xunit tests. No behavior change. `GetDefaultRulesConfig` also becomes `public static` (it uses no instance state), and `MergeWithDefaults` keeps calling it, so the defaults have exactly one source.
 
-**Files:** `backend/Features/Rules/Services/RulesService.cs`, `backend.Tests/RulesServiceTests.cs`
+**Files:** `backend/Features/Rules/Services/RulesService.cs`, `backend/Controllers/Rules/RulesController.cs` (call `RulesService.GetDefaultRulesConfig()` statically), `backend.Tests/RulesServiceTests.cs`
 
 **Seams (pre-agreed):**
 - `RulesService.MergeWithDefaults(RulesConfig)` (xunit) — catches which fields come from the input versus the defaults; misses whether Create/Update call it (step 2's HTTP tests cover that)

@@ -1,14 +1,21 @@
 ---
 name: execute-plan
-description: Execute a plan written by implementation-plan, one step at a time. Each step runs test-first in a fresh sub-agent while a lookahead sub-agent prepares the next step; the user commits and runs manual tests between steps. Ends with an architecture scan, code review, PR and CodeRabbit triage. Use when the user wants to execute or implement a plan file.
+description: Execute a plan written by implementation-plan, one step at a time. You implement each step test-first in the main thread while a lookahead sub-agent prepares the next step, then a fresh verifier sub-agent reviews the step and checks the containers; the user runs manual tests and commits between steps. Ends with an architecture scan, code review, PR and CodeRabbit triage. Use when the user wants to execute or implement a plan file.
 disable-model-invocation: true
 ---
 
 # Execute Plan
 
-You are the **orchestrator**. You don't write production code yourself. You run sub-agents, check their work against the containers, and pause for the user. Every sub-agent starts with a fresh context window and gets everything it needs in its prompt.
+**You implement every step yourself, in the main thread**, so the user sees and approves each change in the IDE, can redirect you mid-step, and nothing the user decided gets lost in a handoff. Sub-agents do only the work that benefits from a fresh, unbiased context:
 
-Never commit (see `CLAUDE.md`). Never merge.
+- **Lookahead** (one step ahead): proposed tests, a suggested diff, and drift notes for the next step.
+- **Verifier** (after each step): independent review of the step and of the containers.
+
+Every sub-agent starts with a fresh context window and gets everything it needs in its prompt, including: never modify repo files outside `.scratch/`, and never run git commands that change state. The lookahead writes its proposals under `.scratch/plans/<issue>/` by whatever means is quickest (shell, scripts or Write). Those are scratch proposals the user doesn't review there, so they shouldn't produce IDE diffs. The verifier writes nothing.
+
+**You** make every real change to repo files with the Edit/Write tools (never python, sed, shell redirection or scripts), so the user sees each change exactly once, as an IDE diff. Never commit unless the user explicitly asks (see `CLAUDE.md`). Never merge.
+
+To keep the main context bounded, start a fresh session per PR when the conversation gets long; the plan file and `.scratch/plans/<issue>/` hold everything needed to resume.
 
 ## Inputs
 
@@ -57,7 +64,7 @@ Before step 1, run a **lookahead** sub-agent (see below) for step 1. Time may ha
 
 Plans are split into the smallest possible PRs (the plan's PRs table). Work one PR at a time, in merge order:
 
-1. Create the PR's branch from `master` (ask the user first if they create branches themselves). If the previous PR isn't merged yet, ask the user whether to wait or stack this branch on the previous one.
+1. Create the PR's branch yourself, from an up-to-date `master` (`git switch master && git pull --ff-only && git switch -c <branch>`), using the branch name in the plan's PRs table. If the previous PR isn't merged yet, ask the user whether to wait or stack this branch on the previous one.
 2. Run the step loop (section 2.1) for that PR's steps only.
 3. Run the PR review (section 3) and pull request (section 4) for that PR.
 4. Move to the next PR only after the user says this one is merged, or that they chose to stack.
@@ -68,19 +75,18 @@ Keep each PR as small as the plan says. If a step is growing beyond one behavior
 
 For each step N in the current PR:
 
-### 2a. Executor (step N)
+### 2a. Implement step N (you, main thread)
 
-Spawn a fresh sub-agent with:
+Implement step N test-first, following `.agents/skills/tdd/SKILL.md` including its Beacon sections. The seams listed in step N are pre-agreed.
 
-- The plan path, the full text of step N, and the plan's Goal, Decisions, Accessibility requirements and Docs to update sections.
-- The lookahead package for step N: `.scratch/plans/<issue>/step-<N>/` (`tests/`, `suggested.diff`, `drift.md`).
-- The brief:
-  > Implement step N test-first. Read and follow `.agents/skills/tdd/SKILL.md`, including its Beacon sections. The seams listed in step N are pre-agreed, so don't ask about them. The lookahead package is a **proposal**: adopt its tests one at a time (each must fail before you write code for it; a proposed test that passes before any code is suspect, so report it). Use `suggested.diff` as a reference, not a patch to apply blindly. Update every doc step N lists, in this step. Don't touch work belonging to other steps. Never run `git commit`. Don't edit files under `.scratch/`.
-  > Report back: files changed; each test added and the container it runs in; container status (from logs); docs updated; anything in the plan that turned out wrong; manual tests for the user (Do → Expect), starting from the plan's list and adding any you discovered.
+- The lookahead package for step N (`.scratch/plans/<issue>/step-<N>/`: `tests/`, `suggested.diff`, `drift.md`) is a **proposal**. Adopt its tests one at a time: each must fail before you write code for it, and a proposed test that passes before any code is suspect. Treat `suggested.diff` as a reference. Check every shortcut it takes against the plan's Decisions; for example, don't bypass an existing function just to make something static.
+- Make small, focused Edit calls so each IDE diff is easy to review. If the user rejects an edit, stop and ask why before trying anything else.
+- Update every doc step N lists, in this step. Don't touch work belonging to other steps or edit files under `.scratch/`.
+- Read the container logs after each change, as the strategy files describe.
 
 ### 2b. Lookahead (step N+1), in parallel with 2a
 
-Spawn a second fresh sub-agent **at the same time as the executor**, in the background, with:
+Spawn a fresh sub-agent **when you start step N**, in the background, with:
 
 - The plan path and the full text of step N+1 (skip this if N is the last step).
 - The brief:
@@ -93,18 +99,29 @@ Proposed tests stay in `.scratch/` so the watch-mode containers don't run them e
 
 ### 2c. Re-check the lookahead
 
-When the executor finishes, send the lookahead agent the executor's actual diff (`git diff`). Ask it to update all three outputs for anything step N changed. Use SendMessage so it keeps its context.
+When step N is implemented, send the lookahead agent your actual diff (`git diff`). Ask it to update all three outputs for anything step N changed. Use SendMessage so it keeps its context.
 
-### 2d. Verify
+### 2d. Verifier (step N)
 
-Don't trust the reports alone. Read the container logs yourself. All three must be green. Check that every doc step N lists was actually changed. If something is red or missing, send it back to a fresh executor sub-agent with the failure, and repeat until it's fixed.
+Spawn a fresh verifier sub-agent. It gets **only** the plan path, the full text of step N, the plan's Decisions and Docs to update sections, the step's diff (`git diff` plus untracked files), and `.agents/DOCS-INDEX.md`. It gets none of the conversation, so our reasoning doesn't bias it. The brief:
+
+> You are the independent verifier for step N. Don't modify any files.
+> 1. **Containers:** read `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` yourself, using the commands in `.agents/commands/vitest.md`, `xunit.md` and `http-tests.md`. Report each one's result. Expected failures are only those step N's text says remain.
+> 2. **Review:** follow `.agents/skills/beacon-code-review/SKILL.md` with the step's diff as the change and step N's text as the spec: Standards, Spec, Docs, and Accessibility (only when `.vue` files changed). Run the axes yourself rather than spawning more sub-agents.
+> 3. **Tests:** check each new or changed test against the anti-patterns in `.agents/skills/tdd/SKILL.md`: tautological expected values, tests tied to implementation details, mocks that drift from reality, and tests at seams step N doesn't list.
+> 4. **Verdict:** either **ready for commit**, or a numbered list of findings to fix first. Each finding gets a file:line, the rule or spec line it breaks, and whether it's **blocking**. Flag separately anything suggesting the **plan itself** is wrong. Under 400 words.
+
+Then:
+- Fix the verifier's blocking findings yourself, test-first where behavior changes, and re-run the verifier if the fixes were more than trivial.
+- Findings that are really separate problems become tickets (ask first), not fixes in this step.
+- If the verifier says the plan is wrong, bring that to the user before fixing anything.
 
 ### 2e. Pause for the user
 
 Present, then **stop and wait**:
 
 - What step N changed (`git diff --stat`) and which tests were added, per container
-- Container status
+- The verifier's verdict and container results, plus what you fixed in response
 - Docs updated
 - **Manual tests**: the Do → Expect list for the user to run now
 - The lookahead's `drift.md` for step N+1, blocking items first
@@ -112,15 +129,15 @@ Present, then **stop and wait**:
 
 Continue only when the user says the step is committed and reports manual test results.
 
-- A failed manual test goes back to a fresh executor sub-agent (it becomes a new red test where a container can catch it), then you pause again.
+- A failed manual test becomes a new red test where a container can catch it. You fix it, the verifier runs again, then you pause again.
 - Confirm with `git status` that step N's changes are committed before continuing.
 - If `drift.md` has a **blocking** item, settle it with the user before step N+1. If the plan must change, show the edit and make it only after the user agrees.
 
 ## 3. PR review (every PR)
 
 1. **Architecture scan (end), last PR only:** call the Skill tool with "improve-codebase-architecture" in its end-of-plan stage, scoped to everything the plan changed. Findings become fixes only if the user says so, in a separate small PR where possible. Otherwise they become issues.
-2. **Code review:** call the Skill tool with "beacon-code-review" with `master` as the fixed point (or the previous PR's branch, when stacked). That runs all four axes: Standards, Spec, Docs, Accessibility. The Spec axis reviews against this PR's steps, not the whole plan.
-3. **Triage review findings with the user:** fix now, new issue, or waived. Fixes run through fresh executor sub-agents (test-first), with a pause for the user's commit after each batch.
+2. **Code review:** call the Skill tool with "beacon-code-review" with `master` as the fixed point (or the previous PR's branch, when stacked). That runs all four axes: Standards, Spec, Docs, Accessibility. Every step already had a verifier, so this review focuses on what spans steps: Spec against all of this PR's steps, Docs consistency across steps, and duplication between steps.
+3. **Triage review findings with the user:** fix now, new issue, or waived. You make the fixes yourself (test-first), with a pause for the user's commit after each batch.
 4. **Definition of done:** go through the plan's per-PR checklist (and, on the last PR, the whole-plan checklist) item by item. All three containers green.
 
 ## 4. Pull request (every PR)
@@ -130,7 +147,7 @@ Continue only when the user says the step is committed and reports manual test r
 3. Comment `@coderabbitai review` on the PR.
 4. Wait for CodeRabbit's review to land (`gh pr view <number> --comments` and `gh api repos/kyleboehlen/beacon/pulls/<number>/comments`). Don't poll in a tight loop.
 5. **Triage first. Don't fix anything yet.** Present a table of every CodeRabbit comment: file:line, its point, and your recommendation (**fix**, **won't fix** with a reason, **question**, or **already handled**). The user decides each one.
-6. Fixes the user approves run through fresh executor sub-agents (test-first). Pause for the user's commit and push.
+6. You make the fixes the user approves (test-first), then run a verifier on them. Pause for the user's commit and push.
 7. Ask before replying to or resolving CodeRabbit threads.
 8. Stop there. **The user merges.** Then return to the PR loop for the next PR.
 
