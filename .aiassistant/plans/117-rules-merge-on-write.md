@@ -1,0 +1,105 @@
+# Plan: Fix failing rules.http tests by merging writes onto defaults (#117)
+
+## Goal
+Creating or updating a rules config builds it from the server's default rules config and takes only each rule's value (and the config status) from the client. Code-declared rule metadata (key, description, category, reference number, rule page) and rule relationships always come from the server. The 6 failing `rules.http` requests pass with their payloads unchanged, and a client can no longer skip relationship validation by sending its own `ruleRelationships`.
+
+## Links
+- Issue: #117 (parent: #74; blocks #114)
+- Parent plan: `.aiassistant/plans/74-econ-tech-tree-dashboard.md` (Phase 1.4)
+- Architecture scan: candidate A adopted; candidate B → #118; candidate C folded in only if step 2 touches both `MergeWithDefaults` and `ValidateRuleRelationships`
+
+## Out of scope
+- Values-only request contract → #118
+- Server-owned `createdAt` / `updatedAt` → #118
+- Restricting client-set `Status` → #118 (the frontend lock flow sets `Status = Active` client-side today)
+
+## Decisions
+- Writes reuse the read path's merge (`MergeWithDefaults`), which becomes the single place that decides what a client may set. Why: one module owns the client/server field split for both directions, and it closes the `ruleRelationships` bypass.
+- `Key` stops being `required`, and it is never read from the client. Why: just dropping `required` is unsafe, because `RuleKey`'s zero value is `MsPipelines`, so the merge must supply the key.
+- `Status` stays client-settable for now. Why: `lockRulesConfig` in the frontend depends on it.
+- No ADR: this is easy to reverse and not surprising once the merge exists.
+
+## Docs to update
+| Doc | Change | Step |
+|---|---|---|
+| Comment on `MergeWithDefaults` in `RulesService.cs` | Say it is used for both reads and writes, and list which fields come from the client | 2 |
+
+No architecture doc describes the rules write contract. Generated TypeScript is unchanged (`key: RuleKey` stays as it is; TypeGen ignores `required`, see `description`).
+
+## Accessibility requirements
+N/A: no `.vue` changes.
+
+## PRs
+| PR | Steps | Branch | Merges after |
+|---|---|---|---|
+| A — Rules writes merge onto defaults | 1–2 | `117-rules-merge-on-write` | — |
+
+## Steps
+
+### Step 1 — Make the merge a shared, testable seam (PR A)
+**Goal:** `RulesService.MergeWithDefaults` becomes `public static` with its current behavior pinned by xunit tests. No behavior change.
+
+**Files:** `backend/Features/Rules/Services/RulesService.cs`, `backend.Tests/RulesServiceTests.cs`
+
+**Seams (pre-agreed):**
+- `RulesService.MergeWithDefaults(RulesConfig)` (xunit) — catches which fields come from the input versus the defaults; misses whether Create/Update call it (step 2's HTTP tests cover that)
+
+**Automated tests:**
+- `beacon-xunit`: red first as a compile failure (method not public/static), then green. Given an input config whose rule options carry a wrong `Key`, wrong `Description`/`Category`/`ReferenceNumber`/`RulePage`, and an empty `RuleRelationships`:
+  - each rule's `Value` comes from the input
+  - `Id`, `Status`, `CreatedAt`, `UpdatedAt` come from the input
+  - each rule's `Key` and metadata come from the defaults
+  - `RuleRelationships` equal the defaults
+- `beacon-vitest`: N/A
+- `beacon-http-test-dev`: N/A (still 6 failing, as before; no change expected)
+
+**Accessibility:** N/A
+
+**Docs:** N/A
+
+**Manual tests (user):** N/A. There's no behavior change, and the containers prove it.
+
+**Suggested commit message:** Make RulesService.MergeWithDefaults a public static seam with tests
+
+### Step 2 — Rules writes merge onto defaults (PR A)
+**Goal:** Create and Update merge the request onto defaults before validating and saving; `Key` is no longer required.
+
+**Files:** `backend/Features/Rules/Services/RulesService.cs`, `backend/Features/Rules/Models/RulesConfig.RuleOption.cs`, `backend/Http/rules.http`
+
+**Seams (pre-agreed):**
+- `POST /api/Rules/CreateRulesConfig`, `PUT /api/Rules/UpdateRulesConfig/{id}` (HTTP) — catch the client contract, including the relationship bypass; miss fine-grained merge cases (step 1 covers those)
+
+**Automated tests:**
+- `beacon-http-test-dev`:
+  - red first: the 6 existing failures in `rules.http` (payloads unchanged)
+  - new, red first: Create with `replicators` and `terraformingNebulae` both on **and** `"ruleRelationships": []` → `success: false` with the incompatibility error (currently the bypass would accept it)
+  - green: all `rules.http` requests pass, and the Create response's rule options carry the server's `key` and metadata
+- `beacon-xunit`: still green
+- `beacon-vitest`: still green (no frontend change)
+
+**Accessibility:** N/A
+
+**Docs:** update the `MergeWithDefaults` comment (see Docs to update). Fold in candidate C (one enumeration of rule options by `Key`) only if this step already changes both `MergeWithDefaults` and `ValidateRuleRelationships`.
+
+**Manual tests (user):**
+1. **Do:** Start the app, initiate a new scenario, turn on at least one optional rule in the rules wizard, and complete/lock it. → **Expect:** no error toast; the dashboard shows the tech tree.
+2. **Do:** In Vue/Pinia devtools, inspect `rulesConfig` (or `game.rules`). → **Expect:** every rule option has its correct `key` (for example `fighters.key` is the Fighters enum value, not 0) and its description.
+3. **Do:** Reload the page. → **Expect:** the dashboard still shows the tech tree with the same rules.
+
+**Suggested commit message:** Merge rules config writes onto server defaults and stop requiring RuleOption.Key
+
+## Definition of done
+Per PR:
+- [ ] `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` all pass
+- [ ] Manual tests for the PR's steps done by the user
+- [ ] `beacon-code-review` against `master` done; findings fixed, ticketed or waived
+- [ ] CodeRabbit review triaged
+
+Whole plan (checked on the last PR):
+- [ ] Every PR above merged
+- [ ] Accessibility requirements met: N/A
+- [ ] Every doc in "Docs to update" changed, and beacon-code-review Docs axis is clean
+- [ ] `improve-codebase-architecture` end-of-plan scan done; findings fixed or ticketed
+
+## Deferred
+- Values-only request, server-owned timestamps, client-set status → #118
