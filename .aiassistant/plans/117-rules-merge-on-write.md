@@ -11,12 +11,13 @@ Creating or updating a rules config builds it from the server's default rules co
 ## Out of scope
 - Values-only request contract → #118
 - Server-owned `createdAt` / `updatedAt` → #118
-- Restricting client-set `Status` → #118 (the frontend lock flow sets `Status = Active` client-side today)
+- Removing `Status` from rules configs entirely (templates don't need one) → #118 (the frontend lock flow sets `Status = Active` client-side today)
 
 ## Decisions
 - Writes reuse the read path's merge (`MergeWithDefaults`), which becomes the single place that decides what a client may set. Why: one module owns the client/server field split for both directions, and it closes the `ruleRelationships` bypass.
 - `Key` stops being `required`, and it is never read from the client. Why: just dropping `required` is unsafe, because `RuleKey`'s zero value is `MsPipelines`, so the merge must supply the key.
 - `Status` stays client-settable for now. Why: `lockRulesConfig` in the frontend depends on it.
+- Stored rules configs are **templates**: mutable, deletable, and reusable across games (saving templates is a future feature). Locking copies a template into `game.rules`; only that copy is immutable, and nothing links a game back to its template. Why: users will want to reuse house rules, while a game's rules must never change under it.
 - No ADR: this is easy to reverse and not surprising once the merge exists.
 
 ## Docs to update
@@ -32,7 +33,7 @@ N/A: no `.vue` changes.
 ## PRs
 | PR | Steps | Branch | Merges after |
 |---|---|---|---|
-| A — Rules writes merge onto defaults | 1–2 | `117-rules-merge-on-write` | — |
+| A — Rules writes merge onto defaults | 1–3 | `117-rules-merge-on-write` | — |
 
 ## Steps
 
@@ -62,7 +63,7 @@ N/A: no `.vue` changes.
 **Suggested commit message:** Make RulesService.MergeWithDefaults a public static seam with tests
 
 ### Step 2 — Rules writes merge onto defaults (PR A)
-**Goal:** Create and Update merge the request onto defaults before validating and saving; `Key` is no longer required.
+**Goal:** Create and Update merge the request onto defaults before validating and saving; `Key` is no longer required. A rule option the client sends as `null` keeps its default value instead of throwing.
 
 **Files:** `backend/Features/Rules/Services/RulesService.cs`, `backend/Features/Rules/Models/RulesConfig.RuleOption.cs`, `backend/Http/rules.http`
 
@@ -74,7 +75,7 @@ N/A: no `.vue` changes.
   - red first: the 6 existing failures in `rules.http` (payloads unchanged)
   - new, red first: Create with `replicators` and `terraformingNebulae` both on **and** `"ruleRelationships": []` → `success: false` with the incompatibility error (currently the bypass would accept it)
   - green: all `rules.http` requests pass, and the Create response's rule options carry the server's `key` and metadata
-- `beacon-xunit`: still green
+- `beacon-xunit`: red first, then green: given an input whose rule option is `null`, `MergeWithDefaults` keeps that rule's default value. The existing tests stay green.
 - `beacon-vitest`: still green (no frontend change)
 
 **Accessibility:** N/A
@@ -87,6 +88,27 @@ N/A: no `.vue` changes.
 3. **Do:** Reload the page. → **Expect:** the dashboard still shows the tech tree with the same rules.
 
 **Suggested commit message:** Merge rules config writes onto server defaults and stop requiring RuleOption.Key
+
+### Step 3 — Update uses the route id (PR A)
+**Goal:** `PUT /api/Rules/UpdateRulesConfig/{id}` replaces the template identified by the route `id`, whatever `id` the body carries. Today a different body `id` makes Mongo reject the replace (immutable `_id`), and the endpoint returns a 500.
+
+**Files:** `backend/Features/Rules/Services/RulesService.cs`, `backend/Http/rules.http`
+
+**Seams (pre-agreed):**
+- `PUT /api/Rules/UpdateRulesConfig/{id}` (HTTP) — catches the route-versus-body id contract
+
+**Automated tests:**
+- `beacon-http-test-dev`: new, red first (500): Update the created config with a body `id` set to a different valid ObjectId → `success: true`, and the response's `rulesConfig.id` equals the route id. Green after the fix; all other `rules.http` requests still pass.
+- `beacon-xunit`: still green
+- `beacon-vitest`: N/A
+
+**Accessibility:** N/A
+
+**Docs:** the comment on `UpdateRulesConfig` says the route id wins.
+
+**Manual tests (user):** N/A. The HTTP test covers it, and the frontend always sends the matching id.
+
+**Suggested commit message:** Use the route id when updating a rules config
 
 ## Definition of done
 Per PR:

@@ -242,7 +242,7 @@ No new UI. Steps 3, 4 and 6 change `.vue` script bindings only (no new elements)
 **Suggested commit message:** Add loadGame and toGame so _game assembles the Game document instead of copying
 
 ### Step 11 — Local game persistence adapter (PR 5)
-**Goal:** a localStorage-backed adapter with `saveGame(game: Game)` and `loadGame(): Game | null`. `saveGame` rejects any save whose stored transaction log isn't a prefix of the incoming one, accepts appended transactions, and treats an identical save as a no-op.
+**Goal:** a localStorage-backed adapter implementing a `GamePersistence` interface: `saveGame(game: Game): Promise<void>` and `loadGame(): Promise<Game | null>`. The interface is async even though localStorage isn't, so #119's backend adapter implements the same interface and `_game` doesn't change. `saveGame` rejects any save whose stored transaction log isn't a prefix of the incoming one, accepts appended transactions, and treats an identical save as a no-op.
 
 **Files:** `frontend/src/entities/_game/models/localGamePersistence.ts` (new) + spec
 
@@ -250,7 +250,7 @@ No new UI. Steps 3, 4 and 6 change `.vue` script bindings only (no new elements)
 - The adapter's `saveGame` / `loadGame` (vitest, with an in-memory `Storage`) — catches the immutability rule and round trips; misses `_game` wiring
 
 **Automated tests:**
-- `beacon-vitest`: empty storage loads `null`; save → load round trip; appending a round saves; changing a stored round is rejected; reordering is rejected; removing a stored transaction is rejected; identical re-save is a no-op.
+- `beacon-vitest`: empty storage resolves `null`; save → load round trip; a rejected save rejects the promise; appending a round saves; changing a stored round is rejected; reordering is rejected; removing a stored transaction is rejected; identical re-save is a no-op.
 
 **Accessibility:** N/A · **Docs:** N/A
 
@@ -259,12 +259,12 @@ No new UI. Steps 3, 4 and 6 change `.vue` script bindings only (no new elements)
 **Suggested commit message:** Add a local game persistence adapter that only accepts appended transactions
 
 ### Step 12 — `_game` saves on commit and loads on startup (PR 5)
-**Goal:** remove `persist: true` from `_game`. `lockRulesConfig` and `commitEconRound` commit first, then `saveGame(toGame())`; a failure sets `saveStatus = 'failed'` and keeps the commit. On startup `_game` calls `loadGame()` and then `loadGame(game)` on itself. `clearGame` also clears the saved game. The legacy `game` localStorage key is removed on startup.
+**Goal:** remove `persist: true` from `_game`. `_game` takes a `GamePersistence` (local adapter by default; injectable for tests). `lockRulesConfig` and `commitEconRound` commit first, then `await persistence.saveGame(toGame())`, so `commitEconRound` becomes async; a rejected save sets `saveStatus = 'failed'` and keeps the commit. On startup `_game` awaits `persistence.loadGame()` and passes the result to its own `loadGame(game)`. `clearGame` also clears the saved game. The legacy `game` localStorage key is removed on startup.
 
 **Files:** `useGameStore.ts` + spec, `docs/adr/0001-game-document-persistence.md` (new), `_game/README.md`, `.agents/DOCS-INDEX.md`
 
 **Seams (pre-agreed):**
-- `useGameStore` public interface with the adapter's storage injected (vitest) — catches commit-triggered saves and reload restoration; misses real browser storage (manual tests)
+- `useGameStore` public interface with a `GamePersistence` injected (vitest) — catches commit-triggered saves and reload restoration; misses real browser storage (manual tests)
 
 **Automated tests:**
 - `beacon-vitest`: a fresh store on the same storage restores rules, tech definitions, committed rounds and upgrades; drafts are never in the saved game; a save failure sets `saveStatus` and leaves the commit; `clearGame` empties the saved game; editing nothing and committing nothing triggers no save.
