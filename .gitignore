@@ -4,3 +4,6 @@ obj/
 riderModule.iml
 /_ReSharper.Caches/
 .idea/.idea.beacon/Docker/*.generated.override.yml
+
+# Agent scratch space (execute-plan lookahead output, etc.)
+.scratch/

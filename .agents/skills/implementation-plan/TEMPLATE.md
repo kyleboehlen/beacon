@@ -1,0 +1,79 @@
+# Plan Template
+
+Copy this structure into `.aiassistant/plans/<issue>-<short-slug>.md`. Keep every heading. When a section genuinely doesn't apply, write `N/A` and say why in one line.
+
+```markdown
+# Plan: <title> (#<issue>)
+
+## Goal
+<One paragraph: what is true when this plan is done, in domain language.>
+
+## Links
+- Issue: #<issue> (parent: #<parent>, if any)
+- Related plans / PRs / ADRs
+
+## Out of scope
+- <item> → #<issue it moved to>
+
+## Decisions
+- <decision> — <why>. ADR: `docs/adr/NNNN-<slug>.md` (if one was written)
+
+## Docs to update
+| Doc | Change | Step |
+|---|---|---|
+| `frontend/src/entities/_game/README.md` | <what it must say afterwards> | 3 |
+
+## Accessibility requirements
+<WCAG 2.1 AA requirements from `.agents/commands/accessibility.md`, per UI element. Required whenever any step touches a `.vue` file.>
+
+## PRs
+Smallest possible PRs, in merge order. Each one merges to `master` on its own and leaves it green and shippable.
+
+| PR | Steps | Branch | Merges after |
+|---|---|---|---|
+| A — <name> | 1–2 | `<issue>-<slug>-a` | — |
+| B — <name> | 3 | `<issue>-<slug>-b` | A |
+
+## Steps
+Smallest possible commits: one behavior or one refactor move per step.
+
+### Step 1 — <name> (PR A)
+**Goal:** <one sentence>
+
+**Files:** <expected files to create or change>
+
+**Seams (pre-agreed):**
+- `<interface>` — catches <...>; misses <...>
+
+**Automated tests:**
+- `beacon-vitest`: <behaviors to test>
+- `beacon-xunit`: <behaviors to test, or N/A>
+- `beacon-http-test-dev`: <endpoints to test, or N/A>
+
+**Accessibility:** <requirements this step must meet, or N/A (no `.vue` changes)>
+
+**Docs:** <docs this step updates, or N/A>
+
+**Manual tests (user):**
+1. **Do:** <exact steps> → **Expect:** <result>
+
+**Suggested commit message:** <one line, no attribution trailers>
+
+### Step 2 — ...
+
+## Definition of done
+Per PR:
+- [ ] `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` all pass
+- [ ] Manual tests for the PR's steps done by the user
+- [ ] `beacon-code-review` against `master` done; findings fixed, ticketed or waived
+- [ ] CodeRabbit review triaged
+
+Whole plan (checked on the last PR):
+- [ ] Every PR above merged
+- [ ] Accessibility requirements met (beacon-code-review Accessibility axis: no Critical findings)
+- [ ] Every doc in "Docs to update" changed, and beacon-code-review Docs axis is clean
+- [ ] `improve-codebase-architecture` end-of-plan scan done; findings fixed or ticketed
+
+## Deferred
+- <item> → #<issue>
+```

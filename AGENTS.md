@@ -5,6 +5,17 @@ If README.md files are out of date, or can be improved, you should suggest that 
 When working in the frontend you may use the fsd agent to verify architecture.
 When working with shared frontend components you may use the storybook, vitest, and accessibility agents to verify the components are being created properly.
 
+## Docs are part of the change
+Every doc that governs this repo is listed in `.agents/DOCS-INDEX.md`.
+Any time a change makes an architectural decision (ownership, layering, persistence, orchestration, cross-feature dependencies), the README that governs that code is updated in the same change. Code and its architecture doc must never disagree.
+Accessibility (WCAG 2.1 AA, `.agents/commands/accessibility.md`) is mandatory for every `.vue` change.
+
+## Planning and executing work
+Skills live in `.agents/skills/` (`.claude/skills` is a symlink to it). Third-party skill credits are in `.agents/skills/CREDITS.md`.
+- Plan an issue with the `implementation-plan` skill. Plans are written to `.aiassistant/plans/<issue>-<slug>.md` and committed.
+- Execute a plan with the `execute-plan` skill: one test-first step at a time, pausing for the user to commit and run manual tests.
+- A plan is done only when `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` all pass, `beacon-code-review` is clean, and CodeRabbit's review on the PR has been triaged.
+
 ## Frontend package management
 This project uses **pnpm** as its package manager. Never use `npm` or `yarn`. Always use `pnpm` for installing dependencies, running scripts, etc:
 ```bash

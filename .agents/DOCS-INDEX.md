@@ -1,0 +1,54 @@
+# Beacon Docs Index
+
+Every file that documents how this repo must be built. Skills that plan, grill, implement or review work read this index instead of keeping their own lists.
+
+Always re-scan for files this list has missed before relying on it:
+
+```bash
+git ls-files '*README.md' 'docs/adr/*.md' '.aiassistant/rules/*.md' '.agents/commands/*.md'
+```
+
+If the scan finds a doc that is not listed here, add it to this index in the same change.
+
+## Rules (must be followed)
+
+| File | Governs |
+|---|---|
+| `AGENTS.md` | Project-wide agent rules: pnpm, test containers, type re-exports, README upkeep |
+| `CLAUDE.md` | Claude-specific rules (no commits) |
+| `.aiassistant/rules/testing-conventions.md` | What to test and how, per stack |
+| `.aiassistant/rules/in-person-play-notes.md` | Product constraints: physical dice, cards and chits stay physical; one active session |
+
+## Architecture (must stay accurate)
+
+| File | Governs |
+|---|---|
+| `frontend/src/entities/README.md` | Entity API/store layering, barrel rule, transaction-driven store state |
+| `frontend/src/entities/_game/README.md` | `_game` orchestrator rules: the only store allowed to coordinate other stores |
+| `frontend/src/shared/lib/utils/README.md` | Shared utilities |
+| `backend/ProjectStructure.md` | Backend folder layout, cross-feature import rules, Game as orchestrator |
+| `backend/Http/README.md` | HTTP test layout and environments |
+| `docs/adr/*.md` | Recorded architecture decisions (created lazily by `domain-modeling`) |
+| `GLOSSARY.md` | Domain language (created lazily by `domain-modeling`) |
+| `README.md` | Project overview and setup |
+
+When a change makes an architectural decision, the matching file above is updated **in the same change**. Code that no longer matches its architecture doc is a review failure, whichever of the two is wrong.
+
+## Checklists (must pass)
+
+| File | Applies to |
+|---|---|
+| `.agents/commands/accessibility.md` | Every `.vue` change. WCAG 2.1 AA is mandatory, not best effort |
+| `.agents/commands/fsd.md` | Frontend layer placement (Feature-Sliced Design) |
+| `.agents/commands/backend-architecture.md` | Backend structure |
+| `.agents/commands/storybook.md` | Shared UI components need stories |
+
+## Test strategies (how tests run here)
+
+| File | Container |
+|---|---|
+| `.agents/commands/vitest.md` | `beacon-vitest` (frontend unit, watch mode) |
+| `.agents/commands/xunit.md` | `beacon-xunit` (backend unit, watch mode) |
+| `.agents/commands/http-tests.md` | `beacon-http-test-dev` (backend HTTP integration) |
+
+Never run `npx vitest` or `dotnet test` directly. Read container logs as the command files describe.

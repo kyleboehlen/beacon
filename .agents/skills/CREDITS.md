@@ -1,0 +1,47 @@
+# Skill Credits
+
+## Matt Pocock skills (MIT)
+
+These skills are copied from [mattpocock/skills](https://github.com/mattpocock/skills) at commit `8497ce434abe59d36dc159ef47d46b4f84912c4f`, then edited for Beacon.
+
+| Skill | Upstream path | Beacon changes |
+|---|---|---|
+| `grill-me` | `skills/productivity/grill-me` | none |
+| `grilling` | `skills/productivity/grilling` | none |
+| `wait-what` | `skills/productivity/wait-what` | falls back to README terms when there is no `GLOSSARY.md` |
+| `grill-with-docs` | `skills/engineering/grill-with-docs` | grills against `.agents/DOCS-INDEX.md`; settles docs-to-update and accessibility |
+| `domain-modeling` | `skills/engineering/domain-modeling` | architecture READMEs must be updated with every architectural decision |
+| `codebase-design` | `skills/engineering/codebase-design` | none |
+| `tdd` | `skills/engineering/tdd` | Beacon test containers; seams come from the plan; manual test lists; no commits |
+| `improve-codebase-architecture` | `skills/engineering/improve-codebase-architecture` | READMEs treated like ADRs; start-of-plan and end-of-plan stages |
+| `beacon-code-review` | `skills/engineering/code-review` | renamed from `code-review` to avoid clashing with Claude Code's built-in; GitHub via `gh` instead of `setup-matt-pocock-skills`; plan files as spec; all docs in `.agents/DOCS-INDEX.md`; Docs and Accessibility axes |
+
+Upstream `agents/openai.yaml` files were dropped. Beacon edits are marked with "Beacon" headings or notes, so upstream changes can be merged by hand.
+
+```
+MIT License
+
+Copyright (c) 2026 Matt Pocock
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Beacon skills
+
+`beacon-command`, `implementation-plan` and `execute-plan` are written for this repo.

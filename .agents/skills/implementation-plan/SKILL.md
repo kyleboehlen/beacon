@@ -1,0 +1,53 @@
+---
+name: implementation-plan
+description: Turn a GitHub issue into an implementation plan that execute-plan can run step by step. Runs an architecture scan, grills the user against the repo's docs, then writes the plan to .aiassistant/plans/. Use when the user wants to plan an issue, phase or ticket.
+disable-model-invocation: true
+---
+
+# Implementation Plan
+
+Produce a plan file that `execute-plan` can run without guessing. Plans aim for the **smallest possible commits and PRs**: a plan is a sequence of small PRs, each made of small commits. Every decision a step needs (seams, tests, manual tests, accessibility, docs) is settled with the user here, because `execute-plan` runs each step in a fresh sub-agent that can't ask.
+
+Don't write code and don't commit. The user commits plan files.
+
+## Process
+
+### 1. Load the issue
+
+The user names an issue number. If they didn't, ask.
+
+- `gh issue view <number> --comments`, plus its parent and sub-issues (`gh api repos/kyleboehlen/beacon/issues/<number>/sub_issues`).
+- Any existing plan: `.aiassistant/plans/<number>-*.md`, and the parent's plan if this is a phase of a larger issue.
+- `.agents/DOCS-INDEX.md` and every file it lists. Run its re-scan command.
+
+### 2. Architecture scan (start)
+
+Call the Skill tool with "improve-codebase-architecture". The direction is the issue's area (see that skill's "plan stages" section). Each candidate the user picks becomes a plan step, a new issue, or a rejection. The plan's scope only grows if the user says so.
+
+### 3. Grill
+
+Call the Skill tool with "grill-with-docs". Beyond the design itself, the grilling is not done until every item below is settled for every step:
+
+- **Scope**: what's in, and what's explicitly out (deferred items become issues, not silent omissions).
+- **Steps**: the **smallest possible commits**. One step is one behavior or one refactor move, never "and". Each step leaves all three test containers green and the app working. If a step's description needs "and", split it.
+- **PRs**: group steps into the **smallest possible PRs**. Each PR can be merged to `master` on its own, leaves `master` green and shippable, and is reviewable in one sitting. Prefer several small PRs over one large one. Structural refactors go in their own PR, separate from behavior changes. If an issue needs more than a few PRs, propose splitting it into sub-issues.
+- **Seams**: the public interfaces each step tests through, with a one-line note on what each catches and misses (see the `tdd` skill). These are the pre-agreed seams `execute-plan` will use.
+- **Automated tests per container**: which of `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` each step adds tests to, following `.agents/commands/vitest.md`, `xunit.md` and `http-tests.md`.
+- **Manual tests**: what the user should check by hand after each step (running app, keyboard-only, screen reader, reload, live HTTP). Add one wherever a container can't prove the behavior.
+- **Accessibility requirements**: for every step that touches a `.vue` file, the concrete WCAG 2.1 AA requirements from `.agents/commands/accessibility.md` (keyboard path, focus, labels, ARIA states, announcements, contrast). This is mandatory. A step with UI and no accessibility requirements is not ready.
+- **Docs to update**: every architecture doc the work changes (see `domain-modeling`'s Beacon section), and in which step. Docs change in the same step as the code they describe.
+- **ADRs**: decisions that meet the ADR bar.
+
+### 4. Write the plan
+
+Write `.aiassistant/plans/<issue>-<short-slug>.md` using [TEMPLATE.md](TEMPLATE.md). If this is a phase of a larger issue, also update the parent plan's phase table.
+
+Write it so a sub-agent with no conversation history can execute any single step from the plan file alone.
+
+### 5. Hand off
+
+- Show the user the plan path and a summary of the steps.
+- Offer to link the plan from the issue (a `gh issue comment`). Post only after the user says yes.
+- Remind the user to commit the plan, then run `execute-plan` with the plan path. Set board statuses on the BEACON board (project #2, see `execute-plan`'s "Ticket status" for the `gh project` commands): the planned issue → **Ready**; any issues created during planning → **Backlog**, added to the board if missing. `execute-plan` moves the ticket to **In progress** when it starts.
+
+If anything you say doesn't land, the user may call `wait-what`.
