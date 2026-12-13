@@ -13,7 +13,7 @@ public class RulesController(RulesService rulesService) : ControllerBase
     [HttpGet("HydrateRulesConfig")]
     public BeaconResponse<HydrateRulesConfigResponse> HydrateRulesConfig()
     {
-        var defaultRulesConfig = rulesService.GetDefaultRulesConfig();
+        var defaultRulesConfig = RulesService.GetDefaultRulesConfig();
         return new BeaconResponse<HydrateRulesConfigResponse>()
         {
             Success = true,

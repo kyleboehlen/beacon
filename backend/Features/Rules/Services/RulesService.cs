@@ -9,7 +9,7 @@ public class RulesService(IMongoDatabase database)
 {
     private readonly IMongoCollection<RulesConfig> _rulesConfigs = database.GetCollection<RulesConfig>("rulesConfigs");
 
-    public RulesConfig GetDefaultRulesConfig()
+    public static RulesConfig GetDefaultRulesConfig()
     {
         return new RulesConfig();
     }
@@ -52,7 +52,7 @@ public class RulesService(IMongoDatabase database)
     // and come back null from the DB. We start from a fresh default (which has all static fields populated)
     // and copy the persisted Value from the DB version into each matching property.
     // Reflection means new rules added to RulesConfig are picked up automatically with no changes here.
-    private RulesConfig MergeWithDefaults(RulesConfig fromDb)
+    public static RulesConfig MergeWithDefaults(RulesConfig fromDb)
     {
         var config = GetDefaultRulesConfig();
 
