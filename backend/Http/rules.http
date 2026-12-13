@@ -94,6 +94,20 @@ Content-Type: application/json
         client.assert(rulesConfig.id.length > 0, "RulesConfig id should not be empty");
         client.global.set("createdRulesConfigId", rulesConfig.id);
     });
+
+    client.test("Created config keeps client rule values", function() {
+        var rulesConfig = response.body.payload.rulesConfig;
+        client.assert(rulesConfig.msPipelines.value === true, "msPipelines should be true as sent");
+        client.assert(rulesConfig.fighters.value === true, "fighters should be true as sent");
+    });
+
+    client.test("Created config has server rule keys and metadata", function() {
+        var fighters = response.body.payload.rulesConfig.fighters;
+        client.assert(fighters.key === 2, "fighters.key should be the Fighters enum value (2), not the MsPipelines default (0)");
+        client.assert(fighters.description.length > 0, "fighters.description should come from the server");
+        client.assert(fighters.referenceNumber === "15.0", "fighters.referenceNumber should come from the server");
+        client.assert(fighters.rulePage === 16, "fighters.rulePage should come from the server");
+    });
 %}
 
 ### Rules - Get RulesConfig by ID
@@ -204,6 +218,52 @@ Content-Type: application/json
         client.assert(response.body.success === false, "Success should be false for incompatible rules");
         client.assert(Array.isArray(response.body.errors), "Response should have errors array");
         client.assert(response.body.errors.length > 0, "Errors should not be empty");
+    });
+%}
+
+### Rules - Create RulesConfig with incompatible rules and empty client ruleRelationships (bypass attempt)
+POST {{baseUrl}}/api/Rules/CreateRulesConfig
+Content-Type: application/json
+Accept: application/json
+
+{
+  "rulesConfig": {
+    "id": "",
+    "status": 0,
+    "createdAt": "2025-01-01T00:00:00Z",
+    "updatedAt": "2025-01-01T00:00:00Z",
+    "ruleRelationships": [],
+    "msPipelines": { "value": false },
+    "defenseSatelliteNetworks": { "value": false },
+    "fighters": { "value": false },
+    "cloaking": { "value": false },
+    "mines": { "value": false },
+    "nonPlayerAliens": { "value": false },
+    "boardingShips": { "value": false },
+    "securityForces": { "value": false },
+    "groundCombat": { "value": false },
+    "titans": { "value": false },
+    "flagships": { "value": false },
+    "shipGroupLimits": { "value": true },
+    "replicators": { "value": true },
+    "instantUpgrades": { "value": false },
+    "terraformingNebulae": { "value": true }
+  }
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response ignores client ruleRelationships and rejects incompatible rules", function() {
+        client.assert(response.body.success === false, "Success should be false even when client sends empty ruleRelationships");
+        client.assert(Array.isArray(response.body.errors), "Response should have errors array");
+        client.assert(response.body.errors.length > 0, "Errors should not be empty");
+        client.assert(
+            response.body.errors[0].message.indexOf("Replicators is incompatible with TerraformingNebulae") !== -1,
+            "Error should name the Replicators / TerraformingNebulae incompatibility"
+        );
     });
 %}
 

@@ -144,6 +144,18 @@ public class RulesServiceTests
             merged.RuleRelationships.Select(relationship => (relationship.Source, relationship.Target, relationship.Type)));
     }
 
+    [Fact]
+    public void MergeWithDefaults_InputWithNullRuleOption_KeepsDefaultForThatRule()
+    {
+        var input = new RulesConfig { ShipGroupLimits = null! };
+        input.Mines.Value = true;
+
+        var merged = RulesService.MergeWithDefaults(input);
+
+        Assert.True(merged.ShipGroupLimits.Value);
+        Assert.True(merged.Mines.Value);
+    }
+
     private static RulesConfig CreateInputWithWrongMetadata()
     {
         return new RulesConfig

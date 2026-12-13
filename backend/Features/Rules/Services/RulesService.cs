@@ -16,12 +16,14 @@ public class RulesService(IMongoDatabase database)
 
     public async Task<RulesConfig> CreateRulesConfig(RulesConfig rulesConfig)
     {
-        var violations = ValidateRuleRelationships(rulesConfig);
+        var mergedRulesConfig = MergeWithDefaults(rulesConfig);
+
+        var violations = ValidateRuleRelationships(mergedRulesConfig);
         if (violations.Length > 0)
             throw new InvalidOperationException(string.Join("; ", violations));
 
-        await _rulesConfigs.InsertOneAsync(rulesConfig);
-        return rulesConfig;
+        await _rulesConfigs.InsertOneAsync(mergedRulesConfig);
+        return mergedRulesConfig;
     }
 
     public async Task<RulesConfig?> GetRulesConfigById(string id)
@@ -33,12 +35,14 @@ public class RulesService(IMongoDatabase database)
 
     public async Task<bool> UpdateRulesConfig(string id, RulesConfig rulesConfig)
     {
-        var violations = ValidateRuleRelationships(rulesConfig);
+        var mergedRulesConfig = MergeWithDefaults(rulesConfig);
+
+        var violations = ValidateRuleRelationships(mergedRulesConfig);
         if (violations.Length > 0)
             throw new InvalidOperationException(string.Join("; ", violations));
 
-        rulesConfig.UpdatedAt = DateTime.UtcNow;
-        var result = await _rulesConfigs.ReplaceOneAsync(r => r.Id == id, rulesConfig);
+        mergedRulesConfig.UpdatedAt = DateTime.UtcNow;
+        var result = await _rulesConfigs.ReplaceOneAsync(r => r.Id == id, mergedRulesConfig);
         return result.ModifiedCount > 0;
     }
 
@@ -48,28 +52,33 @@ public class RulesService(IMongoDatabase database)
         return result.DeletedCount > 0;
     }
 
-    // Only Value is persisted per rule — Description, Category, ReferenceNumber, etc. are [BsonIgnore]
-    // and come back null from the DB. We start from a fresh default (which has all static fields populated)
-    // and copy the persisted Value from the DB version into each matching property.
+    // The single place that decides which rules config fields come from the caller. Used for reads and writes:
+    // - Reads: only Value is persisted per rule (Key, Description, Category, etc. are [BsonIgnore]),
+    //   so a config loaded from the DB has no code-declared fields until it is merged.
+    // - Writes: Create and Update merge the request before validating and saving, so a client cannot
+    //   change rule metadata or skip relationship validation by sending its own ruleRelationships.
+    // From the input: Id, Status, CreatedAt, UpdatedAt and each rule's Value.
+    // From the defaults: each rule's Key, Description, Category, ReferenceNumber and RulePage, and RuleRelationships.
+    // A rule option that is null in the input keeps its default Value.
     // Reflection means new rules added to RulesConfig are picked up automatically with no changes here.
-    public static RulesConfig MergeWithDefaults(RulesConfig fromDb)
+    public static RulesConfig MergeWithDefaults(RulesConfig input)
     {
         var config = GetDefaultRulesConfig();
 
-        // Copy the persisted identity and timestamps from the DB record
-        config.Id = fromDb.Id;
-        config.Status = fromDb.Status;
-        config.CreatedAt = fromDb.CreatedAt;
-        config.UpdatedAt = fromDb.UpdatedAt;
+        config.Id = input.Id;
+        config.Status = input.Status;
+        config.CreatedAt = input.CreatedAt;
+        config.UpdatedAt = input.UpdatedAt;
 
-        // Find every RuleOption<bool> property on RulesConfig and copy its Value from the DB record
         var properties = typeof(RulesConfig)
             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(p => p.PropertyType == typeof(RulesConfig.RuleOption<bool>));
+            .Where(property => property.PropertyType == typeof(RulesConfig.RuleOption<bool>));
 
         foreach (var property in properties)
-            ((RulesConfig.RuleOption<bool>)property.GetValue(config)!).Value =
-                ((RulesConfig.RuleOption<bool>)property.GetValue(fromDb)!).Value;
+        {
+            if (property.GetValue(input) is not RulesConfig.RuleOption<bool> inputRuleOption) continue;
+            ((RulesConfig.RuleOption<bool>)property.GetValue(config)!).Value = inputRuleOption.Value;
+        }
 
         return config;
     }
