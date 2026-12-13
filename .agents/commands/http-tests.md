@@ -22,11 +22,17 @@ The backend must be up before HTTP tests can run. Check its status:
 docker ps --filter name=beacon-backend-dev --format "{{.Status}}"
 ```
 
-If the backend needs a restart (e.g. after code changes):
+A restart alone does **not** pick up backend code changes. When Rider's Docker run configuration starts `beacon-backend-dev`, the container runs the dll Rider builds on the host (`backend/bin/Debug/net10.0/backend.dll`, mounted at `/app`). After a code change:
+
+1. Ask the user to rebuild the backend in Rider. The host's `dotnet` SDK may not match the project's, so don't build it yourself.
+2. Check the dll is newer than the change: `stat -f "%Sm" backend/bin/Debug/net10.0/backend.dll`
+3. Restart the container **after** the dll is written. If Rider restarted it while the build was still writing, the process loaded the old dll (compare `docker inspect beacon-backend-dev --format '{{.State.StartedAt}}'` with the dll time).
 
 ```bash
-docker compose -f beacon-infra/docker-compose-develop.yml restart backend-dev
+docker restart beacon-backend-dev
 ```
+
+Signs of a stale backend: HTTP failures that contradict the code, such as a JSON error about a `required` property you already removed.
 
 Wait for the backend to be ready by checking logs:
 

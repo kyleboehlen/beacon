@@ -10,7 +10,6 @@ Creating or updating a rules config builds it from the server's default rules co
 
 ## Out of scope
 - Values-only request contract → #118
-- Server-owned `createdAt` / `updatedAt` → #118
 - Removing `Status` from rules configs entirely (templates don't need one) → #118 (the frontend lock flow sets `Status = Active` client-side today)
 
 ## Decisions
@@ -33,7 +32,7 @@ N/A: no `.vue` changes.
 ## PRs
 | PR | Steps | Branch | Merges after |
 |---|---|---|---|
-| A — Rules writes merge onto defaults | 1–3 | `117-rules-merge-on-write` | — |
+| A — Rules writes merge onto defaults | 1–4 | `117-rules-merge-on-write` | — |
 
 ## Steps
 
@@ -110,6 +109,30 @@ N/A: no `.vue` changes.
 
 **Suggested commit message:** Use the route id when updating a rules config
 
+### Step 4 — Server-owned timestamps (PR A)
+**Goal:** the server owns `createdAt` and `updatedAt`. Create sets both to now. Update keeps the stored `createdAt` (read before the replace) and sets `updatedAt` to now. Client-sent timestamps are ignored. An Update for an id that doesn't exist returns the existing "No rules config found" error without relying on `ModifiedCount`.
+
+**Files:** `backend/Features/Rules/Services/RulesService.cs`, `backend/Http/rules.http`
+
+**Seams (pre-agreed):**
+- `POST /api/Rules/CreateRulesConfig`, `PUT /api/Rules/UpdateRulesConfig/{id}` (HTTP) — catch the timestamp contract end to end
+
+**Automated tests:**
+- `beacon-http-test-dev`, red first:
+  - Create sends `createdAt`/`updatedAt` of 2025-01-01 → the response's `createdAt` and `updatedAt` are recent (not 2025-01-01). Save `createdAt` to a global.
+  - Update sends `createdAt` of 2025-01-01 → the response's `createdAt` equals the saved Create value, and `updatedAt` is later than or equal to it.
+  - Update for an unknown valid ObjectId → `success: false` with the not-found error.
+- `beacon-xunit`: still green
+- `beacon-vitest`: N/A (the frontend ignores the returned timestamps)
+
+**Accessibility:** N/A
+
+**Docs:** the `MergeWithDefaults` comment no longer lists `CreatedAt`/`UpdatedAt` as coming from the input for writes; the Create/Update methods say the server sets them.
+
+**Manual tests (user):** N/A. The HTTP tests cover it.
+
+**Suggested commit message:** Make rules config timestamps server-owned
+
 ## Definition of done
 Per PR:
 - [ ] `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` all pass
@@ -124,4 +147,4 @@ Whole plan (checked on the last PR):
 - [ ] `improve-codebase-architecture` end-of-plan scan done; findings fixed or ticketed
 
 ## Deferred
-- Values-only request, server-owned timestamps, client-set status → #118
+- Values-only request, removing `Status` → #118
