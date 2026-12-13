@@ -181,6 +181,50 @@ Content-Type: application/json
     });
 %}
 
+### Rules - Update RulesConfig with a different id in the body (route id wins)
+PUT {{baseUrl}}/api/Rules/UpdateRulesConfig/{{createdRulesConfigId}}
+Content-Type: application/json
+
+{
+  "rulesConfig": {
+    "id": "507f1f77bcf86cd799439011",
+    "status": 0,
+    "createdAt": "2025-01-01T00:00:00Z",
+    "updatedAt": "2025-01-01T00:00:00Z",
+    "msPipelines": { "value": false },
+    "defenseSatelliteNetworks": { "value": true },
+    "fighters": { "value": true },
+    "cloaking": { "value": true },
+    "mines": { "value": false },
+    "nonPlayerAliens": { "value": false },
+    "boardingShips": { "value": false },
+    "securityForces": { "value": false },
+    "groundCombat": { "value": false },
+    "titans": { "value": false },
+    "flagships": { "value": false },
+    "shipGroupLimits": { "value": true },
+    "replicators": { "value": false },
+    "instantUpgrades": { "value": false },
+    "terraformingNebulae": { "value": false }
+  }
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response has success field", function() {
+        client.assert(response.body.success === true, "Success should be true");
+    });
+
+    client.test("Route id wins over the body id", function() {
+        var rulesConfig = response.body.payload.rulesConfig;
+        client.assert(rulesConfig.id === client.global.get("createdRulesConfigId"), "id should be the route id, not the body id");
+        client.assert(rulesConfig.cloaking.value === true, "cloaking should be true after update (the previous Update set it false, so this proves the write hit the route id)");
+    });
+%}
+
 ### Rules - Create RulesConfig with incompatible rules (replicators + terraformingNebulae both on)
 POST {{baseUrl}}/api/Rules/CreateRulesConfig
 Content-Type: application/json

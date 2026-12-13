@@ -41,6 +41,8 @@ public class RulesService(IMongoDatabase database)
         if (violations.Length > 0)
             throw new InvalidOperationException(string.Join("; ", violations));
 
+        // The route id identifies the config; an id in the body is ignored (Mongo's _id can't change on replace).
+        mergedRulesConfig.Id = id;
         mergedRulesConfig.UpdatedAt = DateTime.UtcNow;
         var result = await _rulesConfigs.ReplaceOneAsync(r => r.Id == id, mergedRulesConfig);
         return result.ModifiedCount > 0;
