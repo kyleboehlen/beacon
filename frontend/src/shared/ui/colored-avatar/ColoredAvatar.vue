@@ -35,8 +35,14 @@ const avatarClasses = computed(() => [
   borderColor.value,
 ])
 
-const buttonBaseClasses =
-  'w-10 h-10 rounded-full transition-all hover:scale-110'
+const focusRingClasses =
+  'focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/50'
+const swatchClasses = [
+  'w-11 h-11 rounded-full transition-all hover:scale-110',
+  'motion-reduce:transition-none motion-reduce:hover:scale-100',
+  focusRingClasses,
+]
+const swatchColors = PLAYER_COLORS.filter((colorOption) => colorOption !== 'white')
 
 const focusInitialSwatch = () => {
   const swatches = swatchGroupRef.value?.querySelectorAll<HTMLButtonElement>('button') ?? []
@@ -101,7 +107,7 @@ onUnmounted(() => document.removeEventListener('mousedown', handleClickOutside))
         :aria-expanded="isOpen"
         :aria-controls="swatchGroupId"
         :aria-label="`Player color: ${getAccessibilityColor(color)}. Change color`"
-        :class="[avatarClasses, 'hover:cursor-pointer']"
+        :class="[avatarClasses, focusRingClasses, 'hover:cursor-pointer']"
         @click="toggle"
       >
         <span class="flex items-center justify-center w-full h-full bg-transparent">
@@ -118,10 +124,10 @@ onUnmounted(() => document.removeEventListener('mousedown', handleClickOutside))
         class="absolute z-50 -top-4 left-full ml-2 p-4 flex gap-3 bg-white border border-gray-100 rounded-xl shadow-md dark:bg-neutral-800 dark:border-neutral-700"
       >
         <button
-          v-for="colorOption in PLAYER_COLORS.filter((c) => c !== 'white')"
+          v-for="colorOption in swatchColors"
           :key="colorOption"
           type="button"
-          :class="[buttonBaseClasses, `bg-${colorOption}`]"
+          :class="[swatchClasses, `bg-${colorOption}`]"
           :aria-label="`Select ${getAccessibilityColor(colorOption)} color`"
           :aria-pressed="colorOption === color"
           @click="changeColor(colorOption)"

@@ -132,6 +132,27 @@ describe('ColoredAvatar', () => {
       expect(unpressedButtons.length).toBe(colorButtons.length - 1)
     })
 
+    it('has 44px swatches with focus-visible and reduced-motion styles', () => {
+      const wrapper = mount(ColoredAvatar, {
+        props: { allowColorChange: true },
+      })
+
+      const swatch = wrapper.findAll('[role="group"] button')[0]
+      expect(swatch.classes()).toContain('w-11')
+      expect(swatch.classes()).toContain('h-11')
+      expect(swatch.classes()).toContain('focus-visible:ring-2')
+      expect(swatch.classes()).toContain('motion-reduce:transition-none')
+    })
+
+    it('has focus-visible styles on the trigger', () => {
+      const wrapper = mount(ColoredAvatar, {
+        props: { allowColorChange: true },
+      })
+
+      const toggle = wrapper.find('[data-testid="color-toggle"]')
+      expect(toggle.classes()).toContain('focus-visible:ring-2')
+    })
+
     it('has screen reader text for selected color', () => {
       const wrapper = mount(ColoredAvatar, {
         props: { initialColor: 'red-700', allowColorChange: true },
