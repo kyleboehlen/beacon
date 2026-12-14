@@ -175,16 +175,16 @@ N/A: no `.vue` changes.
 
 ## Definition of done
 Per PR:
-- [ ] `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` all pass
-- [ ] Manual tests for the PR's steps done by the user
-- [ ] `beacon-code-review` against `master` done; findings fixed, ticketed or waived
+- [x] `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` all pass
+- [x] Manual tests for the PR's steps done by the user
+- [x] `beacon-code-review` against `master` done; findings fixed, ticketed or waived
 - [ ] CodeRabbit review triaged
 
 Whole plan (checked on the last PR):
 - [ ] Every PR above merged
-- [ ] Accessibility requirements met: N/A
-- [ ] Every doc in "Docs to update" changed, and beacon-code-review Docs axis is clean
-- [ ] `improve-codebase-architecture` end-of-plan scan done; findings fixed or ticketed
+- [x] Accessibility requirements met: N/A
+- [x] Every doc in "Docs to update" changed, and beacon-code-review Docs axis is clean
+- [x] `improve-codebase-architecture` end-of-plan scan done; findings fixed or ticketed
 
 ## Deferred
 - Values-only request, removing `Status` → #118
