@@ -3,14 +3,27 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@10.22.0",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "sharp",
+      "workerd"
+    ],
+    "ignoredBuiltDependencies": [
+      "core-js"
+    ]
   },
   "scripts": {
     "dev": "vite --mode develop",
     "build": "run-p type-check \"build-only {@}\" --",
     "preview": "VITE_PREVIEW_MODE=1 vite preview",
     "test:unit": "vitest",
+    "test:watch": "run-p test:unit type-check:watch",
+    "type-check:watch": "vue-tsc --build --watch --preserveWatchOutput",
     "test:e2e": "playwright test",
     "build-only": "vite build",
     "type-check": "vue-tsc --build",

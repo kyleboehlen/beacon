@@ -25,7 +25,7 @@ pnpm run <script>
 ```
 
 ## Frontend testing
-Frontend tests run inside the `beacon-vitest` Docker container (watch mode). **Never run `npx vitest` directly.** Use the `/vitest` skill or read container logs manually:
+Frontend tests and the `vue-tsc` type-check both run inside the `beacon-vitest` Docker container (watch mode). Type errors fail the deploy build, so treat them like failing tests. **Never run `npx vitest` directly.** Use the `/vitest` skill or read container logs manually:
 ```bash
 docker logs beacon-vitest --tail 100
 ```

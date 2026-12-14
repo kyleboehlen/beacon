@@ -42,7 +42,7 @@ services:
     volumes:
       - ../frontend:/app
       - /app/node_modules
-    command: pnpm run test:unit
+    command: pnpm run test:watch
     environment:
       - NODE_ENV=test
     tty: true
