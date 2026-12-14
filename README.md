@@ -44,7 +44,8 @@ Offline-first Progressive Web App (PWA) built with modern web technologies and F
 
 - MongoDB Atlas for data persistence
 - MailGun for email delivery
-- Cloudflare Pages for frontend hosting
+- Cloudflare Workers (static assets) for frontend hosting at `beaconconsole.net`, deployed with `pnpm run deploy` (`frontend/wrangler.jsonc`)
+- Azure Container Apps for the backend at `backend.beaconconsole.net`, deployed with `backend/deploy.sh`
 
 ## Accessibility
 
@@ -164,9 +165,9 @@ Make sure that the `.env.preview` configuration exists for the frontend
 
 ### Frontend
 
-Automatically deployed to Cloudflare Pages on main branch updates. Simply run the deploy config Docker compose is
-not<br>
-good at depends_on and sometimes you may need to run the preview config twice for builds to work properly.
+Deployed by hand to Cloudflare Workers (static assets, `frontend/wrangler.jsonc`). The deploy compose's
+`frontend-deploy` service runs `pnpm run deploy`, which checks the env, runs the tests, builds and runs
+`wrangler deploy`.
 
 1. Copy `frontend/.env.sample` to `frontend/.env.deploy` (gitignored) and fill it in
 2. Set `CLOUDFLARE_API_TOKEN` (an Account API Token, e.g. from the "Edit Cloudflare Workers" template) **and**
@@ -182,8 +183,6 @@ good at depends_on and sometimes you may need to run the preview config twice fo
    running the backend tests.
 
 The deploy compose runs TypeGen first, and the frontend deploy waits for it to finish successfully.
-
-Be sure that the `.env.deploy` configuration exists for the frontend, especially for the cloudflare api key.
 
 The deploy runs `vitest run`, then the type-check and build, and only then `wrangler deploy`. A failing test or type
 error stops the deploy.

@@ -23,6 +23,6 @@ CMD ["pnpm", "run", "preview", "--host", "0.0.0.0"]
 
 FROM base as deploy
 COPY . .
-# Runs wrangler to deploy to Cloudflare Pages
+# Runs wrangler to deploy to Cloudflare Workers (static assets)
 RUN pnpm wrangler --version
 CMD ["pnpm", "run", "deploy"]
