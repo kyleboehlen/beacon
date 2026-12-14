@@ -42,14 +42,15 @@ public class RulesService(IMongoDatabase database)
     // Returns the saved config, or null when no config has that id (including one deleted between the find and the replace).
     public async Task<RulesConfig?> UpdateRulesConfig(string id, RulesConfig rulesConfig)
     {
+        // Not found comes before validation: with nothing to update, a rule conflict isn't the real error.
+        var stored = await _rulesConfigs.Find(storedRulesConfig => storedRulesConfig.Id == id).FirstOrDefaultAsync();
+        if (stored == null) return null;
+
         var mergedRulesConfig = MergeWithDefaults(rulesConfig);
 
         var violations = ValidateRuleRelationships(mergedRulesConfig);
         if (violations.Length > 0)
             throw new InvalidOperationException(string.Join("; ", violations));
-
-        var stored = await _rulesConfigs.Find(storedRulesConfig => storedRulesConfig.Id == id).FirstOrDefaultAsync();
-        if (stored == null) return null;
 
         // The route id identifies the config; an id in the body is ignored (Mongo's _id can't change on replace).
         // The server owns the timestamps: createdAt stays as stored, updatedAt is now.

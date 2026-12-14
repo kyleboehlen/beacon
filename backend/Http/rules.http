@@ -227,6 +227,36 @@ Accept: application/json
     });
 %}
 
+### Rules - Update RulesConfig that doesn't exist with incompatible rules (not found wins)
+PUT {{baseUrl}}/api/Rules/UpdateRulesConfig/000000000000000000000000
+Content-Type: application/json
+Accept: application/json
+
+{
+  "rulesConfig": {
+    "id": "000000000000000000000000",
+    "status": 0,
+    "createdAt": "2025-01-01T00:00:00Z",
+    "updatedAt": "2025-01-01T00:00:00Z",
+    "replicators": { "value": true },
+    "terraformingNebulae": { "value": true }
+  }
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response reports the rules config wasn't found, not the rule conflict", function() {
+        client.assert(response.body.success === false, "Success should be false");
+        client.assert(
+            response.body.errors[0].message.indexOf("No rules config found with id 000000000000000000000000") !== -1,
+            "An unknown id should get the not-found error, since there is nothing to update"
+        );
+    });
+%}
+
 ### Rules - Update RulesConfig with a different id in the body (route id wins)
 PUT {{baseUrl}}/api/Rules/UpdateRulesConfig/{{createdRulesConfigId}}
 Content-Type: application/json
