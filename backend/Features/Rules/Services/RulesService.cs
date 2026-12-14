@@ -22,7 +22,9 @@ public class RulesService(IMongoDatabase database)
         if (violations.Length > 0)
             throw new InvalidOperationException(string.Join("; ", violations));
 
-        // The server owns the timestamps; any the client sent are ignored.
+        // The server owns the id and timestamps; any the client sent are ignored.
+        // An empty id makes Mongo assign a new one, so re-saving a template that already has an id creates a copy.
+        mergedRulesConfig.Id = string.Empty;
         mergedRulesConfig.CreatedAt = DateTime.UtcNow;
         mergedRulesConfig.UpdatedAt = mergedRulesConfig.CreatedAt;
 
@@ -69,7 +71,7 @@ public class RulesService(IMongoDatabase database)
     // - Writes: Create and Update merge the request before validating and saving, so a client cannot
     //   change rule metadata or skip relationship validation by sending its own ruleRelationships.
     // From the input: Id, Status, CreatedAt, UpdatedAt and each rule's Value. On writes, Create and Update then
-    // overwrite the timestamps (server-owned), and Update overwrites Id with the route id.
+    // overwrite the id and timestamps (server-owned): Create clears Id so Mongo assigns one, and Update uses the route id.
     // From the defaults: each rule's Key, Description, Category, ReferenceNumber and RulePage, and RuleRelationships.
     // A rule option that is null in the input keeps its default Value.
     // Reflection means new rules added to RulesConfig are picked up automatically with no changes here.

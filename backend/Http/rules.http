@@ -268,6 +268,51 @@ Content-Type: application/json
     });
 %}
 
+### Rules - Create RulesConfig with an existing id in the body (server assigns a new id)
+POST {{baseUrl}}/api/Rules/CreateRulesConfig
+Content-Type: application/json
+
+{
+  "rulesConfig": {
+    "id": "{{createdRulesConfigId}}",
+    "status": 0,
+    "createdAt": "2025-01-01T00:00:00Z",
+    "updatedAt": "2025-01-01T00:00:00Z",
+    "msPipelines": { "value": true },
+    "defenseSatelliteNetworks": { "value": false },
+    "fighters": { "value": false },
+    "cloaking": { "value": false },
+    "mines": { "value": false },
+    "nonPlayerAliens": { "value": false },
+    "boardingShips": { "value": false },
+    "securityForces": { "value": false },
+    "groundCombat": { "value": false },
+    "titans": { "value": false },
+    "flagships": { "value": false },
+    "shipGroupLimits": { "value": true },
+    "replicators": { "value": false },
+    "instantUpgrades": { "value": false },
+    "terraformingNebulae": { "value": false }
+  }
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Create with an existing id in the body should succeed, not hit a duplicate key");
+    });
+
+    client.test("Response has success field", function() {
+        client.assert(response.body.success === true, "Success should be true");
+    });
+
+    client.test("Server assigns a new id, ignoring the client's", function() {
+        var rulesConfig = response.body.payload.rulesConfig;
+        client.assert(rulesConfig.id.length > 0, "RulesConfig id should not be empty");
+        client.assert(rulesConfig.id !== client.global.get("createdRulesConfigId"), "id should be new, not the id sent in the body");
+        client.global.set("copiedRulesConfigId", rulesConfig.id);
+    });
+%}
+
 ### Rules - Create RulesConfig with incompatible rules (replicators + terraformingNebulae both on)
 POST {{baseUrl}}/api/Rules/CreateRulesConfig
 Content-Type: application/json
@@ -405,6 +450,20 @@ Accept: application/json
 
     client.test("Response has success field", function() {
         client.assert(response.body.success === true, "Success should be true");
+    });
+
+    client.test("Response confirms deletion", function() {
+        client.assert(response.body.payload.deleted === true, "Deleted should be true");
+    });
+%}
+
+### Rules - Delete the RulesConfig created with an existing id in the body
+DELETE {{baseUrl}}/api/Rules/DeleteRulesConfig/{{copiedRulesConfigId}}
+Accept: application/json
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
     });
 
     client.test("Response confirms deletion", function() {

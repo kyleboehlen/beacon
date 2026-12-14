@@ -32,7 +32,7 @@ N/A: no `.vue` changes.
 ## PRs
 | PR | Steps | Branch | Merges after |
 |---|---|---|---|
-| A — Rules writes merge onto defaults | 1–4 | `117-rules-merge-on-write` | — |
+| A — Rules writes merge onto defaults | 1–6 | `117-rules-merge-on-write` | — |
 
 ## Steps
 
@@ -133,6 +133,46 @@ N/A: no `.vue` changes.
 
 **Suggested commit message:** Make rules config timestamps server-owned
 
+### Step 5 — Create ignores the client's id (PR A)
+**Goal:** the server owns the id of a new template. Create clears whatever `id` the body carries, so Mongo assigns a new one. Today `MergeWithDefaults` copies the input `Id`, and Create keeps it. Re-saving a template that already has an id (which the frontend lock flow does) hits a duplicate key, and the controller doesn't catch that, so the client gets a 500. Found by the end-of-plan architecture scan.
+
+**Files:** `backend/Features/Rules/Services/RulesService.cs`, `backend/Http/rules.http`
+
+**Seams (pre-agreed):**
+- `POST /api/Rules/CreateRulesConfig` (HTTP): catches the id contract end to end
+
+**Automated tests:**
+- `beacon-http-test-dev`: new, red first (500). Create with the body `id` set to the id of the config created earlier → `success: true`, and the response's `rulesConfig.id` differs from the id sent.
+- `beacon-xunit`: still green
+- `beacon-vitest`: N/A
+
+**Accessibility:** N/A
+
+**Docs:** the `MergeWithDefaults` comment says Create overwrites the id as well as the timestamps.
+
+**Manual tests (user):** N/A. The HTTP test covers it.
+
+**Suggested commit message:** Ignore the client's id when creating a rules config
+
+### Step 6 — Update returns the saved config (PR A)
+**Goal:** `UpdateRulesConfig` returns the merged config it saved (`RulesConfig?`, null when not found) instead of `bool`, so the controller stops reading it back from Mongo. Update keeps its find-then-replace. This is a refactor with no behavior change.
+
+**Files:** `backend/Features/Rules/Services/RulesService.cs`, `backend/Controllers/Rules/RulesController.cs`
+
+**Seams (pre-agreed):**
+- `PUT /api/Rules/UpdateRulesConfig/{id}` (HTTP): the existing Update requests pin the response, including the not-found case
+
+**Automated tests:**
+- No red step (refactor). `beacon-http-test-dev`, `beacon-xunit` and `beacon-vitest` stay green.
+
+**Accessibility:** N/A
+
+**Docs:** N/A
+
+**Manual tests (user):** N/A
+
+**Suggested commit message:** Return the saved rules config from UpdateRulesConfig
+
 ## Definition of done
 Per PR:
 - [ ] `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` all pass
@@ -148,3 +188,7 @@ Whole plan (checked on the last PR):
 
 ## Deferred
 - Values-only request, removing `Status` → #118
+- One hand-written `RulesConfig.RuleOptions()` list shared by the merge and validation, with a test that it covers every `RuleKey` → #118 (end-of-plan scan)
+- Locking moves to the backend: the lock sends a game id and template id, and the backend copies the template into `game.rules` and filters tech definitions → #119 (end-of-plan scan)
+- Pure write-policy functions for the server-owned fields: rejected, because the HTTP tests already cover them
+- Moving the merge onto `RulesConfig`: rejected as premature
