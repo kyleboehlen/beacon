@@ -39,7 +39,8 @@ public class RulesService(IMongoDatabase database)
         return MergeWithDefaults(fromDb);
     }
 
-    public async Task<bool> UpdateRulesConfig(string id, RulesConfig rulesConfig)
+    // Returns the saved config, or null when no config has that id (including one deleted between the find and the replace).
+    public async Task<RulesConfig?> UpdateRulesConfig(string id, RulesConfig rulesConfig)
     {
         var mergedRulesConfig = MergeWithDefaults(rulesConfig);
 
@@ -48,7 +49,7 @@ public class RulesService(IMongoDatabase database)
             throw new InvalidOperationException(string.Join("; ", violations));
 
         var stored = await _rulesConfigs.Find(r => r.Id == id).FirstOrDefaultAsync();
-        if (stored == null) return false;
+        if (stored == null) return null;
 
         // The route id identifies the config; an id in the body is ignored (Mongo's _id can't change on replace).
         // The server owns the timestamps: createdAt stays as stored, updatedAt is now.
@@ -56,7 +57,7 @@ public class RulesService(IMongoDatabase database)
         mergedRulesConfig.CreatedAt = stored.CreatedAt;
         mergedRulesConfig.UpdatedAt = DateTime.UtcNow;
         var result = await _rulesConfigs.ReplaceOneAsync(r => r.Id == id, mergedRulesConfig);
-        return result.MatchedCount > 0;
+        return result.MatchedCount > 0 ? mergedRulesConfig : null;
     }
 
     public async Task<bool> DeleteRulesConfig(string id)

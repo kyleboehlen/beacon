@@ -76,23 +76,14 @@ public class RulesController(RulesService rulesService) : ControllerBase
     {
         try
         {
-            var updated = await rulesService.UpdateRulesConfig(id, request.RulesConfig);
+            var rulesConfig = await rulesService.UpdateRulesConfig(id, request.RulesConfig);
 
-            if (!updated)
-                return new BeaconResponse<UpdateRulesConfigResponse>
-                {
-                    Success = false,
-                    Payload = null!,
-                    Errors = [new BeaconError { Message = $"No rules config found with id {id}" }]
-                };
-
-            var rulesConfig = await rulesService.GetRulesConfigById(id);
             if (rulesConfig == null)
                 return new BeaconResponse<UpdateRulesConfigResponse>
                 {
                     Success = false,
                     Payload = null!,
-                    Errors = [new BeaconError { Message = $"No rules config found with id {id} after update" }]
+                    Errors = [new BeaconError { Message = $"No rules config found with id {id}" }]
                 };
 
             return new BeaconResponse<UpdateRulesConfigResponse>
