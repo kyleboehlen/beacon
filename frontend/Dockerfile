@@ -1,5 +1,5 @@
 FROM node:22-alpine as base
-RUN npm install -g pnpm
+RUN corepack enable
 WORKDIR /app
 COPY package.json pnpm-lock.yaml* ./
 RUN pnpm install

@@ -14,7 +14,7 @@ Before doing any analysis, ask the user what scope to check with these options:
 
 ## How to Run Tests
 
-The vitest container runs in watch mode. To see current test output:
+The vitest container runs `pnpm run test:watch`: Vitest and `vue-tsc --build --watch` side by side, both in watch mode. Vitest doesn't type-check, so type errors only show up from `vue-tsc`, and `pnpm run build` (the deploy) fails on any of them. To see current output:
 
 ```bash
 docker logs beacon-vitest --tail 100
@@ -23,6 +23,10 @@ docker logs beacon-vitest --tail 100
 Container will automatically pick up test changes.
 
 Wait a few seconds for tests to execute, then read logs again without `-f` to capture the output.
+
+A green run needs both:
+- Vitest: `Tests  N passed (N)` with no failures
+- vue-tsc: the latest `Found 0 errors. Watching for file changes.` (search with `docker logs beacon-vitest 2>&1 | grep -E "Found [0-9]+ error"`)
 
 ## Troubleshooting
 

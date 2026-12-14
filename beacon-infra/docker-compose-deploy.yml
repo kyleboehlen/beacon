@@ -16,7 +16,11 @@ services:
     volumes:
       - ../frontend:/app
       - /app/node_modules
-         
+    # TypeGen clears and rewrites the generated models, so tests and the build must not start until it has finished
+    depends_on:
+      typegen:
+        condition: service_completed_successfully
+
   backend-deploy:
     build:
       context: ../backend
@@ -31,13 +35,18 @@ services:
       
   typegen:
     build:
-      context: ..
-      dockerfile: ./backend/DockerfileTypeGen
+      context: ../backend
+      dockerfile: DockerfileTypeGen
+      args:
+        DOTNET_VERSION: ${DOTNET_VERSION}
     container_name: beacon-typegen
     restart: "no"
     volumes:
       - ../frontend/src/shared/models/generated:/typegen/generated
       - ../backend:/app/backend
+      # Build inside the container so output never depends on a host build
+      - /app/backend/bin
+      - /app/backend/obj
     networks:
       - beacon-network
 

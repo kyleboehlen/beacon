@@ -3,11 +3,11 @@ import { mount, VueWrapper } from '@vue/test-utils'
 import InfoPanel from './InfoPanel.vue'
 
 describe('InfoPanel', () => {
-  let wrapper: VueWrapper
+  let wrapper: VueWrapper<InstanceType<typeof InfoPanel>>
 
   beforeEach(() => {
     wrapper = mount(InfoPanel, {
-      props: { modelValue: false, 'onUpdate:modelValue': (v: boolean) => wrapper.setProps({ modelValue: v }) },
+      props: { modelValue: false, 'onUpdate:modelValue': (value: boolean) => wrapper.setProps({ modelValue: value }) },
     })
   })
 

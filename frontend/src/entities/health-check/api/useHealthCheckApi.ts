@@ -1,21 +1,21 @@
 import { useBeaconApi } from '@/shared/api/useBeaconApi'
-import { type HealthCheckResponse } from '@/shared/models'
+import { type GetHealthCheckResponse } from '@/shared/models/generated/get-health-check-response.ts'
 
 export const useHealthCheckApi = () => {
   const { beaconApiCall } = useBeaconApi()
 
-  const getHealthCheck = async (): Promise<HealthCheckResponse> => {
-    const response = await beaconApiCall<null, HealthCheckResponse>('GET', '/HealthCheck/HealthCheck')
+  const getHealthCheck = async (): Promise<GetHealthCheckResponse> => {
+    const response = await beaconApiCall<null, GetHealthCheckResponse>('GET', '/HealthCheck/HealthCheck')
 
     if (response === false) {
       return {
         environment: 'unknown',
         database: false,
         emailService: false,
-      } as HealthCheckResponse
+      } as GetHealthCheckResponse
     }
 
-    return response as HealthCheckResponse
+    return response as GetHealthCheckResponse
   }
 
   return {
