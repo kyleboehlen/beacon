@@ -31,7 +31,7 @@ docker inspect beacon-backend-dev --format '{{.Config.Entrypoint}}'
 **Launched by Rider** (entrypoint `[dotnet /app/bin/Debug/net10.0/backend.dll]`). Rider's Docker run configuration adds `.idea/.idea.beacon/Docker/docker-compose-develop.generated.override.yml`, which builds the runtime-only `base` target and runs the dll Rider builds on the host (`backend/` is mounted at `/app`). Neither a restart nor `--build` compiles your change. After a code change:
 
 1. Ask the user to rebuild the backend in Rider. The host's `dotnet` SDK may not match the project's, so don't build it yourself.
-2. Check the dll is newer than the change: `stat -f "%Sm" backend/bin/Debug/net10.0/backend.dll`
+2. Check the dll is newer than the change. On macOS: `stat -f "%Sm" backend/bin/Debug/net10.0/backend.dll`. On Linux or WSL: `stat -c '%y' backend/bin/Debug/net10.0/backend.dll`
 3. Restart the container **after** the dll is written. If Rider restarted it while the build was still writing, the process loaded the old dll (compare `docker inspect beacon-backend-dev --format '{{.State.StartedAt}}'` with the dll time).
 
 ```bash
