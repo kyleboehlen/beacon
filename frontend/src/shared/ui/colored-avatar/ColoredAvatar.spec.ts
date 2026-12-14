@@ -235,11 +235,25 @@ describe('ColoredAvatar', () => {
     })
   })
 
-  it('does not show the swatch group when allowColorChange is false', () => {
-    const wrapper = mount(ColoredAvatar, {
-      props: { allowColorChange: false },
+  describe('Read-only', () => {
+    it('renders no button and no swatch group', () => {
+      const wrapper = mount(ColoredAvatar, {
+        props: { allowColorChange: false },
+      })
+
+      expect(wrapper.find('button').exists()).toBe(false)
+      expect(wrapper.find('[role="group"]').exists()).toBe(false)
     })
 
-    expect(wrapper.find('[role="group"]').exists()).toBe(false)
+    it('announces the player color as an image without shade number', () => {
+      const wrapper = mount(ColoredAvatar, {
+        props: { initialColor: 'blue-700', allowColorChange: false },
+      })
+
+      const avatar = wrapper.find('[role="img"]')
+      expect(avatar.exists()).toBe(true)
+      expect(avatar.attributes('aria-label')).toContain('blue')
+      expect(avatar.attributes('aria-label')).not.toContain('700')
+    })
   })
 })

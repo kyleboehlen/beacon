@@ -131,7 +131,12 @@ onUnmounted(() => document.removeEventListener('mousedown', handleClickOutside))
       </div>
     </template>
 
-    <div v-else :class="avatarClasses">
+    <div
+      v-else
+      role="img"
+      :aria-label="`Player color: ${getAccessibilityColor(color)}`"
+      :class="avatarClasses"
+    >
       <div class="flex items-center justify-center w-full h-full bg-transparent">
         <Icon icon="si:rocket-duotone" class="w-full h-full" :class="avatarColor" aria-hidden="true" />
       </div>
