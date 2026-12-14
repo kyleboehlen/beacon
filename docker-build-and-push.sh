@@ -10,14 +10,7 @@ if [ -z "$DOTNET_VERSION" ]; then
 fi
 
 echo "🧪 Running backend tests (.NET $DOTNET_VERSION)..."
-if ! docker run --rm \
-    -v "$PWD/backend:/src/backend" \
-    -v "$PWD/backend.Tests:/src/backend.Tests" \
-    -v /src/backend/bin -v /src/backend/obj \
-    -v /src/backend.Tests/bin -v /src/backend.Tests/obj \
-    -w /src/backend.Tests \
-    "mcr.microsoft.com/dotnet/sdk:$DOTNET_VERSION-alpine" \
-    dotnet test; then
+if ! docker compose -f beacon-infra/docker-compose-develop.yml run --rm --no-deps backend-test dotnet test; then
     echo "❌ Backend tests failed. Nothing was built or pushed."
     exit 1
 fi
