@@ -15,6 +15,25 @@ if ! docker compose -f beacon-infra/docker-compose-develop.yml run --rm --no-dep
     exit 1
 fi
 
+DOCKER_HUB_ENV_FILE=backend/.env.dockerhub
+if [ ! -f "$DOCKER_HUB_ENV_FILE" ]; then
+    echo "❌ $DOCKER_HUB_ENV_FILE is missing. Copy backend/.env.dockerhub.sample and fill it in."
+    exit 1
+fi
+DOCKER_HUB_USERNAME=$(grep '^DOCKER_HUB_USERNAME=' "$DOCKER_HUB_ENV_FILE" | cut -d= -f2- || true)
+DOCKER_HUB_TOKEN=$(grep '^DOCKER_HUB_TOKEN=' "$DOCKER_HUB_ENV_FILE" | cut -d= -f2- || true)
+if [ -z "$DOCKER_HUB_USERNAME" ] || [ -z "$DOCKER_HUB_TOKEN" ]; then
+    echo "❌ DOCKER_HUB_USERNAME and DOCKER_HUB_TOKEN must both be set in $DOCKER_HUB_ENV_FILE"
+    exit 1
+fi
+
+echo "🔑 Logging in to Docker Hub as $DOCKER_HUB_USERNAME..."
+if ! printf '%s' "$DOCKER_HUB_TOKEN" | docker login --username "$DOCKER_HUB_USERNAME" --password-stdin >/dev/null; then
+    echo "❌ Docker Hub login failed. Check DOCKER_HUB_TOKEN in $DOCKER_HUB_ENV_FILE (it may have expired)."
+    exit 1
+fi
+unset DOCKER_HUB_TOKEN
+
 # Get current timestamp for unique tag
 VERSION=$(date +%Y%m%d%H%M%S)
 IMAGE_TAG="kboehlen/beacon-backend:$VERSION"

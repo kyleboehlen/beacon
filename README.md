@@ -199,7 +199,9 @@ It will run the `docker-build-and-push.sh` script, which runs the backend tests 
 spin<br>
 up a container to run the az cli deployment commands. However, there are a couple of pre-requisites:
 
-1. Make sure you have Docker cli on your local machine, and you are logged in to Docker Hub.
+1. Make sure you have Docker cli on your local machine. Copy `backend/.env.dockerhub.sample` to `backend/.env.dockerhub`
+   (gitignored) and fill in your Docker Hub username and a personal access token with Read & Write scope. The script
+   logs in with it before pushing.
 2. The resource group needs to be created in Azure, along with the container app environment, in location eastus2.
    The<br>
    reason for this is that the MongoDB Atlas clusters are in eastus2.

@@ -2,3 +2,4 @@
 .env.deploy
 .env.deploy.bak
 .env.preview
+.env.dockerhub
