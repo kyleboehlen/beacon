@@ -22,7 +22,13 @@ The backend must be up before HTTP tests can run. Check its status:
 docker ps --filter name=beacon-backend-dev --format "{{.Status}}"
 ```
 
-A restart alone does **not** pick up backend code changes. When Rider's Docker run configuration starts `beacon-backend-dev`, the container runs the dll Rider builds on the host (`backend/bin/Debug/net10.0/backend.dll`, mounted at `/app`). After a code change:
+How code changes reach the backend depends on how `beacon-backend-dev` was launched. Check its entrypoint:
+
+```bash
+docker inspect beacon-backend-dev --format '{{.Config.Entrypoint}}'
+```
+
+**Launched by Rider** (entrypoint `[dotnet /app/bin/Debug/net10.0/backend.dll]`). Rider's Docker run configuration adds `.idea/.idea.beacon/Docker/docker-compose-develop.generated.override.yml`, which builds the runtime-only `base` target and runs the dll Rider builds on the host (`backend/` is mounted at `/app`). Neither a restart nor `--build` compiles your change. After a code change:
 
 1. Ask the user to rebuild the backend in Rider. The host's `dotnet` SDK may not match the project's, so don't build it yourself.
 2. Check the dll is newer than the change: `stat -f "%Sm" backend/bin/Debug/net10.0/backend.dll`
@@ -31,6 +37,8 @@ A restart alone does **not** pick up backend code changes. When Rider's Docker r
 ```bash
 docker restart beacon-backend-dev
 ```
+
+**Launched with plain compose** (entrypoint `[dotnet watch run --urls http://0.0.0.0:8080]`): `docker compose -f beacon-infra/docker-compose-develop.yml up --build backend-dev` builds the `development` target, which runs `dotnet watch` on the mounted source. Code changes reload on their own; wait for the reload in `docker logs beacon-backend-dev`. `--build` is only needed when `backend/Dockerfile` changes.
 
 Signs of a stale backend: HTTP failures that contradict the code, such as a JSON error about a `required` property you already removed.
 
@@ -145,7 +153,7 @@ Key patterns:
 ## Troubleshooting
 
 ### Backend not responding
-Restart and rebuild the backend:
+Check `docker logs beacon-backend-dev --tail 50`. If it was launched by Rider, ask the user to restart it from Rider. If it was launched with plain compose:
 
 ```bash
 docker compose -f beacon-infra/docker-compose-develop.yml up --build backend-dev
@@ -161,14 +169,14 @@ docker logs beacon-http-test-dev
 
 ### Tests failing after schema changes
 If DTOs or endpoints changed, ensure:
-1. Backend is rebuilt: `docker compose -f beacon-infra/docker-compose-develop.yml up --build backend-dev`
+1. The backend runs the new code (see Step 1: a Rider rebuild plus restart, or the `dotnet watch` reload)
 2. Wait for it to be healthy
 3. Re-run tests: `docker compose -f beacon-infra/docker-compose-develop.yml restart http-test`
 
 ## Workflow
 
 1. Check that `beacon-backend-dev` is running and healthy
-2. Restart the backend if code changes need to be picked up
+2. If backend code changed, make sure the backend runs it (Step 1: how depends on how it was launched)
 3. Restart `beacon-http-test-dev` to run tests
 4. Read the container logs for test results
 5. If tests fail, read the relevant `.http` file and the corresponding controller/service
