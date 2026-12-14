@@ -172,11 +172,16 @@ good at depends_on and sometimes you may need to run the preview config twice fo
 2. Set `CLOUDFLARE_API_TOKEN` (an Account API Token, e.g. from the "Edit Cloudflare Workers" template) **and**
    `CLOUDFLARE_ACCOUNT_ID`. Wrangler needs both for an Account API Token; without the account ID it fails with
    `Authentication failed [code: 9106]` on `/memberships`. The deploy checks both are set before doing anything else.
-3. Deploy using Docker Compose:
+3. Deploy with the `(Deploy) Compose` JetBrains run configuration, which runs the backend build-and-push first (see
+   the Backend deploy section below). To deploy from a terminal instead, run both steps yourself, in this order:
    ```bash
+   ./docker-build-and-push.sh
    docker compose -f beacon-infra/docker-compose-deploy.yml up --build
-   ``` 
-   (or just use the jetbrains run configuration)
+   ```
+   The compose command alone deploys both halves, but its backend uses whatever image was last pushed, without
+   running the backend tests.
+
+The deploy compose runs TypeGen first, and the frontend deploy waits for it to finish successfully.
 
 Be sure that the `.env.deploy` configuration exists for the frontend, especially for the cloudflare api key.
 

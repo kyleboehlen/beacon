@@ -16,7 +16,11 @@ services:
     volumes:
       - ../frontend:/app
       - /app/node_modules
-         
+    # TypeGen clears and rewrites the generated models, so tests and the build must not start until it has finished
+    depends_on:
+      typegen:
+        condition: service_completed_successfully
+
   backend-deploy:
     build:
       context: ../backend
