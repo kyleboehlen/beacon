@@ -1,6 +1,6 @@
 {
   "assemblies": [
-    "bin/Debug/net10.0/backend.dll"
+    "bin/typegen/backend.dll"
   ],
   "outputPath": "../frontend/src/shared/models/generated",
   "typeScriptFileExtension": "ts",

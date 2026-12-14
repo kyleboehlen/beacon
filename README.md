@@ -97,7 +97,12 @@ When contributing to the frontend:
    docker compose -f beacon-infra/docker-compose-develop.yml up --build
    ```
 
-Note: this will also use TypeGen to put the generated types in `frontend/src/shared/models/generated/`
+Note: this will also use TypeGen to put the generated types in `frontend/src/shared/models/generated/`. TypeGen builds the
+backend inside its own container and replaces every generated `.ts` file each run, so its output depends only on the
+checked-out code, not on a local build.
+
+The .NET version for every Docker image is set once, as `DOTNET_VERSION` in `beacon-infra/.env`. When upgrading .NET,
+change it there, plus `global.json` (root and `backend/`) and the `TargetFramework` in both `.csproj` files.
 
 Or alternatively just run the `(Develop) Compose` Rider configuration, this starts the frontend and all the other<br>
 services.<br>
@@ -172,6 +177,9 @@ good at depends_on and sometimes you may need to run the preview config twice fo
 
 Be sure that the `.env.deploy` configuration exists for the frontend, especially for the cloudflare api key.
 
+The deploy runs `vitest run`, then the type-check and build, and only then `wrangler deploy`. A failing test or type
+error stops the deploy.
+
 ### Database
 
 Theoretically you could host MongoDB anywhere. We're using MongoDB Atlas. There is a free cluster for preview, and
@@ -185,7 +193,8 @@ You will also need to make sure that the IP whitelisting is set up to allow acce
 
 Deploying the backend is also mostly automated. You can use the jetbrains run configuration, the same one on the
 frontend.<br>
-It will run the `docker-build-and-push.sh` script to build and push the backend image to Docker Hub. It will then
+It will run the `docker-build-and-push.sh` script, which runs the backend tests first (a failure stops before anything is
+built or pushed), then builds and pushes the backend image to Docker Hub. It will then
 spin<br>
 up a container to run the az cli deployment commands. However, there are a couple of pre-requisites:
 

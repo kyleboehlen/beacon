@@ -31,7 +31,7 @@
     "format": "prettier --write src/",
     "storybook": "VITE_STORYBOOK_MODE=1 storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build",
-    "deploy": "pnpm run build && pnpm wrangler deploy"
+    "deploy": "vitest run && pnpm run build && pnpm wrangler deploy"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.17",

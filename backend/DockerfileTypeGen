@@ -1,19 +1,13 @@
-﻿FROM mcr.microsoft.com/dotnet/sdk:10.0
+# DOTNET_VERSION comes from beacon-infra/.env
+ARG DOTNET_VERSION
+FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_VERSION}
 
 ENV DOTNET_ROLL_FORWARD=Major
 
 RUN dotnet tool install --global dotnet-typegen --version 6.0.3
 
-# Set working directory
-WORKDIR /app
+COPY typegen.sh /usr/local/bin/typegen.sh
 
-# Copy backend project files
-COPY backend/ ./backend/
-
-# Restore and build
 WORKDIR /app/backend
-RUN dotnet restore
-RUN dotnet build
 
-# Run TypeGen
-ENTRYPOINT ["/root/.dotnet/tools/dotnet-typegen", "generate", "--config-path", "typegen-docker.config.json"]
+ENTRYPOINT ["/usr/local/bin/typegen.sh"]
