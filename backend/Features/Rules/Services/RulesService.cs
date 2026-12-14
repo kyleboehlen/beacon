@@ -66,7 +66,8 @@ public class RulesService(IMongoDatabase database)
         return result.DeletedCount > 0;
     }
 
-    // The single place that decides which rules config fields come from the caller. Used for reads and writes:
+    // The single place that fills in the code-declared parts of a rules config (rule metadata and relationships)
+    // around the values it is given. Used for reads and writes:
     // - Reads: only Value is persisted per rule (Key, Description, Category, etc. are [BsonIgnore]),
     //   so a config loaded from the DB has no code-declared fields until it is merged.
     // - Writes: Create and Update merge the request before validating and saving, so a client cannot
