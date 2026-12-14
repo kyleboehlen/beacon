@@ -132,7 +132,16 @@ onUnmounted(() => document.removeEventListener('mousedown', handleClickOutside))
           :aria-pressed="colorOption === color"
           @click="changeColor(colorOption)"
         >
-          <span v-if="colorOption === color" class="sr-only">(current)</span>
+          <template v-if="colorOption === color">
+            <span
+              data-testid="selected-marker"
+              class="flex items-center justify-center m-auto size-6 rounded-full bg-black/70 text-white"
+              aria-hidden="true"
+            >
+              <Icon icon="mdi:check" class="size-4" />
+            </span>
+            <span class="sr-only">(current)</span>
+          </template>
         </button>
       </div>
     </template>

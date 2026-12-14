@@ -165,6 +165,37 @@ describe('ColoredAvatar', () => {
 
       expect(selectedButton?.find('.sr-only').text()).toBe('(current)')
     })
+
+    it('shows a visible selected marker on the selected swatch only', () => {
+      const wrapper = mount(ColoredAvatar, {
+        props: { initialColor: 'red-700', allowColorChange: true },
+      })
+
+      const colorButtons = wrapper.findAll('[role="group"] button')
+      const markedButtons = colorButtons.filter((button) =>
+        button.find('[data-testid="selected-marker"]').exists(),
+      )
+
+      expect(markedButtons).toHaveLength(1)
+      expect(markedButtons[0]?.attributes('aria-pressed')).toBe('true')
+      expect(markedButtons[0]?.find('[data-testid="selected-marker"]').attributes('aria-hidden')).toBe(
+        'true',
+      )
+    })
+
+    it('moves the selected marker when a new color is picked', async () => {
+      const wrapper = mount(ColoredAvatar, {
+        props: { initialColor: 'red-700', allowColorChange: true },
+      })
+
+      const blueButton = wrapper.find('[aria-label="Select blue color"]')
+      await blueButton.trigger('click')
+
+      expect(blueButton.find('[data-testid="selected-marker"]').exists()).toBe(true)
+      expect(
+        wrapper.find('[aria-label="Select red color"] [data-testid="selected-marker"]').exists(),
+      ).toBe(false)
+    })
   })
 
   describe('Focus management', () => {
