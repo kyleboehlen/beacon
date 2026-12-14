@@ -1,5 +1,7 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { mount, type VueWrapper } from '@vue/test-utils'
+import { nextTick } from 'vue'
+import type { PlayerColor } from '@/shared/lib/constants'
 import ColoredAvatar from './ColoredAvatar.vue'
 
 describe('ColoredAvatar', () => {
@@ -141,6 +143,95 @@ describe('ColoredAvatar', () => {
       )
 
       expect(selectedButton?.find('.sr-only').text()).toBe('(current)')
+    })
+  })
+
+  describe('Focus management', () => {
+    let wrapper: VueWrapper
+
+    const mountAttached = (initialColor: PlayerColor) => {
+      wrapper = mount(ColoredAvatar, {
+        props: { initialColor, allowColorChange: true },
+        attachTo: document.body,
+      })
+      return wrapper
+    }
+
+    const openPicker = async () => {
+      const toggle = wrapper.find('[data-testid="color-toggle"]')
+      ;(toggle.element as HTMLElement).focus()
+      await toggle.trigger('click')
+      await nextTick()
+      return toggle
+    }
+
+    afterEach(() => {
+      wrapper.unmount()
+    })
+
+    it('focuses the current swatch when opened', async () => {
+      mountAttached('green-700')
+      await openPicker()
+
+      const greenButton = wrapper.find('[aria-label="Select green color"]')
+      expect(document.activeElement).toBe(greenButton.element)
+    })
+
+    it('focuses the first swatch when no swatch is selected', async () => {
+      mountAttached('white')
+      await openPicker()
+
+      const firstSwatch = wrapper.findAll('[role="group"] button')[0]
+      expect(document.activeElement).toBe(firstSwatch.element)
+    })
+
+    it('closes on Escape and returns focus to the trigger', async () => {
+      mountAttached('green-700')
+      const toggle = await openPicker()
+
+      const greenButton = wrapper.find('[aria-label="Select green color"]')
+      await greenButton.trigger('keydown', { key: 'Escape' })
+
+      expect(toggle.attributes('aria-expanded')).toBe('false')
+      expect(document.activeElement).toBe(toggle.element)
+    })
+
+    it('closes after picking a color and returns focus to the trigger', async () => {
+      mountAttached('green-700')
+      const toggle = await openPicker()
+
+      const redButton = wrapper.find('[aria-label="Select red color"]')
+      ;(redButton.element as HTMLElement).focus()
+      await redButton.trigger('click')
+      await nextTick()
+
+      expect(toggle.attributes('aria-expanded')).toBe('false')
+      expect(document.activeElement).toBe(toggle.element)
+      expect(toggle.attributes('aria-label')).toContain('red')
+    })
+
+    it('closes when focus moves outside the picker', async () => {
+      mountAttached('green-700')
+      const toggle = await openPicker()
+
+      const outsideButton = document.createElement('button')
+      document.body.appendChild(outsideButton)
+      outsideButton.focus()
+      await nextTick()
+
+      expect(toggle.attributes('aria-expanded')).toBe('false')
+      expect(document.activeElement).toBe(outsideButton)
+    })
+
+    it('stays open when focus is lost without a new target', async () => {
+      mountAttached('green-700')
+      const toggle = await openPicker()
+
+      // Safari does not focus buttons on click, so mousedown on a swatch blurs with no relatedTarget
+      const greenButton = wrapper.find('[aria-label="Select green color"]')
+      await greenButton.trigger('focusout', { relatedTarget: null })
+
+      expect(toggle.attributes('aria-expanded')).toBe('true')
     })
   })
 

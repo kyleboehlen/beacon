@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Icon } from '@iconify/vue'
-import { computed, type PropType, ref, onMounted, onUnmounted, useId } from 'vue'
+import { computed, type PropType, ref, onMounted, onUnmounted, useId, nextTick } from 'vue'
 import {
   getPlayerColorBorder,
   getPlayerColorText,
@@ -24,6 +24,8 @@ const props = defineProps({
 const color = ref(props.initialColor)
 const isOpen = ref(false)
 const containerRef = ref<HTMLElement | null>(null)
+const triggerRef = ref<HTMLButtonElement | null>(null)
+const swatchGroupRef = ref<HTMLElement | null>(null)
 const swatchGroupId = useId()
 
 const borderColor = computed(() => getPlayerColorBorder(color.value))
@@ -36,13 +38,42 @@ const avatarClasses = computed(() => [
 const buttonBaseClasses =
   'w-10 h-10 rounded-full transition-all hover:scale-110'
 
-const changeColor = (newColor: PlayerColor) => {
-  color.value = newColor
-  isOpen.value = false
+const focusInitialSwatch = () => {
+  const swatches = swatchGroupRef.value?.querySelectorAll<HTMLButtonElement>('button') ?? []
+  const selectedSwatch = Array.from(swatches).find(
+    (swatch) => swatch.getAttribute('aria-pressed') === 'true',
+  )
+  ;(selectedSwatch ?? swatches[0])?.focus()
 }
 
-const toggle = () => {
+const closeAndFocusTrigger = () => {
+  isOpen.value = false
+  triggerRef.value?.focus()
+}
+
+const changeColor = (newColor: PlayerColor) => {
+  color.value = newColor
+  closeAndFocusTrigger()
+}
+
+const toggle = async () => {
   isOpen.value = !isOpen.value
+  if (isOpen.value) {
+    // The group is hidden with v-show until the next render, so it cannot take focus yet
+    await nextTick()
+    focusInitialSwatch()
+  }
+}
+
+const handleEscape = () => {
+  if (isOpen.value) closeAndFocusTrigger()
+}
+
+const handleFocusOut = (event: FocusEvent) => {
+  const nextFocused = event.relatedTarget as Node | null
+  // A null target means a click that Safari did not turn into focus; click-outside covers real mouse exits
+  if (!nextFocused || containerRef.value?.contains(nextFocused)) return
+  isOpen.value = false
 }
 
 const handleClickOutside = (event: MouseEvent) => {
@@ -56,9 +87,15 @@ onUnmounted(() => document.removeEventListener('mousedown', handleClickOutside))
 </script>
 
 <template>
-  <div ref="containerRef" class="relative inline-block">
+  <div
+    ref="containerRef"
+    class="relative inline-block"
+    @keydown.escape="handleEscape"
+    @focusout="handleFocusOut"
+  >
     <template v-if="props.allowColorChange">
       <button
+        ref="triggerRef"
         type="button"
         data-testid="color-toggle"
         :aria-expanded="isOpen"
@@ -75,6 +112,7 @@ onUnmounted(() => document.removeEventListener('mousedown', handleClickOutside))
       <div
         v-show="isOpen"
         :id="swatchGroupId"
+        ref="swatchGroupRef"
         role="group"
         aria-label="Choose player color"
         class="absolute z-50 -top-4 left-full ml-2 p-4 flex gap-3 bg-white border border-gray-100 rounded-xl shadow-md dark:bg-neutral-800 dark:border-neutral-700"
