@@ -118,7 +118,7 @@ The `backend/Dockerfile` Rider configuration will build the backend and run it i
 | API Documentation | http://localhost:5002/scalar/     | Scalar UI                                    |
 | Email Testing     | http://localhost:8025             | MailPit interface                            |
 | Database          | http://localhost:27017            | MongoDB (Connect via DataGrip or equivalent) |
-| Front-end Tests   | N/A, see container logs           | Vitest                                       |
+| Front-end Tests   | N/A, see container logs           | Vitest + vue-tsc type-check                  |
 | Type Generation   | N/A, container will run and quit  | TypeGen                                      |
 | Back-end Tests    | N/A, see container logs           | xUnit                                        |
 | API HTTP Tests    | N/A, see container logs           | http runner acceptance tests                 |
@@ -131,7 +131,8 @@ ISSUES.
 ***
 
 - Frontend supports hot reload for rapid development
-- Unit tests run with hot reload - view results in the beacon-vitest and beacon-xunit Docker container consoles
+- Unit tests run with hot reload - view results in the beacon-vitest and beacon-xunit Docker container consoles. The
+  beacon-vitest console also shows the vue-tsc type-check, which fails the deploy build on any type error
 - API debugging available through Rider with fast rebuild capabilities
 - API HTTP acceptance tests will run once in a container when running either the dev or preview compose. Re-run the container to run them again
 - MongoDB container provides local data persistence
@@ -193,8 +194,8 @@ You will also need to make sure that the IP whitelisting is set up to allow acce
 
 Deploying the backend is also mostly automated. You can use the jetbrains run configuration, the same one on the
 frontend.<br>
-It will run the `docker-build-and-push.sh` script, which runs the backend tests first (a failure stops before anything is
-built or pushed), then builds and pushes the backend image to Docker Hub. It will then
+It will run the `docker-build-and-push.sh` script, which runs the backend tests first in a throwaway .NET SDK container
+(a failure stops before anything is built or pushed), then builds and pushes the backend image to Docker Hub. It will then
 spin<br>
 up a container to run the az cli deployment commands. However, there are a couple of pre-requisites:
 

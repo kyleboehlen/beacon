@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
+import type { ToastType } from './types'
 
 interface Props {
   message?: string,
-  type?: 'success' | 'error' | 'warning' | 'info',
+  type?: ToastType,
   dismissible?: boolean,
 }
 

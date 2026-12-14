@@ -43,6 +43,7 @@ When a change makes an architectural decision, the matching file above is update
 | `.agents/commands/fsd.md` | Frontend layer placement (Feature-Sliced Design) |
 | `.agents/commands/backend-architecture.md` | Backend structure |
 | `.agents/commands/storybook.md` | Shared UI components need stories |
+| `.agents/commands/docs.md` | Code comments and markdown docs stay accurate |
 
 ## Test strategies (how tests run here)
 

@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, VueWrapper } from '@vue/test-utils'
 import InfoPanel from './InfoPanel.vue'
 
 describe('InfoPanel', () => {
-  let wrapper: ReturnType<typeof mount<typeof InfoPanel>>
+  let wrapper: VueWrapper<InstanceType<typeof InfoPanel>>
 
   beforeEach(() => {
     wrapper = mount(InfoPanel, {
