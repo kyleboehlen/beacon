@@ -8,10 +8,13 @@ az --version
 
 echo "👤 Logging in to Azure..."
 
-az login --service-principal \
-  --username $APP_ID \
-  --password $PASSWORD \
-  --tenant $TENANT
+if ! az login --service-principal \
+  --username "$APP_ID" \
+  --password "$PASSWORD" \
+  --tenant "$TENANT"; then
+    echo "❌ Azure login failed. Check APP_ID, PASSWORD and TENANT in .env.deploy (the client secret may have expired)."
+    exit 1
+fi
 
 # Prerequisites check
 echo "Checking prerequisites..."
