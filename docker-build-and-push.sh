@@ -53,11 +53,14 @@ docker push kboehlen/beacon-backend:latest
 echo "📤 Pushed: $IMAGE_TAG"
 
 # Write/update BEACON_IMAGE in .env.deploy
-if grep -q "BEACON_IMAGE=" ./backend/.env.deploy; then
+if grep -q "^BEACON_IMAGE=" ./backend/.env.deploy; then
     # Update existing line
-    sed -i.bak "s|BEACON_IMAGE=.*|BEACON_IMAGE=$IMAGE_TAG|" ./backend/.env.deploy
+    sed -i.bak "s|^BEACON_IMAGE=.*|BEACON_IMAGE=$IMAGE_TAG|" ./backend/.env.deploy
 else
-    # Add new line
+    # Add new line, after a newline if the file doesn't end with one (otherwise it joins the last line)
+    if [ -s ./backend/.env.deploy ] && [ -n "$(tail -c 1 ./backend/.env.deploy)" ]; then
+        echo >> ./backend/.env.deploy
+    fi
     echo "BEACON_IMAGE=$IMAGE_TAG" >> ./backend/.env.deploy
 fi
 

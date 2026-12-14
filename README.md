@@ -168,8 +168,10 @@ Automatically deployed to Cloudflare Pages on main branch updates. Simply run th
 not<br>
 good at depends_on and sometimes you may need to run the preview config twice for builds to work properly.
 
-1. Configure environment variables in frontend `.env` file
-2. Add Cloudflare API key
+1. Copy `frontend/.env.sample` to `frontend/.env.deploy` (gitignored) and fill it in
+2. Set `CLOUDFLARE_API_TOKEN` (an Account API Token, e.g. from the "Edit Cloudflare Workers" template) **and**
+   `CLOUDFLARE_ACCOUNT_ID`. Wrangler needs both for an Account API Token; without the account ID it fails with
+   `Authentication failed [code: 9106]` on `/memberships`. The deploy checks both are set before doing anything else.
 3. Deploy using Docker Compose:
    ```bash
    docker compose -f beacon-infra/docker-compose-deploy.yml up --build
@@ -192,12 +194,23 @@ You will also need to make sure that the IP whitelisting is set up to allow acce
 
 ### Backend
 
-Deploying the backend is also mostly automated. You can use the jetbrains run configuration, the same one on the
-frontend.<br>
-It will run the `docker-build-and-push.sh` script, which runs the backend tests first in a throwaway .NET SDK container
-(a failure stops before anything is built or pushed), then builds and pushes the backend image to Docker Hub. It will then
-spin<br>
-up a container to run the az cli deployment commands. However, there are a couple of pre-requisites:
+Run the `(Deploy) Compose` JetBrains run configuration (the same one as the frontend). Before it starts, its
+before-launch step runs the shared `(Deploy) Build and push backend` run configuration, which runs
+`./docker-build-and-push.sh` from the repo root:
+
+1. It runs the backend tests in a throwaway .NET SDK container. A failure stops the whole deploy before anything is
+   built or pushed.
+2. It logs in to Docker Hub, builds and pushes the backend image, and writes the new image tag to `BEACON_IMAGE` in
+   `backend/.env.deploy`.
+3. `(Deploy) Compose` then starts, and its `backend-deploy` container runs the az cli deployment commands with the
+   image from `BEACON_IMAGE`.
+
+Both run configurations live in `.run/` so they're shared through git. Don't replace the before-launch step with a
+Rider External Tool: those are stored in personal IDE settings, and a lost External Tool once silently removed this
+step, so deploys reused a months-old image. Without a run of `docker-build-and-push.sh`, the deploy uses whatever image
+was last pushed (`BEACON_IMAGE`, or `kboehlen/beacon-backend:latest` when it isn't set).
+
+There are a couple of pre-requisites:
 
 1. Make sure you have Docker cli on your local machine. Copy `backend/.env.dockerhub.sample` to `backend/.env.dockerhub`
    (gitignored) and fill in your Docker Hub username and a personal access token with Read & Write scope. The script

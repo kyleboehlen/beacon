@@ -31,7 +31,8 @@
     "format": "prettier --write src/",
     "storybook": "VITE_STORYBOOK_MODE=1 storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build",
-    "deploy": "vitest run && pnpm run build && pnpm wrangler deploy"
+    "deploy": "pnpm run deploy:check-env && vitest run && pnpm run build && pnpm wrangler deploy",
+    "deploy:check-env": "test -n \"$CLOUDFLARE_API_TOKEN\" && test -n \"$CLOUDFLARE_ACCOUNT_ID\" || { echo 'CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID must both be set in frontend/.env.deploy'; exit 1; }"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.17",
