@@ -88,7 +88,7 @@ onUnmounted(() => document.removeEventListener('mousedown', handleClickOutside))
             @click.stop="changeColor(colorOption)"
             :class="[buttonBaseClasses, `bg-${colorOption}`]"
             :aria-label="`Select ${getAccessibilityColor(colorOption)} color`"
-            :aria-pressed="String(colorOption === color)"
+            :aria-pressed="colorOption === color"
           >
             <span v-if="colorOption === color" class="sr-only">(current)</span>
           </button>

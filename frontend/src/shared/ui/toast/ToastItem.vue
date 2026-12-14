@@ -4,7 +4,7 @@ import { Icon } from '@iconify/vue'
 
 interface Props {
   message?: string,
-  type: 'success' | 'error' | 'warning' | 'info',
+  type?: 'success' | 'error' | 'warning' | 'info',
   dismissible?: boolean,
 }
 
