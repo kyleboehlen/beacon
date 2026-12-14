@@ -192,3 +192,9 @@ Whole plan (checked on the last PR):
 - Locking moves to the backend: the lock sends a game id and template id, and the backend copies the template into `game.rules` and filters tech definitions → #119 (end-of-plan scan)
 - Pure write-policy functions for the server-owned fields: rejected, because the HTTP tests already cover them
 - Moving the merge onto `RulesConfig`: rejected as premature
+
+## Session handoff
+- **PR:** A, branch `117-rules-merge-on-write`, PR #124. All 6 steps committed (last step: 5d48923), plus the PR-review and CodeRabbit fixes.
+- **Next action:** all CodeRabbit threads answered and resolved; wait for CodeRabbit's re-review, then triage it.
+- **Waiting on the user:** merging PR #124. When it merges, message beacon rider (they rebase #125 onto it), then start #126.
+- **Decisions not yet elsewhere in this plan:** no stacked PRs (in `execute-plan`); the #114 plan's game-persistence ADR takes the next free number, since ADR 0001 is used here.

@@ -15,7 +15,13 @@ Every sub-agent starts with a fresh context window and gets everything it needs 
 
 **You** make every real change to repo files with the Edit/Write tools (never python, sed, shell redirection or scripts), so the user sees each change exactly once, as an IDE diff. Never commit unless the user explicitly asks (see `CLAUDE.md`). Never merge.
 
-To keep the main context bounded, start a fresh session per PR when the conversation gets long; the plan file and `.scratch/plans/<issue>/` hold everything needed to resume.
+**Session handoff.** One long session is fine (auto-compaction keeps it going), but a session can die or be handed off, so the plan file carries a `## Session handoff` section at the end. After anything that changes where the work stands (a step committed, a test turned red or green, the user approving, deciding or rejecting something, a rebuild or manual test requested), overwrite that section with Edit:
+- the current PR, its branch and the step in progress, with the last committed step and its commit
+- what's done in the step in progress, and the next action
+- what's waiting on the user (a rebuild, manual tests, a commit approval, an open question)
+- decisions made since the plan was written that aren't recorded elsewhere in the plan yet
+
+**Resuming** (a new session, or after a session died): read the plan's `## Session handoff` and check it against `git status`, `git log master..HEAD` and `gh pr list --state all`. Where they disagree, git and GitHub win; fix the handoff section, then tell the user where you're resuming and continue from the next action. Switch to the PR's branch if it exists; create it only if it doesn't.
 
 ## Inputs
 
