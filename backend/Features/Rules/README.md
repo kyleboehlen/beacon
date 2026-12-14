@@ -1,6 +1,6 @@
  # Rules
 
-Stored rules configs are **rules templates** (see `GLOSSARY.md`): mutable, deletable and reusable across games. Locking a game's rules copies a template into `game.rules`. Only that copy is immutable, and the game never links back to the template.
+Stored rules configs are **rules templates** (see `GLOSSARY.md`): mutable, deletable and reusable across games. Locking a game's rules copies a template into `game.rules`. Only that copy is immutable, and the game never links back to the template ([ADR 0001](../../../docs/adr/0001-games-copy-rules-templates.md)).
 
 ## Who owns which fields
 
