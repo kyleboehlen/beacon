@@ -34,7 +34,7 @@ public class RulesService(IMongoDatabase database)
 
     public async Task<RulesConfig?> GetRulesConfigById(string id)
     {
-        var fromDb = await _rulesConfigs.Find(r => r.Id == id).FirstOrDefaultAsync();
+        var fromDb = await _rulesConfigs.Find(storedRulesConfig => storedRulesConfig.Id == id).FirstOrDefaultAsync();
         if (fromDb == null) return null;
         return MergeWithDefaults(fromDb);
     }
@@ -48,7 +48,7 @@ public class RulesService(IMongoDatabase database)
         if (violations.Length > 0)
             throw new InvalidOperationException(string.Join("; ", violations));
 
-        var stored = await _rulesConfigs.Find(r => r.Id == id).FirstOrDefaultAsync();
+        var stored = await _rulesConfigs.Find(storedRulesConfig => storedRulesConfig.Id == id).FirstOrDefaultAsync();
         if (stored == null) return null;
 
         // The route id identifies the config; an id in the body is ignored (Mongo's _id can't change on replace).
@@ -56,13 +56,13 @@ public class RulesService(IMongoDatabase database)
         mergedRulesConfig.Id = id;
         mergedRulesConfig.CreatedAt = stored.CreatedAt;
         mergedRulesConfig.UpdatedAt = DateTime.UtcNow;
-        var result = await _rulesConfigs.ReplaceOneAsync(r => r.Id == id, mergedRulesConfig);
+        var result = await _rulesConfigs.ReplaceOneAsync(storedRulesConfig => storedRulesConfig.Id == id, mergedRulesConfig);
         return result.MatchedCount > 0 ? mergedRulesConfig : null;
     }
 
     public async Task<bool> DeleteRulesConfig(string id)
     {
-        var result = await _rulesConfigs.DeleteOneAsync(r => r.Id == id);
+        var result = await _rulesConfigs.DeleteOneAsync(storedRulesConfig => storedRulesConfig.Id == id);
         return result.DeletedCount > 0;
     }
 
@@ -106,11 +106,11 @@ public class RulesService(IMongoDatabase database)
         // Properties that don't map to a RuleKey (e.g. Id, Status) are skipped via TryParse.
         var ruleValues = typeof(RulesConfig)
             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(p => p.PropertyType == typeof(RulesConfig.RuleOption<bool>))
-            .Where(p => Enum.TryParse<RuleKey>(p.Name, out _))
+            .Where(property => property.PropertyType == typeof(RulesConfig.RuleOption<bool>))
+            .Where(property => Enum.TryParse<RuleKey>(property.Name, out _))
             .ToDictionary(
-                p => Enum.Parse<RuleKey>(p.Name),
-                p => ((RulesConfig.RuleOption<bool>)p.GetValue(config)!).Value
+                property => Enum.Parse<RuleKey>(property.Name),
+                property => ((RulesConfig.RuleOption<bool>)property.GetValue(config)!).Value
             );
 
         var violations = new List<string>();
