@@ -24,7 +24,7 @@ Every fact in the frontend game state has exactly one owner. The persisted game 
 - **Saving is triggered by commits** (`lockRulesConfig`, `commitEconRound`), not by watching state. The store commits and freezes first, then saves. A failed save leaves the commit in place and marks `saveStatus = 'failed'`; the retry and UI come with #119.
 - **The econ draft persists to econ's own localStorage entry** (draft fields only, under a new key so old full-store data is never hydrated).
 - **No migration of old saved data:** saved games in the browser reset once.
-- **ADR 0001** "The Game document is the unit of persistence; committed transactions are immutable" (step 12).
+- **A new ADR** (the next number in `docs/adr/`) "The Game document is the unit of persistence; committed transactions are immutable" (step 12).
 
 ## Docs to update
 | Doc | Change | Step |
@@ -33,8 +33,8 @@ Every fact in the frontend game state has exactly one owner. The persisted game 
 | `frontend/src/entities/README.md` | The four kinds of state; committed transactions are frozen/append-only; drafts are entity-owned; hydration via `hydrate()` only from `_game` | 7 |
 | `frontend/src/entities/_game/README.md` | `_game` owns reference data; `loadGame`/`toGame`; `game.rules` is the truth after lock; one derivation for tech levels/spend | 10 |
 | `backend/ProjectStructure.md` | Check "Game as Orchestrator" still matches the frontend description; change only if it disagrees | 10 |
-| `docs/adr/0001-game-document-persistence.md` | New ADR (whole-document saves, prefix-immutability rule, drafts never persisted, commits trigger saves) | 12 |
-| `frontend/src/entities/_game/README.md` | Persistence section: adapter, commit-triggered saves, link to ADR 0001 | 12 |
+| `docs/adr/<next number>-game-document-persistence.md` | New ADR (whole-document saves, prefix-immutability rule, drafts never persisted, commits trigger saves) | 12 |
+| `frontend/src/entities/_game/README.md` | Persistence section: adapter, commit-triggered saves, link to the game-persistence ADR | 12 |
 | `frontend/src/entities/README.md` | Draft persistence belongs to the owning entity's own storage | 13 |
 | `.agents/DOCS-INDEX.md` | List `docs/adr/0001-...` | 12 |
 
@@ -261,7 +261,7 @@ No new UI. Steps 3, 4 and 6 change `.vue` script bindings only (no new elements)
 ### Step 12 — `_game` saves on commit and loads on startup (PR 5)
 **Goal:** remove `persist: true` from `_game`. `_game` takes a `GamePersistence` (local adapter by default; injectable for tests). `lockRulesConfig` and `commitEconRound` commit first, then `await persistence.saveGame(toGame())`, so `commitEconRound` becomes async; a rejected save sets `saveStatus = 'failed'` and keeps the commit. On startup `_game` awaits `persistence.loadGame()` and passes the result to its own `loadGame(game)`. While that load is pending, `_game.isRestoring` is true and the dashboard's new-scenario button is disabled, so a restore that resolves late can't overwrite a scenario started during loading. `clearGame` also awaits `persistence.clearGame()`. The legacy `game` localStorage key is removed on startup.
 
-**Files:** `useGameStore.ts` + spec, `DashboardPanel.vue` + spec, `docs/adr/0001-game-document-persistence.md` (new), `_game/README.md`, `.agents/DOCS-INDEX.md`
+**Files:** `useGameStore.ts` + spec, `DashboardPanel.vue` + spec, `docs/adr/<next number>-game-document-persistence.md` (new), `_game/README.md`, `.agents/DOCS-INDEX.md`
 
 **Seams (pre-agreed):**
 - `useGameStore` public interface with a `GamePersistence` injected (vitest) — catches commit-triggered saves and reload restoration; misses real browser storage (manual tests)
@@ -269,7 +269,7 @@ No new UI. Steps 3, 4 and 6 change `.vue` script bindings only (no new elements)
 **Automated tests:**
 - `beacon-vitest`: a fresh store on the same storage restores rules, tech definitions, committed rounds and upgrades; drafts are never in the saved game; a save failure sets `saveStatus` and leaves the commit; `clearGame` empties the saved game; editing nothing and committing nothing triggers no save; `isRestoring` is true until the startup load resolves (or rejects) and false after. `DashboardPanel.spec.ts`: the new-scenario button is disabled while `isRestoring` is true and enabled after.
 
-**Accessibility:** the new-scenario button uses the native `disabled` attribute while restoring (so it leaves the tab order and is announced as unavailable), and its label doesn't change. · **Docs:** ADR 0001, `_game/README.md` persistence section, `DOCS-INDEX.md` (see Docs to update)
+**Accessibility:** the new-scenario button uses the native `disabled` attribute while restoring (so it leaves the tab order and is announced as unavailable), and its label doesn't change. · **Docs:** the game-persistence ADR, `_game/README.md` persistence section, `DOCS-INDEX.md` (see Docs to update)
 
 **Manual tests (user):**
 1. **Do:** Lock rules, commit two rounds, reload. → **Expect:** tech tree, CP balance and round number are unchanged.
