@@ -54,6 +54,7 @@ Accept: application/json
 ### Rules - Create RulesConfig
 POST {{baseUrl}}/api/Rules/CreateRulesConfig
 Content-Type: application/json
+Accept: application/json
 
 {
   "rulesConfig": {
@@ -148,6 +149,7 @@ Accept: application/json
 ### Rules - Update RulesConfig
 PUT {{baseUrl}}/api/Rules/UpdateRulesConfig/{{createdRulesConfigId}}
 Content-Type: application/json
+Accept: application/json
 
 {
   "rulesConfig": {
@@ -199,6 +201,7 @@ Content-Type: application/json
 ### Rules - Update RulesConfig that doesn't exist
 PUT {{baseUrl}}/api/Rules/UpdateRulesConfig/000000000000000000000000
 Content-Type: application/json
+Accept: application/json
 
 {
   "rulesConfig": {
@@ -227,6 +230,7 @@ Content-Type: application/json
 ### Rules - Update RulesConfig with a different id in the body (route id wins)
 PUT {{baseUrl}}/api/Rules/UpdateRulesConfig/{{createdRulesConfigId}}
 Content-Type: application/json
+Accept: application/json
 
 {
   "rulesConfig": {
@@ -271,6 +275,7 @@ Content-Type: application/json
 ### Rules - Create RulesConfig with an existing id in the body (server assigns a new id)
 POST {{baseUrl}}/api/Rules/CreateRulesConfig
 Content-Type: application/json
+Accept: application/json
 
 {
   "rulesConfig": {
@@ -316,6 +321,7 @@ Content-Type: application/json
 ### Rules - Create RulesConfig with incompatible rules (replicators + terraformingNebulae both on)
 POST {{baseUrl}}/api/Rules/CreateRulesConfig
 Content-Type: application/json
+Accept: application/json
 
 {
   "rulesConfig": {
@@ -402,6 +408,7 @@ Accept: application/json
 ### Rules - Create RulesConfig with requires violation (securityForces on without boardingShips)
 POST {{baseUrl}}/api/Rules/CreateRulesConfig
 Content-Type: application/json
+Accept: application/json
 
 {
   "rulesConfig": {
