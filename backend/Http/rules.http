@@ -54,6 +54,7 @@ Accept: application/json
 ### Rules - Create RulesConfig
 POST {{baseUrl}}/api/Rules/CreateRulesConfig
 Content-Type: application/json
+Accept: application/json
 
 {
   "rulesConfig": {
@@ -94,6 +95,28 @@ Content-Type: application/json
         client.assert(rulesConfig.id.length > 0, "RulesConfig id should not be empty");
         client.global.set("createdRulesConfigId", rulesConfig.id);
     });
+
+    client.test("Created config keeps client rule values", function() {
+        var rulesConfig = response.body.payload.rulesConfig;
+        client.assert(rulesConfig.msPipelines.value === true, "msPipelines should be true as sent");
+        client.assert(rulesConfig.fighters.value === true, "fighters should be true as sent");
+    });
+
+    client.test("Created config has server rule keys and metadata", function() {
+        var fighters = response.body.payload.rulesConfig.fighters;
+        client.assert(fighters.key === 2, "fighters.key should be the Fighters enum value (2), not the MsPipelines default (0)");
+        client.assert(fighters.description.length > 0, "fighters.description should come from the server");
+        client.assert(fighters.referenceNumber === "15.0", "fighters.referenceNumber should come from the server");
+        client.assert(fighters.rulePage === 16, "fighters.rulePage should come from the server");
+    });
+
+    client.test("Server sets createdAt and updatedAt, ignoring the client's 2025 timestamps", function() {
+        var rulesConfig = response.body.payload.rulesConfig;
+        var fiveMinutes = 5 * 60 * 1000;
+        client.assert(Math.abs(Date.now() - Date.parse(rulesConfig.createdAt)) < fiveMinutes, "createdAt should be now, not the client's value");
+        client.assert(Math.abs(Date.now() - Date.parse(rulesConfig.updatedAt)) < fiveMinutes, "updatedAt should be now, not the client's value");
+        client.global.set("createdRulesConfigCreatedAt", rulesConfig.createdAt);
+    });
 %}
 
 ### Rules - Get RulesConfig by ID
@@ -126,6 +149,7 @@ Accept: application/json
 ### Rules - Update RulesConfig
 PUT {{baseUrl}}/api/Rules/UpdateRulesConfig/{{createdRulesConfigId}}
 Content-Type: application/json
+Accept: application/json
 
 {
   "rulesConfig": {
@@ -165,11 +189,169 @@ Content-Type: application/json
         client.assert(rulesConfig.msPipelines.value === false, "msPipelines should be false after update");
         client.assert(rulesConfig.defenseSatelliteNetworks.value === true, "defenseSatelliteNetworks should be true after update");
     });
+
+    client.test("Update keeps the stored createdAt and sets updatedAt, ignoring the client's timestamps", function() {
+        var rulesConfig = response.body.payload.rulesConfig;
+        var storedCreatedAt = client.global.get("createdRulesConfigCreatedAt");
+        client.assert(Date.parse(rulesConfig.createdAt) === Date.parse(storedCreatedAt), "createdAt should stay the value Create stored");
+        client.assert(Date.parse(rulesConfig.updatedAt) >= Date.parse(storedCreatedAt), "updatedAt should be the server's time, not the client's 2025 value");
+    });
+%}
+
+### Rules - Update RulesConfig that doesn't exist
+PUT {{baseUrl}}/api/Rules/UpdateRulesConfig/000000000000000000000000
+Content-Type: application/json
+Accept: application/json
+
+{
+  "rulesConfig": {
+    "id": "000000000000000000000000",
+    "status": 0,
+    "createdAt": "2025-01-01T00:00:00Z",
+    "updatedAt": "2025-01-01T00:00:00Z",
+    "fighters": { "value": true }
+  }
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response reports the rules config wasn't found", function() {
+        client.assert(response.body.success === false, "Success should be false");
+        client.assert(
+            response.body.errors[0].message.indexOf("No rules config found with id 000000000000000000000000") !== -1,
+            "Error should say no rules config was found"
+        );
+    });
+%}
+
+### Rules - Update RulesConfig that doesn't exist with incompatible rules (not found wins)
+PUT {{baseUrl}}/api/Rules/UpdateRulesConfig/000000000000000000000000
+Content-Type: application/json
+Accept: application/json
+
+{
+  "rulesConfig": {
+    "id": "000000000000000000000000",
+    "status": 0,
+    "createdAt": "2025-01-01T00:00:00Z",
+    "updatedAt": "2025-01-01T00:00:00Z",
+    "replicators": { "value": true },
+    "terraformingNebulae": { "value": true }
+  }
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response reports the rules config wasn't found, not the rule conflict", function() {
+        client.assert(response.body.success === false, "Success should be false");
+        client.assert(
+            response.body.errors[0].message.indexOf("No rules config found with id 000000000000000000000000") !== -1,
+            "An unknown id should get the not-found error, since there is nothing to update"
+        );
+    });
+%}
+
+### Rules - Update RulesConfig with a different id in the body (route id wins)
+PUT {{baseUrl}}/api/Rules/UpdateRulesConfig/{{createdRulesConfigId}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "rulesConfig": {
+    "id": "507f1f77bcf86cd799439011",
+    "status": 0,
+    "createdAt": "2025-01-01T00:00:00Z",
+    "updatedAt": "2025-01-01T00:00:00Z",
+    "msPipelines": { "value": false },
+    "defenseSatelliteNetworks": { "value": true },
+    "fighters": { "value": true },
+    "cloaking": { "value": true },
+    "mines": { "value": false },
+    "nonPlayerAliens": { "value": false },
+    "boardingShips": { "value": false },
+    "securityForces": { "value": false },
+    "groundCombat": { "value": false },
+    "titans": { "value": false },
+    "flagships": { "value": false },
+    "shipGroupLimits": { "value": true },
+    "replicators": { "value": false },
+    "instantUpgrades": { "value": false },
+    "terraformingNebulae": { "value": false }
+  }
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response has success field", function() {
+        client.assert(response.body.success === true, "Success should be true");
+    });
+
+    client.test("Route id wins over the body id", function() {
+        var rulesConfig = response.body.payload.rulesConfig;
+        client.assert(rulesConfig.id === client.global.get("createdRulesConfigId"), "id should be the route id, not the body id");
+        client.assert(rulesConfig.cloaking.value === true, "cloaking should be true after update (the previous Update set it false, so this proves the write hit the route id)");
+    });
+%}
+
+### Rules - Create RulesConfig with an existing id in the body (server assigns a new id)
+POST {{baseUrl}}/api/Rules/CreateRulesConfig
+Content-Type: application/json
+Accept: application/json
+
+{
+  "rulesConfig": {
+    "id": "{{createdRulesConfigId}}",
+    "status": 0,
+    "createdAt": "2025-01-01T00:00:00Z",
+    "updatedAt": "2025-01-01T00:00:00Z",
+    "msPipelines": { "value": true },
+    "defenseSatelliteNetworks": { "value": false },
+    "fighters": { "value": false },
+    "cloaking": { "value": false },
+    "mines": { "value": false },
+    "nonPlayerAliens": { "value": false },
+    "boardingShips": { "value": false },
+    "securityForces": { "value": false },
+    "groundCombat": { "value": false },
+    "titans": { "value": false },
+    "flagships": { "value": false },
+    "shipGroupLimits": { "value": true },
+    "replicators": { "value": false },
+    "instantUpgrades": { "value": false },
+    "terraformingNebulae": { "value": false }
+  }
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Create with an existing id in the body should succeed, not hit a duplicate key");
+    });
+
+    client.test("Response has success field", function() {
+        client.assert(response.body.success === true, "Success should be true");
+    });
+
+    client.test("Server assigns a new id, ignoring the client's", function() {
+        var rulesConfig = response.body.payload.rulesConfig;
+        client.assert(rulesConfig.id.length > 0, "RulesConfig id should not be empty");
+        client.assert(rulesConfig.id !== client.global.get("createdRulesConfigId"), "id should be new, not the id sent in the body");
+        client.global.set("copiedRulesConfigId", rulesConfig.id);
+    });
 %}
 
 ### Rules - Create RulesConfig with incompatible rules (replicators + terraformingNebulae both on)
 POST {{baseUrl}}/api/Rules/CreateRulesConfig
 Content-Type: application/json
+Accept: application/json
 
 {
   "rulesConfig": {
@@ -207,9 +389,56 @@ Content-Type: application/json
     });
 %}
 
+### Rules - Create RulesConfig with incompatible rules and empty client ruleRelationships (bypass attempt)
+POST {{baseUrl}}/api/Rules/CreateRulesConfig
+Content-Type: application/json
+Accept: application/json
+
+{
+  "rulesConfig": {
+    "id": "",
+    "status": 0,
+    "createdAt": "2025-01-01T00:00:00Z",
+    "updatedAt": "2025-01-01T00:00:00Z",
+    "ruleRelationships": [],
+    "msPipelines": { "value": false },
+    "defenseSatelliteNetworks": { "value": false },
+    "fighters": { "value": false },
+    "cloaking": { "value": false },
+    "mines": { "value": false },
+    "nonPlayerAliens": { "value": false },
+    "boardingShips": { "value": false },
+    "securityForces": { "value": false },
+    "groundCombat": { "value": false },
+    "titans": { "value": false },
+    "flagships": { "value": false },
+    "shipGroupLimits": { "value": true },
+    "replicators": { "value": true },
+    "instantUpgrades": { "value": false },
+    "terraformingNebulae": { "value": true }
+  }
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response ignores client ruleRelationships and rejects incompatible rules", function() {
+        client.assert(response.body.success === false, "Success should be false even when client sends empty ruleRelationships");
+        client.assert(Array.isArray(response.body.errors), "Response should have errors array");
+        client.assert(response.body.errors.length > 0, "Errors should not be empty");
+        client.assert(
+            response.body.errors[0].message.indexOf("Replicators is incompatible with TerraformingNebulae") !== -1,
+            "Error should name the Replicators / TerraformingNebulae incompatibility"
+        );
+    });
+%}
+
 ### Rules - Create RulesConfig with requires violation (securityForces on without boardingShips)
 POST {{baseUrl}}/api/Rules/CreateRulesConfig
 Content-Type: application/json
+Accept: application/json
 
 {
   "rulesConfig": {
@@ -258,6 +487,20 @@ Accept: application/json
 
     client.test("Response has success field", function() {
         client.assert(response.body.success === true, "Success should be true");
+    });
+
+    client.test("Response confirms deletion", function() {
+        client.assert(response.body.payload.deleted === true, "Deleted should be true");
+    });
+%}
+
+### Rules - Delete the RulesConfig created with an existing id in the body
+DELETE {{baseUrl}}/api/Rules/DeleteRulesConfig/{{copiedRulesConfigId}}
+Accept: application/json
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
     });
 
     client.test("Response confirms deletion", function() {

@@ -9,67 +9,93 @@ public class RulesService(IMongoDatabase database)
 {
     private readonly IMongoCollection<RulesConfig> _rulesConfigs = database.GetCollection<RulesConfig>("rulesConfigs");
 
-    public RulesConfig GetDefaultRulesConfig()
+    public static RulesConfig GetDefaultRulesConfig()
     {
         return new RulesConfig();
     }
 
     public async Task<RulesConfig> CreateRulesConfig(RulesConfig rulesConfig)
     {
-        var violations = ValidateRuleRelationships(rulesConfig);
+        var mergedRulesConfig = MergeWithDefaults(rulesConfig);
+
+        var violations = ValidateRuleRelationships(mergedRulesConfig);
         if (violations.Length > 0)
             throw new InvalidOperationException(string.Join("; ", violations));
 
-        await _rulesConfigs.InsertOneAsync(rulesConfig);
-        return rulesConfig;
+        // The server owns the id and timestamps; any the client sent are ignored.
+        // An empty id makes Mongo assign a new one, so re-saving a template that already has an id creates a copy.
+        mergedRulesConfig.Id = string.Empty;
+        mergedRulesConfig.CreatedAt = DateTime.UtcNow;
+        mergedRulesConfig.UpdatedAt = mergedRulesConfig.CreatedAt;
+
+        await _rulesConfigs.InsertOneAsync(mergedRulesConfig);
+        return mergedRulesConfig;
     }
 
     public async Task<RulesConfig?> GetRulesConfigById(string id)
     {
-        var fromDb = await _rulesConfigs.Find(r => r.Id == id).FirstOrDefaultAsync();
+        var fromDb = await _rulesConfigs.Find(storedRulesConfig => storedRulesConfig.Id == id).FirstOrDefaultAsync();
         if (fromDb == null) return null;
         return MergeWithDefaults(fromDb);
     }
 
-    public async Task<bool> UpdateRulesConfig(string id, RulesConfig rulesConfig)
+    // Returns the saved config, or null when no config has that id (including one deleted between the find and the replace).
+    public async Task<RulesConfig?> UpdateRulesConfig(string id, RulesConfig rulesConfig)
     {
-        var violations = ValidateRuleRelationships(rulesConfig);
+        // Not found comes before validation: with nothing to update, a rule conflict isn't the real error.
+        var stored = await _rulesConfigs.Find(storedRulesConfig => storedRulesConfig.Id == id).FirstOrDefaultAsync();
+        if (stored == null) return null;
+
+        var mergedRulesConfig = MergeWithDefaults(rulesConfig);
+
+        var violations = ValidateRuleRelationships(mergedRulesConfig);
         if (violations.Length > 0)
             throw new InvalidOperationException(string.Join("; ", violations));
 
-        rulesConfig.UpdatedAt = DateTime.UtcNow;
-        var result = await _rulesConfigs.ReplaceOneAsync(r => r.Id == id, rulesConfig);
-        return result.ModifiedCount > 0;
+        // The route id identifies the config; an id in the body is ignored (Mongo's _id can't change on replace).
+        // The server owns the timestamps: createdAt stays as stored, updatedAt is now.
+        mergedRulesConfig.Id = id;
+        mergedRulesConfig.CreatedAt = stored.CreatedAt;
+        mergedRulesConfig.UpdatedAt = DateTime.UtcNow;
+        var result = await _rulesConfigs.ReplaceOneAsync(storedRulesConfig => storedRulesConfig.Id == id, mergedRulesConfig);
+        return result.MatchedCount > 0 ? mergedRulesConfig : null;
     }
 
     public async Task<bool> DeleteRulesConfig(string id)
     {
-        var result = await _rulesConfigs.DeleteOneAsync(r => r.Id == id);
+        var result = await _rulesConfigs.DeleteOneAsync(storedRulesConfig => storedRulesConfig.Id == id);
         return result.DeletedCount > 0;
     }
 
-    // Only Value is persisted per rule — Description, Category, ReferenceNumber, etc. are [BsonIgnore]
-    // and come back null from the DB. We start from a fresh default (which has all static fields populated)
-    // and copy the persisted Value from the DB version into each matching property.
+    // The single place that fills in the code-declared parts of a rules config (rule metadata and relationships)
+    // around the values it is given. Used for reads and writes:
+    // - Reads: only Value is persisted per rule (Key, Description, Category, etc. are [BsonIgnore]),
+    //   so a config loaded from the DB has no code-declared fields until it is merged.
+    // - Writes: Create and Update merge the request before validating and saving, so a client cannot
+    //   change rule metadata or skip relationship validation by sending its own ruleRelationships.
+    // From the input: Id, Status, CreatedAt, UpdatedAt and each rule's Value. On writes, Create and Update then
+    // overwrite the id and timestamps (server-owned): Create clears Id so Mongo assigns one, and Update uses the route id.
+    // From the defaults: each rule's Key, Description, Category, ReferenceNumber and RulePage, and RuleRelationships.
+    // A rule option that is null in the input keeps its default Value.
     // Reflection means new rules added to RulesConfig are picked up automatically with no changes here.
-    private RulesConfig MergeWithDefaults(RulesConfig fromDb)
+    public static RulesConfig MergeWithDefaults(RulesConfig input)
     {
         var config = GetDefaultRulesConfig();
 
-        // Copy the persisted identity and timestamps from the DB record
-        config.Id = fromDb.Id;
-        config.Status = fromDb.Status;
-        config.CreatedAt = fromDb.CreatedAt;
-        config.UpdatedAt = fromDb.UpdatedAt;
+        config.Id = input.Id;
+        config.Status = input.Status;
+        config.CreatedAt = input.CreatedAt;
+        config.UpdatedAt = input.UpdatedAt;
 
-        // Find every RuleOption<bool> property on RulesConfig and copy its Value from the DB record
         var properties = typeof(RulesConfig)
             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(p => p.PropertyType == typeof(RulesConfig.RuleOption<bool>));
+            .Where(property => property.PropertyType == typeof(RulesConfig.RuleOption<bool>));
 
         foreach (var property in properties)
-            ((RulesConfig.RuleOption<bool>)property.GetValue(config)!).Value =
-                ((RulesConfig.RuleOption<bool>)property.GetValue(fromDb)!).Value;
+        {
+            if (property.GetValue(input) is not RulesConfig.RuleOption<bool> inputRuleOption) continue;
+            ((RulesConfig.RuleOption<bool>)property.GetValue(config)!).Value = inputRuleOption.Value;
+        }
 
         return config;
     }
@@ -82,11 +108,11 @@ public class RulesService(IMongoDatabase database)
         // Properties that don't map to a RuleKey (e.g. Id, Status) are skipped via TryParse.
         var ruleValues = typeof(RulesConfig)
             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(p => p.PropertyType == typeof(RulesConfig.RuleOption<bool>))
-            .Where(p => Enum.TryParse<RuleKey>(p.Name, out _))
+            .Where(property => property.PropertyType == typeof(RulesConfig.RuleOption<bool>))
+            .Where(property => Enum.TryParse<RuleKey>(property.Name, out _))
             .ToDictionary(
-                p => Enum.Parse<RuleKey>(p.Name),
-                p => ((RulesConfig.RuleOption<bool>)p.GetValue(config)!).Value
+                property => Enum.Parse<RuleKey>(property.Name),
+                property => ((RulesConfig.RuleOption<bool>)property.GetValue(config)!).Value
             );
 
         var violations = new List<string>();

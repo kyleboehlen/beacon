@@ -12,6 +12,8 @@ Four-axis review of the changes since a fixed point the user supplies:
 
 Every axis runs as a **parallel sub-agent** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
 
+Exception: when `execute-plan`'s per-step verifier runs this review on a single step's diff, it runs the axes itself, one after another, instead of spawning sub-agents. The verifier already has a fresh context and the step diff is small. Keep the axes' findings separate in its report all the same.
+
 Beacon tracks issues on GitHub (`kyleboehlen/beacon`). Fetch issues with `gh issue view <number> --comments`.
 
 ## Process

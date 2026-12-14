@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Implementation Plan
 
-Produce a plan file that `execute-plan` can run without guessing. Plans aim for the **smallest possible commits and PRs**: a plan is a sequence of small PRs, each made of small commits. Every decision a step needs (seams, tests, manual tests, accessibility, docs) is settled with the user here, because `execute-plan` runs each step in a fresh sub-agent that can't ask.
+Produce a plan file that `execute-plan` can run without guessing. Plans aim for the **smallest possible commits and PRs**: a plan is a sequence of small PRs, each made of small commits. Every decision a step needs (seams, tests, manual tests, accessibility, docs) is settled with the user here, so executing a step doesn't stop to re-decide it, and the per-step verifier (a fresh sub-agent with no conversation history) can check the step against the plan.
 
 Don't write code and don't commit. The user commits plan files.
 
@@ -42,7 +42,7 @@ Call the Skill tool with "grill-with-docs". Beyond the design itself, the grilli
 
 Write `.aiassistant/plans/<issue>-<short-slug>.md` using [TEMPLATE.md](TEMPLATE.md). If this is a phase of a larger issue, also update the parent plan's phase table.
 
-Write it so a sub-agent with no conversation history can execute any single step from the plan file alone.
+Write it so a sub-agent with no conversation history (the lookahead and the verifier) can understand and check any single step from the plan file alone.
 
 ### 5. Hand off
 

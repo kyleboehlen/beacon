@@ -28,6 +28,7 @@ If the scan finds a doc that is not listed here, add it to this index in the sam
 | `frontend/src/shared/lib/utils/README.md` | Shared utilities |
 | `backend/ProjectStructure.md` | Backend folder layout, cross-feature import rules, Game as orchestrator |
 | `backend/Http/README.md` | HTTP test layout and environments |
+| `backend/Features/Rules/README.md` | Rules templates and which rules config fields the client and server own |
 | `docs/adr/*.md` | Recorded architecture decisions (created lazily by `domain-modeling`) |
 | `GLOSSARY.md` | Domain language (created lazily by `domain-modeling`) |
 | `README.md` | Project overview and setup |

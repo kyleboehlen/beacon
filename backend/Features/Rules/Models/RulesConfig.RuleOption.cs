@@ -13,7 +13,8 @@ public partial class RulesConfig
         [BsonElement("value")] public required T Value { get; set; }
 
         // Typed identifier matching the RuleKey enum — embedded so consumers never need a lookup.
-        [BsonIgnore] public required RuleKey Key { get; init; }
+        // Not required on input: RulesService.MergeWithDefaults always takes Key from the code-declared defaults.
+        [BsonIgnore] public RuleKey Key { get; init; }
 
         // Immutable description to be declared in the codebase
         [BsonIgnore] public string Description { get; init; } = string.Empty;
