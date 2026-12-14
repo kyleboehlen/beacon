@@ -64,10 +64,10 @@ Before step 1, run a **lookahead** sub-agent (see below) for step 1. Time may ha
 
 Plans are split into the smallest possible PRs (the plan's PRs table). Work one PR at a time, in merge order:
 
-1. Create the PR's branch yourself, from an up-to-date `master` (`git switch master && git pull --ff-only && git switch -c <branch>`), using the branch name in the plan's PRs table. If the previous PR isn't merged yet, ask the user whether to wait or stack this branch on the previous one.
+1. Wait until the previous PR is merged; Beacon doesn't stack PRs. Then create the PR's branch yourself, from an up-to-date `master` (`git switch master && git pull --ff-only && git switch -c <branch>`), using the branch name in the plan's PRs table.
 2. Run the step loop (section 2.1) for that PR's steps only.
 3. Run the PR review (section 3) and pull request (section 4) for that PR.
-4. Move to the next PR only after the user says this one is merged, or that they chose to stack.
+4. Move to the next PR only after the user says this one is merged.
 
 Keep each PR as small as the plan says. If a step is growing beyond one behavior or one refactor move, stop and propose splitting it, and the PR too if needed.
 
@@ -136,7 +136,7 @@ Continue only when the user says the step is committed and reports manual test r
 ## 3. PR review (every PR)
 
 1. **Architecture scan (end), last PR only:** call the Skill tool with "improve-codebase-architecture" in its end-of-plan stage, scoped to everything the plan changed. Findings become fixes only if the user says so, in a separate small PR where possible. Otherwise they become issues.
-2. **Code review:** call the Skill tool with "beacon-code-review" with `master` as the fixed point (or the previous PR's branch, when stacked). That runs all four axes: Standards, Spec, Docs, Accessibility. Every step already had a verifier, so this review focuses on what spans steps: Spec against all of this PR's steps, Docs consistency across steps, and duplication between steps.
+2. **Code review:** call the Skill tool with "beacon-code-review" with `master` as the fixed point. That runs all four axes: Standards, Spec, Docs, Accessibility. Every step already had a verifier, so this review focuses on what spans steps: Spec against all of this PR's steps, Docs consistency across steps, and duplication between steps.
 3. **Triage review findings with the user:** fix now, new issue, or waived. You make the fixes yourself (test-first), with a pause for the user's commit after each batch.
 4. **Definition of done:** go through the plan's per-PR checklist (and, on the last PR, the whole-plan checklist) item by item. All three containers green.
 
