@@ -17,7 +17,6 @@ export default defineConfig({
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL,
     trace: 'retain-on-failure',
-    headless: true,
   },
   // Chromium only: Beacon targets Chrome, the one browser that supports the touchscreen consoles it runs on.
   projects: [
