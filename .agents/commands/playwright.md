@@ -26,13 +26,6 @@ docker inspect -f '{{.State.ExitCode}}' beacon-playwright
 
 On a failure, each test's `test-results/<test>/error-context.md` (under `frontend/`) holds a snapshot of the page, and `trace.zip` holds the full trace. Both folders are gitignored and Vite doesn't watch them.
 
-## Writing Tests
-
-- Specs live in `frontend/e2e/*.spec.ts`. Use `page.goto('/...')`; the base URL comes from the container.
-- Locate elements by role, label or text (`getByRole`, `getByLabel`), never by CSS class or test ids. A test that can't find an element by role is often an accessibility bug.
-- Test one user flow per test, through the UI only. Don't reach into stores or call the API directly.
-- Follow `.aiassistant/rules/testing-conventions.md`.
-
 ## Troubleshooting
 
 ### `Blocked request. This host ("frontend-dev") is not allowed`
@@ -43,3 +36,20 @@ Vite's host check. `frontend/vite.config.ts` allows `frontend-dev` in `server.al
 
 ### Browser version mismatch
 The image tag (`mcr.microsoft.com/playwright:v1.56.1-noble` in `beacon-infra/docker-compose-develop.yml`) must match the `@playwright/test` version in `frontend/pnpm-lock.yaml`. Upgrade both together.
+
+## Test Conventions
+
+Follow the Playwright section of `.aiassistant/rules/testing-conventions.md`. In short:
+- Specs live in `frontend/e2e/<page-or-flow>.spec.ts`. Use `page.goto('/...')`; the base URL comes from the container.
+- Locate elements by role, label or text (`getByRole`, `getByLabel`). Use `getByTestId` only when no accessible locator exists; a test that can't find an element by role is often an accessibility bug.
+- Test one user flow per test, through the UI only. Don't reach into stores or call the API directly.
+
+## Workflow
+
+1. Make sure the dev stack is up, then run the container and read its logs
+2. If tests are failing, read the failing spec, its `error-context.md`, and the page or component under test
+3. Identify the issue and report findings
+4. If asked to fix, make changes
+5. Run the container again to confirm the fix
+6. If I tell you about a test I want, or a test I don't want, you update this documentation to reflect that for the future
+7. You verify that tests and documentation (comments and READMEs) match
