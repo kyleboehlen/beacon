@@ -51,7 +51,7 @@ services:
       - beacon-network
 
   backend-test:
-    image: mcr.microsoft.com/dotnet/sdk:${DOTNET_VERSION}-alpine
+    image: mcr.microsoft.com/dotnet/sdk:${DOTNET_VERSION:?run .agents/scripts/worktree.sh env}-alpine
     container_name: beacon-xunit
     working_dir: /src/backend.Tests
     volumes:
@@ -90,7 +90,7 @@ services:
       dockerfile: Dockerfile
       target: development
       args:
-        DOTNET_VERSION: ${DOTNET_VERSION}
+        DOTNET_VERSION: ${DOTNET_VERSION:?run .agents/scripts/worktree.sh env}
     container_name: beacon-backend-dev
     ports:
       - "5002:8080"
@@ -110,7 +110,7 @@ services:
       context: ../backend
       dockerfile: DockerfileTypeGen
       args:
-        DOTNET_VERSION: ${DOTNET_VERSION}
+        DOTNET_VERSION: ${DOTNET_VERSION:?run .agents/scripts/worktree.sh env}
     container_name: beacon-typegen
     restart: "no"
     volumes:

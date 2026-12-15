@@ -44,7 +44,8 @@ Offline-first Progressive Web App (PWA) built with modern web technologies and F
 
 - MongoDB Atlas for data persistence
 - MailGun for email delivery
-- Cloudflare Pages for frontend hosting
+- Cloudflare Workers (static assets) for frontend hosting at `beaconconsole.net`, deployed with `pnpm run deploy` (`frontend/wrangler.jsonc`)
+- Azure Container Apps for the backend at `backend.beaconconsole.net`, deployed with `backend/deploy.sh`
 
 ## Accessibility
 
@@ -84,15 +85,22 @@ When contributing to the frontend:
 ### Getting Started
 
 1. Clone the repository
-2. Copy frontend environment configuration:
+2. Generate the compose `.env` (once after cloning or after pulling the commit that stopped tracking
+   `beacon-infra/.env`, and again after `beacon-infra/build.env` changes):
+   ```bash
+   .agents/scripts/worktree.sh env
+   ```
+   `beacon-infra/.env` is gitignored and generated per checkout (`docs/adr/0002-per-checkout-compose-env.md`).
+   Without it every compose command fails with "run .agents/scripts/worktree.sh env".
+3. Copy frontend environment configuration:
    ```bash
    cp frontend/.env.develop.sample frontend/.env.develop
    ```
-3. Need to install dependencies for the frontend in order for intellisense to work properly:
+4. Need to install dependencies for the frontend in order for intellisense to work properly:
    ```bash
    pnpm i
    ``` 
-4. Start the development environment:
+5. Start the development environment:
    ```bash
    docker compose -f beacon-infra/docker-compose-develop.yml up --build
    ```
@@ -101,11 +109,15 @@ Note: this will also use TypeGen to put the generated types in `frontend/src/sha
 backend inside its own container and replaces every generated `.ts` file each run, so its output depends only on the
 checked-out code, not on a local build.
 
-The .NET version for every Docker image is set once, as `DOTNET_VERSION` in `beacon-infra/.env`. When upgrading .NET,
-change it there, plus `global.json` (root and `backend/`) and the `TargetFramework` in both `.csproj` files.
+The .NET version for every Docker image is set once, as `DOTNET_VERSION` in the committed `beacon-infra/build.env`.
+When upgrading .NET, change it there and run `.agents/scripts/worktree.sh env`, plus `global.json` (root and `backend/`)
+and the `TargetFramework` in both `.csproj` files. `docker-build-and-push.sh` reads it from `build.env` directly.
 
 Or alternatively just run the `(Develop) Compose` Rider configuration, this starts the frontend and all the other<br>
 services.<br>
+The `(Develop) Compose`, `(Preview) Compose` and `(Deploy) Compose` configurations all run the shared
+`(Setup) Compose env` configuration first (`.agents/scripts/worktree.sh env`), so the compose `.env` is always current
+when starting from Rider.<br>
 The `backend/Dockerfile` Rider configuration will build the backend and run it in a debuggable mode.
 
 ### Available Services
@@ -164,9 +176,9 @@ Make sure that the `.env.preview` configuration exists for the frontend
 
 ### Frontend
 
-Automatically deployed to Cloudflare Pages on main branch updates. Simply run the deploy config Docker compose is
-not<br>
-good at depends_on and sometimes you may need to run the preview config twice for builds to work properly.
+Deployed by hand to Cloudflare Workers (static assets, `frontend/wrangler.jsonc`). The deploy compose's
+`frontend-deploy` service runs `pnpm run deploy`, which checks the env, runs the tests, builds and runs
+`wrangler deploy`.
 
 1. Copy `frontend/.env.sample` to `frontend/.env.deploy` (gitignored) and fill it in
 2. Set `CLOUDFLARE_API_TOKEN` (an Account API Token, e.g. from the "Edit Cloudflare Workers" template) **and**
@@ -183,8 +195,6 @@ good at depends_on and sometimes you may need to run the preview config twice fo
 
 The deploy compose runs TypeGen first, and the frontend deploy waits for it to finish successfully.
 
-Be sure that the `.env.deploy` configuration exists for the frontend, especially for the cloudflare api key.
-
 The deploy runs `vitest run`, then the type-check and build, and only then `wrangler deploy`. A failing test or type
 error stops the deploy.
 
@@ -200,8 +210,8 @@ You will also need to make sure that the IP whitelisting is set up to allow acce
 ### Backend
 
 Run the `(Deploy) Compose` JetBrains run configuration (the same one as the frontend). Before it starts, its
-before-launch step runs the shared `(Deploy) Build and push backend` run configuration, which runs
-`./docker-build-and-push.sh` from the repo root:
+before-launch steps run the shared `(Setup) Compose env` run configuration (which writes the compose `.env`), then the
+shared `(Deploy) Build and push backend` run configuration, which runs `./docker-build-and-push.sh` from the repo root:
 
 1. It runs the backend tests in a throwaway .NET SDK container. A failure stops the whole deploy before anything is
    built or pushed.
@@ -210,10 +220,10 @@ before-launch step runs the shared `(Deploy) Build and push backend` run configu
 3. `(Deploy) Compose` then starts, and its `backend-deploy` container runs the az cli deployment commands with the
    image from `BEACON_IMAGE`.
 
-Both run configurations live in `.run/` so they're shared through git. Don't replace the before-launch step with a
-Rider External Tool: those are stored in personal IDE settings, and a lost External Tool once silently removed this
-step, so deploys reused a months-old image. Without a run of `docker-build-and-push.sh`, the deploy uses whatever image
-was last pushed (`BEACON_IMAGE`, or `kboehlen/beacon-backend:latest` when it isn't set).
+All of these run configurations live in `.run/` so they're shared through git. Don't replace the before-launch steps
+with a Rider External Tool: those are stored in personal IDE settings, and a lost External Tool once silently removed
+the build-and-push step, so deploys reused a months-old image. Without a run of `docker-build-and-push.sh`, the deploy
+uses whatever image was last pushed (`BEACON_IMAGE`, or `kboehlen/beacon-backend:latest` when it isn't set).
 
 There are a couple of pre-requisites:
 

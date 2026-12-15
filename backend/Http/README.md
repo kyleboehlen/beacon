@@ -8,7 +8,7 @@ This directory contains JetBrains HTTP Client files for testing API endpoints.
 
 **Run individual tests:**
 1. Open any `.http` file
-2. Select environment from dropdown (dev/docker/production)
+2. Select an environment from the dropdown (`dev`, `preview` or `production`; see [Environments](#environments))
 3. Click the green play button next to any request
 4. View response and test results in the tool window
 
@@ -29,30 +29,29 @@ OR
 # From the beacon-infra directory
 cd beacon-infra
 
-# Run HTTP tests against the dev environment
+# Run HTTP tests against the dev environment (container beacon-http-test-dev, env docker-dev)
 docker compose -f docker-compose-develop.yml up http-test
 
-# Run with build to pick up changes
+# Rebuild the backend-dev image first (only needed after a backend Dockerfile change; dotnet watch reloads code)
 docker compose -f docker-compose-develop.yml up --build http-test
+
+# Run HTTP tests against the preview environment (container beacon-http-test-preview, env docker-preview)
+docker compose -f docker-compose-preview.yml up http-test
 ```
 
-**Using the run script locally:**
-```bash
-cd backend/Http
-./run-tests.sh dev
-```
+Both `http-test` services run `run-all.http`.
 
 **Using ijhttp CLI directly:**
 ```bash
 # Install the HTTP Client CLI (if not already installed)
 # https://www.jetbrains.com/help/idea/http-client-cli.html
 
-# Run all tests
-ijhttp --env-name dev --env-file http-client.env.json health-check.http
-ijhttp --env-name dev --env-file http-client.env.json rules.http
+# From backend/Http, run all tests against a backend on the host
+cd backend/Http
+ijhttp --env-file http-client.env.json --env dev run-all.http
 
-# Run in CI/CD
-ijhttp --env-name docker-dev --env-file http-client.env.json --log-level VERBOSE health-check.http
+# Run a single file with verbose logging
+ijhttp --env-file http-client.env.json --env dev --log-level VERBOSE health-check.http
 ```
 
 ## Environments
@@ -61,8 +60,9 @@ The `http-client.env.json` file defines these environments:
 - `dev` - For local development, points to `http://localhost:5002`
 - `docker-dev` - For running tests inside Docker containers (dev), points to `http://backend-dev:8080`
 - `preview` - For preview environment, points to `http://localhost:5003`
-- `docker-preview` - For running tests inside Docker containers (preview), points to `http://beacon-backend-preview:8080`
-- `production` - For production, points to `https://beaconconsole.net`
+- `docker-preview` - For running tests inside Docker containers (preview), points to `http://backend-preview:8080`
+- `production` - For production, points to the backend at `https://backend.beaconconsole.net` (`beaconconsole.net`
+  itself is the frontend)
 
 ## Adding New Tests
 

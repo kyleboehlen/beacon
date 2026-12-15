@@ -58,7 +58,8 @@ Besides the main checkout (`beacon`), there are three long-lived git worktrees, 
 | `.agents/commands/playwright.md` (new) | How to run and read the Playwright container | 9 |
 | `.agents/DOCS-INDEX.md` | List `playwright.md` | 9 |
 | `.agents/skills/implementation-plan/SKILL.md`, `TEMPLATE.md`, `.agents/skills/tdd/SKILL.md` | `beacon-playwright` is one of the test containers a plan step can add tests to | 9 |
-| `docs/worktrees.md` (new) | What a slot is, slot table, `worktree.sh env`, the Vite-proxy trade-off, the HTTP private env | 10 |
+| `frontend/vite.config.ts` (comment) | The `/api` proxy targets `backend-dev`, which only resolves inside compose; `pnpm dev` on the host has no backend | 8 |
+| `docs/worktrees.md` (new) | What a slot is, slot table, `worktree.sh env`, the Vite-proxy trade-off (including no backend for `pnpm dev` on the host), the HTTP private env | 10 |
 | `.agents/DOCS-INDEX.md` | List `docs/worktrees.md` | 10 |
 | `backend/Http/README.md` | `dev` env base URL comes from the generated `http-client.private.env.json` | 10 |
 | `docs/worktrees.md` | `init`/`destroy`, Rider per slot, local data source, one branch per worktree | 11 |
@@ -83,7 +84,7 @@ Smallest possible PRs, in merge order. Each one merges to `master` on its own an
 ## Steps
 None of these steps change application logic, so no step adds tests to `beacon-vitest`, `beacon-xunit` or `beacon-http-test-dev`. Each step must leave all three passing on main. Step 9 adds the `beacon-playwright` container, which must pass from then on.
 
-**"Main is unchanged" check**, used by most steps. Before step 1, on `master`, save `docker compose -f beacon-infra/docker-compose-develop.yml config > .scratch/129/compose-before.yml`. After a step, run the same command into `.scratch/129/compose-after.yml` and `diff` the two. The diff must be empty unless the step lists an expected difference. Update `compose-before.yml` after each expected difference is approved.
+**"Main is unchanged" check**, used by most steps. Before step 1, on `master`, run `mkdir -p .scratch/129` and save `docker compose -f beacon-infra/docker-compose-develop.yml config > .scratch/129/compose-before.yml`. After a step, run the same command into `.scratch/129/compose-after.yml` and `diff` the two. The diff must be empty unless the step lists an expected difference. Update `compose-before.yml` after each expected difference is approved.
 
 ### Step 1 — HTTP test README matches the repo (PR A)
 **Goal:** `backend/Http/README.md` no longer documents the nonexistent `./run-tests.sh`, and names the preview backend `backend-preview`, as `http-client.env.json` does.
@@ -126,7 +127,7 @@ None of these steps change application logic, so no step adds tests to `beacon-v
 ### Step 3 — README says Cloudflare Workers (PR A)
 **Goal:** `README.md` describes frontend hosting as Cloudflare Workers static assets in both places it mentions it: the Infrastructure list (already edited, uncommitted, in main) and the frontend deploy section around line 168.
 
-**Files:** `README.md`
+**Files:** `README.md`, `frontend/Dockerfile` (deploy-stage comment made the same claim)
 
 **Seams (pre-agreed):**
 - `grep -n "Cloudflare Pages" README.md` — catches leftovers; misses nothing else
@@ -168,7 +169,7 @@ None of these steps change application logic, so no step adds tests to `beacon-v
 
 **Manual tests (user):**
 1. **Do:** `.agents/scripts/worktree.sh env`, then the "main is unchanged" check → **Expect:** no diff
-2. **Do:** `mv beacon-infra/.env /tmp/beacon-env && docker compose -f beacon-infra/docker-compose-develop.yml config; mv /tmp/beacon-env beacon-infra/.env` → **Expect:** fails with "run .agents/scripts/worktree.sh env"
+2. **Do:** `mkdir -p .scratch/129 && mv beacon-infra/.env .scratch/129/env-aside && docker compose -f beacon-infra/docker-compose-develop.yml config; mv .scratch/129/env-aside beacon-infra/.env` → **Expect:** fails with "run .agents/scripts/worktree.sh env"
 3. **Do:** `git status` → **Expect:** `beacon-infra/.env` deleted from the index and not listed as untracked
 4. **Do:** Restart the dev stack → **Expect:** all three test containers green
 
@@ -250,7 +251,7 @@ None of these steps change application logic, so no step adds tests to `beacon-v
 
 **Accessibility:** N/A (no `.vue` changes)
 
-**Docs:** `frontend/.env.develop.sample`
+**Docs:** `frontend/.env.develop.sample`; the `vite.config.ts` comment also says the proxy target `backend-dev` only resolves inside the compose network, so `pnpm dev` run on the host has no backend (repeated in `docs/worktrees.md` in step 10)
 
 **Manual tests (user):**
 1. **Do:** Restart the dev stack, open http://localhost:5173 and open a screen that calls the API (dashboard, rules config) → **Expect:** it loads; DevTools Network shows requests to `http://localhost:5173/api/...`, with no CORS errors
@@ -399,3 +400,16 @@ Whole plan (checked on the last PR):
 - Backfill Playwright tests for the rules config wizard and templates → #139
 - Compose profiles to skip Storybook/Mailpit per slot → open an issue if memory becomes a problem
 - Running the backend from Rider outside Docker in a slot (`backend/.env.develop` per slot)
+
+## Session handoff
+- **PR:** A (#132), branch `132-compose-env`, created from master at 19406cc.
+- **Committed:** step 1 (5718fd8), step 2 (7fde478), step 3 (799780a), step 4 (5f464fe), step 5 (55813d0), then the PR A review fixes (ADR #135 note, worktree.sh git-dir idiom, README wording, production HTTP env now `backend.beaconconsole.net`).
+- **In progress:** PR A is open as #140; #132 is In Testing. The Rider step 5 test passed (deleted `.env` was regenerated by `(Develop) Compose`, no `.run` rewrites). CodeRabbit's one comment (create `.scratch/129` in the plan) is fixed; once committed, reply on and resolve the thread, then wait for the user to merge.
+- **HTTP startup race:** after a cold start, http-test can run before the backend listens (connection refused). User decided not to fix it; just rerun `http-test`.
+- **Rider rewrote `.run/(Deploy) Compose.run.xml`** at 10:59 (user didn't touch it), dropping the build-and-push before-launch step; restored from git. Watch for it again in step 5 (same mechanism).
+- **Baseline:** vitest 286/286 + vue-tsc 0 errors, xunit 17/17, HTTP 15/15. `.scratch/129/compose-before.yml` saved from master.
+- **Waiting on user:** commit and push of the CodeRabbit fix, then the merge of #140.
+- **PR D manual test (user request):** Claude runs `worktree.sh init alpha` and the user does real work in `beacon-alpha` while main's stack keeps running.
+- **Manual tests:** Claude runs the command-line ones itself; only hand the user what needs Rider or a browser.
+- **Plan changes agreed during execution:** step 8 and step 10 docs say `pnpm dev` on the host has no backend once the Vite proxy lands.
+- **Decisions since the plan:** the user's uncommitted `README.md` line 47 hosting edit is carried on this branch for step 3. #132 and #129 are In progress.
