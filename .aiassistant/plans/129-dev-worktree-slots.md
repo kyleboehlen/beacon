@@ -405,13 +405,14 @@ Whole plan (checked on the last PR):
 - **PR A (#132):** merged as #140 (c7e0aae); #132 Done.
 - **PR B (#133):** merged as #141 (2e5df76); #133 Done.
 - **PR:** C (#134), branch `134-playwright-container`, created from master at 2e5df76. #134 In progress.
-- **In progress:** step 9 implemented, not committed. `up playwright` → passes in Chromium only (user: Chrome is the only supported browser, for the touchscreen consoles), exit 0; other containers green; default config unchanged.
+- **Step 9 committed** (15f6477). PR C review fixes (uncommitted): smoke test renamed to `frontend/e2e/title-page.spec.ts` and asserts a visible level-1 heading (not its text); `playwright.md` aligned with the other command docs (Test Conventions, Workflow); Playwright section added to `.aiassistant/rules/testing-conventions.md`; `headless` default dropped; README Development Notes bullet on running e2e. Deferred to #137 (commented there): execute-plan should run `beacon-playwright`.
+- **Step 9 notes:** `up playwright` → passes in Chromium only (user: Chrome is the only supported browser, for the touchscreen consoles), exit 0; other containers green; default config unchanged.
 - **Step 9 deviations from the plan text:** the service is in compose profile `e2e` (so "on demand": plain `up` and Rider's `(Develop) Compose` don't run it; `up playwright` does), so the "main unchanged" diff is empty rather than showing the new service. `frontend/vite.config.ts` also changed: `server.allowedHosts: ['frontend-dev']` (the first run failed on Vite's host check) and `server.watch.ignored` for `playwright-report/` and `test-results/` (each run reloaded the open app). Docs also touched: `.agents/skills/beacon-command/SKILL.md`, `README.md` tech list.
 - **After pulling a merge that untracks `.env`,** run `worktree.sh env` again (happened at the start of PR B).
 - **HTTP startup race:** after a cold start, http-test can run before the backend listens (connection refused). User decided not to fix it; just rerun `http-test`.
 - **Rider rewrote `.run/(Deploy) Compose.run.xml`** at 10:59 (user didn't touch it), dropping the build-and-push before-launch step; restored from git. Watch for it again in step 5 (same mechanism).
 - **Baseline:** vitest 286/286 + vue-tsc 0 errors, xunit 17/17, HTTP 15/15. `.scratch/129/compose-before.yml` saved from master.
-- **Waiting on user:** step 9 commit approval.
+- **Waiting on user:** commit of the PR C review fixes, then push and PR.
 - **PR D manual test (user request):** Claude runs `worktree.sh init alpha` and the user does real work in `beacon-alpha` while main's stack keeps running.
 - **Manual tests:** Claude runs the command-line ones itself; only hand the user what needs Rider or a browser.
 - **Plan changes agreed during execution:** step 8 and step 10 docs say `pnpm dev` on the host has no backend once the Vite proxy lands.
