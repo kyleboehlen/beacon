@@ -32,6 +32,7 @@ If the scan finds a doc that is not listed here, add it to this index in the sam
 | `docs/adr/*.md` | Recorded architecture decisions (created lazily by `domain-modeling`) |
 | `GLOSSARY.md` | Domain language (created lazily by `domain-modeling`) |
 | `README.md` | Project overview and setup |
+| `docs/worktrees.md` | Dev worktree slots: the slot table, `.agents/scripts/worktree.sh`, per-checkout compose and HTTP settings |
 
 When a change makes an architectural decision, the matching file above is updated **in the same change**. Code that no longer matches its architecture doc is a review failure, whichever of the two is wrong.
 

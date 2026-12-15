@@ -64,6 +64,11 @@ The `http-client.env.json` file defines these environments:
 - `production` - For production, points to the backend at `https://backend.beaconconsole.net` (`beaconconsole.net`
   itself is the frontend)
 
+`.agents/scripts/worktree.sh env` also writes a gitignored `http-client.private.env.json` that overrides `dev`'s
+`baseUrl` with this checkout's backend port: `5002` in the main checkout, a slot's own port in a dev worktree (see
+`docs/worktrees.md`). Rider picks it up automatically. With the ijhttp CLI, add
+`--private-env-file http-client.private.env.json`.
+
 ## Adding New Tests
 
 1. Create a new `.http` file or add to an existing one
