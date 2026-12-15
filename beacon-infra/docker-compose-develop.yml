@@ -4,15 +4,16 @@ services:
       context: ../frontend
       dockerfile: Dockerfile
       target: development
-    container_name: beacon-frontend-dev
+    container_name: ${BEACON_PREFIX:-beacon}-frontend-dev
     ports:
-      - "5173:5173"
+      - "${FRONTEND_PORT:-5173}:5173"
     volumes:
       - ../frontend:/app
       - /app/node_modules
     command: pnpm dev --host 0.0.0.0
     environment:
       - NODE_ENV=development
+      - VITE_BEACON_API_URL=/api
     networks:
       - beacon-network
 
@@ -21,9 +22,9 @@ services:
       context: ../frontend
       dockerfile: Dockerfile
       target: development
-    container_name: beacon-storybook
+    container_name: ${BEACON_PREFIX:-beacon}-storybook
     ports:
-      - "6006:6006"
+      - "${STORYBOOK_PORT:-6006}:6006"
     volumes:
       - ../frontend:/app
       - /app/node_modules
@@ -38,7 +39,7 @@ services:
       context: ../frontend
       dockerfile: Dockerfile
       target: development
-    container_name: beacon-vitest
+    container_name: ${BEACON_PREFIX:-beacon}-vitest
     volumes:
       - ../frontend:/app
       - /app/node_modules
@@ -52,7 +53,7 @@ services:
 
   backend-test:
     image: mcr.microsoft.com/dotnet/sdk:${DOTNET_VERSION:?run .agents/scripts/worktree.sh env}-alpine
-    container_name: beacon-xunit
+    container_name: ${BEACON_PREFIX:-beacon}-xunit
     working_dir: /src/backend.Tests
     volumes:
       - ../backend:/src/backend
@@ -72,7 +73,7 @@ services:
 
   http-test:
     image: jetbrains/intellij-http-client:latest
-    container_name: beacon-http-test-dev
+    container_name: ${BEACON_PREFIX:-beacon}-http-test-dev
     restart: "no"
     volumes:
       - ../backend/Http:/workdir
@@ -91,9 +92,9 @@ services:
       target: development
       args:
         DOTNET_VERSION: ${DOTNET_VERSION:?run .agents/scripts/worktree.sh env}
-    container_name: beacon-backend-dev
+    container_name: ${BEACON_PREFIX:-beacon}-backend-dev
     ports:
-      - "5002:8080"
+      - "${BACKEND_PORT:-5002}:8080"
     volumes:
       - ../backend:/src
       - /src/obj
@@ -111,7 +112,7 @@ services:
       dockerfile: DockerfileTypeGen
       args:
         DOTNET_VERSION: ${DOTNET_VERSION:?run .agents/scripts/worktree.sh env}
-    container_name: beacon-typegen
+    container_name: ${BEACON_PREFIX:-beacon}-typegen
     restart: "no"
     volumes:
       - ../frontend/src/shared/models/generated:/typegen/generated
@@ -124,9 +125,9 @@ services:
           
   mongodb:
     image: mongo:7.0
-    container_name: beacon-mongodb
+    container_name: ${BEACON_PREFIX:-beacon}-mongodb
     ports:
-      - "27017:27017"
+      - "${MONGO_PORT:-27017}:27017"
     environment:
       - MONGO_INITDB_ROOT_USERNAME=admin
       - MONGO_INITDB_ROOT_PASSWORD=password
@@ -138,13 +139,13 @@ services:
         
   mailpit:
     image: axllent/mailpit
-    container_name: beacon-mailpit
+    container_name: ${BEACON_PREFIX:-beacon}-mailpit
     restart: unless-stopped
     volumes:
       - ./data:/data
     ports:
-      - 8025:8025
-      - 1025:1025
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
     environment:
       MP_MAX_MESSAGES: 5000
       MP_DATABASE: /data/mailpit.db

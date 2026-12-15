@@ -33,6 +33,13 @@ export default defineConfig(({ mode }) => {
     optimizeDeps: {
       include: ['preline'],
     },
+    server: {
+      // The browser calls /api on the frontend's own origin and Vite forwards it, so dev has no CORS and works on any
+      // host port. backend-dev only resolves inside the compose network, so `pnpm dev` run on the host has no backend.
+      proxy: {
+        '/api': 'http://backend-dev:8080',
+      },
+    },
     test: {
       environment: 'jsdom',
       exclude: [...configDefaults.exclude, 'e2e/**'],
