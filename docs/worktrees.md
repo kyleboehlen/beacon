@@ -37,6 +37,39 @@ is `beacon-<slot>`) and writes two gitignored files:
 It refuses in a linked worktree that isn't named after a slot. Rider's compose run configurations run it before every
 start (`(Setup) Compose env`), so you rarely need to run it by hand.
 
+## `worktree.sh init <slot>`
+
+Creates `../beacon-<slot>` from the main checkout's local `master`, in a detached state, then:
+
+- copies main's dev env files that git doesn't track (`frontend/.env.develop` today), so the slot's stack starts the
+  same way main's does
+- writes the slot's settings, as `env` does
+
+It refuses if the folder already exists, the slot isn't in the table, or any of the slot's host ports is already in
+use. Pull `master` in main first if you want the slot to start from the latest code.
+
+Then create a branch in the slot (`git switch -c <branch>`). A branch can only be checked out in one worktree at a
+time, so work on each branch in exactly one checkout.
+
+## Working in a slot
+
+- **Rider:** open `../beacon-<slot>/beacon.sln` as its own project. The shared run configurations in `.run/` work as in
+  main: `(Develop) Compose` runs `(Setup) Compose env` first, then starts the slot's stack under its own project name,
+  so main's containers are untouched. The Commit window shows only that worktree's changes.
+- **Browser:** use the slot's ports from the table, for example http://localhost:5273 for alpha's frontend. Hot reload
+  works on the remapped port.
+- **Containers:** names carry the slot's prefix (`beacon-alpha-vitest`, ...). From inside the slot, compose commands
+  find the right project on their own, for example
+  `docker compose -f beacon-infra/docker-compose-develop.yml logs --tail 50 frontend-test`.
+- **MongoDB:** the slot has its own database. To browse it in Rider, add a MongoDB data source at
+  `localhost:<slot Mongo port>` (27117 for alpha) with the same credentials as main's.
+
+## `worktree.sh destroy <slot>`
+
+Stops the slot's stack and deletes its containers and volumes (including its MongoDB data), then removes the worktree
+folder. It refuses if the slot has uncommitted changes or untracked files, since those would be lost with the folder.
+Branches you created in the slot stay in the repo.
+
 ## The dev API goes through the Vite proxy
 
 In every checkout the dev frontend calls the API at `/api` on its own origin, and Vite proxies it to `backend-dev`

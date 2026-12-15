@@ -1,30 +1,31 @@
 #!/usr/bin/env bash
-# Writes the per-checkout dev settings: beacon-infra/.env, the file Docker Compose reads automatically,
-# from the committed beacon-infra/build.env, and backend/Http/http-client.private.env.json. Both are
-# gitignored so each checkout can have its own settings (why: docs/adr/0002-per-checkout-compose-env.md).
-# The main checkout keeps today's names and ports; a dev slot (a linked worktree named beacon-<slot>)
+# Manages dev slots: linked worktrees next to the main checkout (../beacon-<slot>), each with its own dev
+# Docker stack. `env` writes a checkout's gitignored settings: beacon-infra/.env, the file Docker Compose
+# reads automatically, from the committed beacon-infra/build.env, and backend/Http/http-client.private.env.json
+# (why: docs/adr/0002-per-checkout-compose-env.md). The main checkout keeps today's names and ports; a slot
 # gets its own Compose project, container prefix and host ports. See docs/worktrees.md.
 #
-# Usage: .agents/scripts/worktree.sh env
-#   env  regenerate the settings for this checkout; run it after cloning, and after build.env changes
+# Usage: .agents/scripts/worktree.sh <command>
+#   env             regenerate this checkout's settings; run it after cloning, and after build.env changes
+#   init <slot>     create ../beacon-<slot> on a detached master, with its own settings
+#   destroy <slot>  stop the slot's stack, delete its volumes and remove the worktree
 
 set -euo pipefail
 
 usage() {
-  echo "Usage: .agents/scripts/worktree.sh env" >&2
+  echo "Usage: .agents/scripts/worktree.sh env | init <slot> | destroy <slot>" >&2
 }
 
-if [[ $# -ne 1 ]]; then
+if [[ $# -lt 1 ]]; then
   usage
   exit 2
 fi
 
 command_name="$1"
 
-repository_root="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
-# Both resolve to the same .git directory in the main checkout and differ in a linked worktree.
-git_directory="$(git -C "$repository_root" rev-parse --path-format=absolute --git-dir)"
-git_common_directory="$(git -C "$repository_root" rev-parse --path-format=absolute --git-common-dir)"
+script_root="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+# The main checkout is the folder that holds the shared .git directory; slots sit next to it.
+main_root="$(dirname "$(git -C "$script_root" rev-parse --path-format=absolute --git-common-dir)")"
 
 # The slot table. A slot's host ports are main's plus 100 times its index (alpha 5273, bravo 5373, ...).
 slot_names="alpha bravo charlie"
@@ -45,18 +46,31 @@ main_mongo_port=27017
 main_mailpit_ui_port=8025
 main_mailpit_smtp_port=1025
 
-# Prints "main" for the main checkout, or the slot name for a linked worktree named beacon-<slot>.
+require_slot() {
+  if ! slot_index "$1" > /dev/null; then
+    echo "worktree: unknown slot '$1'; slots are: $slot_names" >&2
+    exit 1
+  fi
+}
+
+slot_root() {
+  echo "$(dirname "$main_root")/beacon-$1"
+}
+
+# Prints "main" for the main checkout at $1, or the slot name for a linked worktree named beacon-<slot>.
 checkout_slot() {
-  if [[ "$git_directory" == "$git_common_directory" ]]; then
+  local root="$1"
+  # Both resolve to the same .git directory in the main checkout and differ in a linked worktree.
+  if [[ "$(git -C "$root" rev-parse --path-format=absolute --git-dir)" == "$(git -C "$root" rev-parse --path-format=absolute --git-common-dir)" ]]; then
     echo main
     return
   fi
 
   local folder_name slot
-  folder_name="$(basename "$repository_root")"
+  folder_name="$(basename "$root")"
   slot="${folder_name#beacon-}"
   if [[ "$folder_name" != beacon-* ]] || ! slot_index "$slot" > /dev/null; then
-    echo "worktree: $repository_root is a linked worktree but not a dev slot; slots are ../beacon-<slot> for one of: $slot_names" >&2
+    echo "worktree: $root is a linked worktree but not a dev slot; slots are ../beacon-<slot> for one of: $slot_names" >&2
     exit 1
   fi
   echo "$slot"
@@ -72,6 +86,14 @@ slot_port() {
   fi
 }
 
+slot_ports() {
+  local slot="$1" main_port
+  for main_port in "$main_frontend_port" "$main_storybook_port" "$main_backend_port" "$main_mongo_port" \
+    "$main_mailpit_ui_port" "$main_mailpit_smtp_port"; do
+    slot_port "$slot" "$main_port"
+  done
+}
+
 # Writes stdin to a temporary file and renames it, so nothing ever reads a half-written file.
 write_atomically() {
   local target="$1" temporary
@@ -81,11 +103,12 @@ write_atomically() {
   echo "$target"
 }
 
+# Writes the settings for the checkout at $1.
 write_env() {
-  local slot
-  slot="$(checkout_slot)"
+  local root="$1" slot
+  slot="$(checkout_slot "$root")"
 
-  local build_env="$repository_root/beacon-infra/build.env"
+  local build_env="$root/beacon-infra/build.env"
   if [[ ! -f "$build_env" ]]; then
     echo "worktree: $build_env not found" >&2
     exit 1
@@ -114,11 +137,11 @@ write_env() {
       echo "MAILPIT_UI_PORT=$(slot_port "$slot" "$main_mailpit_ui_port")"
       echo "MAILPIT_SMTP_PORT=$(slot_port "$slot" "$main_mailpit_smtp_port")"
     fi
-  } | write_atomically "$repository_root/beacon-infra/.env"
+  } | write_atomically "$root/beacon-infra/.env"
 
   # Rider and ijhttp read this next to http-client.env.json and let it override the dev baseUrl,
   # so the `dev` env always points at this checkout's backend.
-  cat <<JSON | write_atomically "$repository_root/backend/Http/http-client.private.env.json"
+  cat <<JSON | write_atomically "$root/backend/Http/http-client.private.env.json"
 {
   "dev": {
     "baseUrl": "http://localhost:$(slot_port "$slot" "$main_backend_port")"
@@ -127,8 +150,75 @@ write_env() {
 JSON
 }
 
+init_slot() {
+  local slot="$1"
+  require_slot "$slot"
+  local root
+  root="$(slot_root "$slot")"
+
+  if [[ -e "$root" ]]; then
+    echo "worktree: $root already exists" >&2
+    exit 1
+  fi
+
+  # Anything already listening (another stack, a local Mongo) would make the slot's stack fail to start.
+  local port
+  for port in $(slot_ports "$slot"); do
+    if nc -z localhost "$port" 2> /dev/null; then
+      echo "worktree: port $port, which $slot needs, is already in use" >&2
+      exit 1
+    fi
+  done
+
+  git -C "$main_root" worktree add --detach "$root" master
+
+  # Copy main's dev env files that git doesn't track (tracked ones are already in the new worktree).
+  local file relative_path
+  for file in "$main_root"/frontend/.env.develop* "$main_root"/backend/.env.develop*; do
+    [[ -f "$file" ]] || continue
+    relative_path="${file#"$main_root"/}"
+    if ! git -C "$main_root" ls-files --error-unmatch "$relative_path" > /dev/null 2>&1; then
+      cp "$file" "$root/$relative_path"
+      echo "copied $relative_path"
+    fi
+  done
+
+  write_env "$root"
+  echo "worktree: $slot is ready at $root; open beacon.sln there in Rider, or start its stack with compose"
+}
+
+destroy_slot() {
+  local slot="$1"
+  require_slot "$slot"
+  local root
+  root="$(slot_root "$slot")"
+
+  if ! git -C "$main_root" worktree list --porcelain | grep -qx "worktree $root"; then
+    echo "worktree: $slot isn't initialized ($root is not a worktree)" >&2
+    exit 1
+  fi
+
+  # Untracked files count too: anything git doesn't ignore would be lost with the folder.
+  if [[ -n "$(git -C "$root" status --porcelain)" ]]; then
+    echo "worktree: $root has uncommitted changes; commit, stash or discard them first" >&2
+    exit 1
+  fi
+
+  # The e2e profile is included so the Playwright container is removed too.
+  docker compose -f "$root/beacon-infra/docker-compose-develop.yml" --profile e2e down --volumes --remove-orphans
+  git -C "$main_root" worktree remove "$root"
+  echo "worktree: $slot removed"
+}
+
 case "$command_name" in
-  env) write_env ;;
+  env)
+    [[ $# -eq 1 ]] || { usage; exit 2; }
+    write_env "$script_root"
+    ;;
+  init|destroy)
+    [[ $# -eq 2 ]] || { usage; exit 2; }
+    "${command_name}_slot" "$2"
+    ;;
   -h|--help) usage ;;
   *) echo "worktree: unknown command $command_name" >&2; usage; exit 2 ;;
 esac
