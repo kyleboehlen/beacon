@@ -52,5 +52,6 @@ When a change makes an architectural decision, the matching file above is update
 | `.agents/commands/vitest.md` | `beacon-vitest` (frontend unit, watch mode) |
 | `.agents/commands/xunit.md` | `beacon-xunit` (backend unit, watch mode) |
 | `.agents/commands/http-tests.md` | `beacon-http-test-dev` (backend HTTP integration) |
+| `.agents/commands/playwright.md` | `beacon-playwright` (frontend e2e user flows, run on demand) |
 
 Never run `npx vitest` or `dotnet test` directly. Read container logs as the command files describe.

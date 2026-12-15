@@ -20,7 +20,8 @@ Offline-first Progressive Web App (PWA) built with modern web technologies and F
 - **Tailwind CSS** - Utility-first styling framework
 - **Pinia** - State management
 - **Vitest** - Unit testing framework
-- **Playwright** - End-to-end testing
+- **Playwright** - End-to-end testing, run on demand in the `beacon-playwright` container (`docker compose -f
+  beacon-infra/docker-compose-develop.yml up playwright`, see `.agents/commands/playwright.md`)
 - **Storybook** - Component development environment
 - **ESLint & Prettier** - Code linting and formatting
 - **Preline UI** - Tailwind component templates and UI plugins

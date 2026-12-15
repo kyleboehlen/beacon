@@ -18,6 +18,7 @@ Tests in this repo run in Docker containers in watch mode. **Never run `npx vite
 | Frontend (Vue, Pinia, TS) | `.agents/commands/vitest.md` | `beacon-vitest` | `docker logs beacon-vitest --tail 100` |
 | Backend logic (C#) | `.agents/commands/xunit.md` | `beacon-xunit` | `docker logs beacon-xunit --tail 100` |
 | Backend endpoints | `.agents/commands/http-tests.md` | `beacon-http-test-dev` | restart `http-test`, then `docker logs beacon-http-test-dev --tail 100` |
+| User flows (e2e) | `.agents/commands/playwright.md` | `beacon-playwright` | `docker compose -f beacon-infra/docker-compose-develop.yml up playwright` (runs once, not watch mode) |
 
 Also follow `.aiassistant/rules/testing-conventions.md` (what to test and what not to test). For `.vue` changes, the accessibility assertions in `vitest.md` are part of the slice, not a follow-up. WCAG 2.1 AA per `.agents/commands/accessibility.md` is mandatory.
 
