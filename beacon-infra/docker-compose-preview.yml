@@ -39,7 +39,7 @@ services:
       dockerfile: Dockerfile
       target: final
       args:
-        DOTNET_VERSION: ${DOTNET_VERSION}
+        DOTNET_VERSION: ${DOTNET_VERSION:?run .agents/scripts/worktree.sh env}
     container_name: beacon-backend-preview
     ports:
       - "5003:8080"
@@ -71,7 +71,7 @@ services:
       context: ../backend
       dockerfile: DockerfileTypeGen
       args:
-        DOTNET_VERSION: ${DOTNET_VERSION}
+        DOTNET_VERSION: ${DOTNET_VERSION:?run .agents/scripts/worktree.sh env}
     container_name: beacon-typegen
     restart: "no"
     volumes:

@@ -85,15 +85,22 @@ When contributing to the frontend:
 ### Getting Started
 
 1. Clone the repository
-2. Copy frontend environment configuration:
+2. Generate the compose `.env` (once after cloning or after pulling the change that untracked it, and again after
+   `beacon-infra/build.env` changes):
+   ```bash
+   .agents/scripts/worktree.sh env
+   ```
+   `beacon-infra/.env` is gitignored and generated per checkout (`docs/adr/0002-per-checkout-compose-env.md`).
+   Without it every compose command fails with "run .agents/scripts/worktree.sh env".
+3. Copy frontend environment configuration:
    ```bash
    cp frontend/.env.develop.sample frontend/.env.develop
    ```
-3. Need to install dependencies for the frontend in order for intellisense to work properly:
+4. Need to install dependencies for the frontend in order for intellisense to work properly:
    ```bash
    pnpm i
    ``` 
-4. Start the development environment:
+5. Start the development environment:
    ```bash
    docker compose -f beacon-infra/docker-compose-develop.yml up --build
    ```
@@ -102,8 +109,9 @@ Note: this will also use TypeGen to put the generated types in `frontend/src/sha
 backend inside its own container and replaces every generated `.ts` file each run, so its output depends only on the
 checked-out code, not on a local build.
 
-The .NET version for every Docker image is set once, as `DOTNET_VERSION` in `beacon-infra/.env`. When upgrading .NET,
-change it there, plus `global.json` (root and `backend/`) and the `TargetFramework` in both `.csproj` files.
+The .NET version for every Docker image is set once, as `DOTNET_VERSION` in the committed `beacon-infra/build.env`.
+When upgrading .NET, change it there and run `.agents/scripts/worktree.sh env`, plus `global.json` (root and `backend/`)
+and the `TargetFramework` in both `.csproj` files. `docker-build-and-push.sh` reads it from `build.env` directly.
 
 Or alternatively just run the `(Develop) Compose` Rider configuration, this starts the frontend and all the other<br>
 services.<br>

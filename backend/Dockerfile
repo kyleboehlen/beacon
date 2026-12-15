@@ -1,4 +1,4 @@
-# DOTNET_VERSION comes from beacon-infra/.env
+# DOTNET_VERSION is set in beacon-infra/build.env
 ARG DOTNET_VERSION
 FROM mcr.microsoft.com/dotnet/aspnet:${DOTNET_VERSION}-alpine AS base
 WORKDIR /app

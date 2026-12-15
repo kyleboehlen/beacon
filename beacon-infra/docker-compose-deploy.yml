@@ -38,7 +38,7 @@ services:
       context: ../backend
       dockerfile: DockerfileTypeGen
       args:
-        DOTNET_VERSION: ${DOTNET_VERSION}
+        DOTNET_VERSION: ${DOTNET_VERSION:?run .agents/scripts/worktree.sh env}
     container_name: beacon-typegen
     restart: "no"
     volumes:

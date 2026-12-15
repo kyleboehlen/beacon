@@ -3,11 +3,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-DOTNET_VERSION=$(grep '^DOTNET_VERSION=' beacon-infra/.env | cut -d= -f2)
+# Read from the committed build.env, not the generated .env; exported so the compose run below has it too
+DOTNET_VERSION=$(grep '^DOTNET_VERSION=' beacon-infra/build.env | cut -d= -f2 || true)
 if [ -z "$DOTNET_VERSION" ]; then
-    echo "❌ DOTNET_VERSION is missing from beacon-infra/.env"
+    echo "❌ DOTNET_VERSION is missing from beacon-infra/build.env"
     exit 1
 fi
+export DOTNET_VERSION
 
 echo "🧪 Running backend tests (.NET $DOTNET_VERSION)..."
 if ! docker compose -f beacon-infra/docker-compose-develop.yml run --rm --no-deps backend-test dotnet test; then

@@ -5,5 +5,8 @@ riderModule.iml
 /_ReSharper.Caches/
 .idea/.idea.beacon/Docker/*.generated.override.yml
 
+# Generated per checkout by .agents/scripts/worktree.sh env (docs/adr/0002-per-checkout-compose-env.md)
+beacon-infra/.env
+
 # Agent scratch space (execute-plan lookahead output, etc.)
 .scratch/
