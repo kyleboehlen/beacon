@@ -143,6 +143,8 @@ ISSUES.
 ***
 
 - Frontend supports hot reload for rapid development
+- The dev frontend calls the API at `/api` on its own origin, and Vite proxies it to `backend-dev`, so dev has no CORS.
+  `backend-dev` only resolves inside the compose network, so `pnpm dev` run on the host has no backend
 - Unit tests run with hot reload - view results in the beacon-vitest and beacon-xunit Docker container consoles. The
   beacon-vitest console also shows the vue-tsc type-check, which fails the deploy build on any type error
 - API debugging available through Rider with fast rebuild capabilities
