@@ -61,7 +61,8 @@ The `http-client.env.json` file defines these environments:
 - `docker-dev` - For running tests inside Docker containers (dev), points to `http://backend-dev:8080`
 - `preview` - For preview environment, points to `http://localhost:5003`
 - `docker-preview` - For running tests inside Docker containers (preview), points to `http://backend-preview:8080`
-- `production` - For production, points to `https://beaconconsole.net`
+- `production` - For production, points to the backend at `https://backend.beaconconsole.net` (`beaconconsole.net`
+  itself is the frontend)
 
 ## Adding New Tests
 

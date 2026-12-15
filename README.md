@@ -85,8 +85,8 @@ When contributing to the frontend:
 ### Getting Started
 
 1. Clone the repository
-2. Generate the compose `.env` (once after cloning or after pulling the change that untracked it, and again after
-   `beacon-infra/build.env` changes):
+2. Generate the compose `.env` (once after cloning or after pulling the commit that stopped tracking
+   `beacon-infra/.env`, and again after `beacon-infra/build.env` changes):
    ```bash
    .agents/scripts/worktree.sh env
    ```
@@ -222,8 +222,8 @@ shared `(Deploy) Build and push backend` run configuration, which runs `./docker
 
 All of these run configurations live in `.run/` so they're shared through git. Don't replace the before-launch steps
 with a Rider External Tool: those are stored in personal IDE settings, and a lost External Tool once silently removed
-the build-and-push step, so deploys reused a months-old image. Without a run of `docker-build-and-push.sh`, the deploy uses whatever image
-was last pushed (`BEACON_IMAGE`, or `kboehlen/beacon-backend:latest` when it isn't set).
+the build-and-push step, so deploys reused a months-old image. Without a run of `docker-build-and-push.sh`, the deploy
+uses whatever image was last pushed (`BEACON_IMAGE`, or `kboehlen/beacon-backend:latest` when it isn't set).
 
 There are a couple of pre-requisites:
 

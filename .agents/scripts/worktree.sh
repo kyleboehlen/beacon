@@ -21,8 +21,8 @@ command_name="$1"
 
 repository_root="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 # Both resolve to the same .git directory in the main checkout and differ in a linked worktree.
-git_directory="$(cd "$(git -C "$repository_root" rev-parse --absolute-git-dir)" && pwd -P)"
-git_common_directory="$(cd "$repository_root" && cd "$(git rev-parse --git-common-dir)" && pwd -P)"
+git_directory="$(git -C "$repository_root" rev-parse --path-format=absolute --git-dir)"
+git_common_directory="$(git -C "$repository_root" rev-parse --path-format=absolute --git-common-dir)"
 
 write_env() {
   # A worktree with main's settings would reuse main's container names and ports, so refuse
