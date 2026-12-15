@@ -85,6 +85,26 @@ services:
     tty: true
     stdin_open: true
 
+  playwright:
+    image: mcr.microsoft.com/playwright:v1.56.1-noble
+    container_name: ${BEACON_PREFIX:-beacon}-playwright
+    # Runs only when named (`up playwright`), so a normal `up` doesn't install and run the e2e suite every time.
+    profiles: ["e2e"]
+    restart: "no"
+    working_dir: /app
+    volumes:
+      - ../frontend:/app
+      # Separate from frontend-dev's node_modules: that one is built for Alpine, this image is Ubuntu.
+      - /app/node_modules
+    environment:
+      - PLAYWRIGHT_BASE_URL=http://frontend-dev:5173
+      - COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+    command: ["sh", "-c", "corepack enable && pnpm install --frozen-lockfile && pnpm run test:e2e"]
+    depends_on:
+      - frontend-dev
+    networks:
+      - beacon-network
+
   backend-dev:
     build:
       context: ../backend

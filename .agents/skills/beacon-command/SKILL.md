@@ -37,6 +37,7 @@ Map only to files that exist in `.agents/commands`. Do not invent commands.
 - `accessibility` maps to `.agents/commands/accessibility.md`
 - `docs` maps to `.agents/commands/docs.md`
 - `http-tests` maps to `.agents/commands/http-tests.md`
+- `playwright` maps to `.agents/commands/playwright.md`
 - `backend-architecture` maps to `.agents/commands/backend-architecture.md`
 
 ## Missing Commands

@@ -49,6 +49,7 @@ Smallest possible commits: one behavior or one refactor move per step.
 - `beacon-vitest`: <behaviors to test>
 - `beacon-xunit`: <behaviors to test, or N/A>
 - `beacon-http-test-dev`: <endpoints to test, or N/A>
+- `beacon-playwright`: <user flows to test end to end, or N/A>
 
 **Accessibility:** <requirements this step must meet, or N/A (no `.vue` changes)>
 

@@ -67,6 +67,24 @@ describe('Component', () => {
 
 ---
 
+## Frontend -- Playwright (e2e)
+
+Runs in the `beacon-playwright` container against the dev stack; see `.agents/commands/playwright.md`.
+
+### File Naming
+- `frontend/e2e/<page-or-flow>.spec.ts`, for example `title-page.spec.ts`
+
+### What to Test
+- **DO test:** A user flow end to end through the UI: navigation, form submission, what the user sees after an API call
+- **DO NOT test:** Store internals or API calls directly, behavior a vitest already covers, static text content
+- Chromium only. Beacon targets Chrome, the one browser that supports its touchscreen consoles
+
+### Patterns
+- Locate by role, label or text first (`getByRole`, `getByLabel`); use `getByTestId` only when no accessible locator exists
+- One user flow per test; `page.goto('/...')` uses the base URL the container sets
+
+---
+
 ## Frontend -- Storybook
 
 ### File Naming
