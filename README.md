@@ -151,6 +151,8 @@ ISSUES.
 - API debugging available through Rider with fast rebuild capabilities
 - API HTTP acceptance tests will run once in a container when running either the dev or preview compose. Re-run the container to run them again
 - MongoDB container provides local data persistence
+- Playwright e2e tests don't run with the rest of the stack (compose profile `e2e`). With the stack up, run them with
+  `docker compose -f beacon-infra/docker-compose-develop.yml up playwright` (Chromium only)
 
 ## Preview Environment
 
