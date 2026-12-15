@@ -115,6 +115,9 @@ and the `TargetFramework` in both `.csproj` files. `docker-build-and-push.sh` re
 
 Or alternatively just run the `(Develop) Compose` Rider configuration, this starts the frontend and all the other<br>
 services.<br>
+The `(Develop) Compose`, `(Preview) Compose` and `(Deploy) Compose` configurations all run the shared
+`(Setup) Compose env` configuration first (`.agents/scripts/worktree.sh env`), so the compose `.env` is always current
+when starting from Rider.<br>
 The `backend/Dockerfile` Rider configuration will build the backend and run it in a debuggable mode.
 
 ### Available Services
@@ -207,8 +210,8 @@ You will also need to make sure that the IP whitelisting is set up to allow acce
 ### Backend
 
 Run the `(Deploy) Compose` JetBrains run configuration (the same one as the frontend). Before it starts, its
-before-launch step runs the shared `(Deploy) Build and push backend` run configuration, which runs
-`./docker-build-and-push.sh` from the repo root:
+before-launch steps run the shared `(Setup) Compose env` run configuration (which writes the compose `.env`), then the
+shared `(Deploy) Build and push backend` run configuration, which runs `./docker-build-and-push.sh` from the repo root:
 
 1. It runs the backend tests in a throwaway .NET SDK container. A failure stops the whole deploy before anything is
    built or pushed.
@@ -217,9 +220,9 @@ before-launch step runs the shared `(Deploy) Build and push backend` run configu
 3. `(Deploy) Compose` then starts, and its `backend-deploy` container runs the az cli deployment commands with the
    image from `BEACON_IMAGE`.
 
-Both run configurations live in `.run/` so they're shared through git. Don't replace the before-launch step with a
-Rider External Tool: those are stored in personal IDE settings, and a lost External Tool once silently removed this
-step, so deploys reused a months-old image. Without a run of `docker-build-and-push.sh`, the deploy uses whatever image
+All of these run configurations live in `.run/` so they're shared through git. Don't replace the before-launch steps
+with a Rider External Tool: those are stored in personal IDE settings, and a lost External Tool once silently removed
+the build-and-push step, so deploys reused a months-old image. Without a run of `docker-build-and-push.sh`, the deploy uses whatever image
 was last pushed (`BEACON_IMAGE`, or `kboehlen/beacon-backend:latest` when it isn't set).
 
 There are a couple of pre-requisites:
