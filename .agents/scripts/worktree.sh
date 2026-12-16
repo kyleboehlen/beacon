@@ -176,6 +176,11 @@ init_slot() {
   fi
 
   # Anything already listening (another stack, a local Mongo) would make the slot's stack fail to start.
+  # Without nc every port would look free, so stop instead of skipping the check.
+  if ! command -v nc > /dev/null 2>&1; then
+    echo "worktree: nc not found; it's needed to check that $slot's ports are free" >&2
+    exit 1
+  fi
   local port
   for port in $(slot_ports "$slot"); do
     if nc -z localhost "$port" 2> /dev/null; then
