@@ -230,10 +230,13 @@ destroy_slot() {
 }
 
 print_checkout_status() {
-  local name="$1" root="$2" project="$3" branch state
+  local name="$1" root="$2" project="$3" branch state containers
   branch="$(git -C "$root" symbolic-ref --short -q HEAD || echo detached)"
   # Any running container labelled with the checkout's Compose project counts as a running stack.
-  if [[ -n "$(docker ps -q --filter "label=com.docker.compose.project=$project" 2> /dev/null)" ]]; then
+  # When Docker can't be reached the state is unknown, not stopped.
+  if ! containers="$(docker ps -q --filter "label=com.docker.compose.project=$project" 2> /dev/null)"; then
+    state=unknown
+  elif [[ -n "$containers" ]]; then
     state=running
   else
     state=stopped
