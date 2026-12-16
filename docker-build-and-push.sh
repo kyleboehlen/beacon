@@ -3,6 +3,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# Same rule as the deploy compose file, checked before anything is pushed: only the main checkout's .env sets it
+if ! grep -q '^BEACON_MAIN_PROJECT=' beacon-infra/.env 2>/dev/null; then
+    echo "❌ Deploy runs only from the main checkout; there, run .agents/scripts/worktree.sh env. Nothing was built or pushed."
+    exit 1
+fi
+
 # Read from the committed build.env, not the generated .env; exported so the compose run below has it too
 DOTNET_VERSION=$(grep '^DOTNET_VERSION=' beacon-infra/build.env | cut -d= -f2 || true)
 if [ -z "$DOTNET_VERSION" ]; then
