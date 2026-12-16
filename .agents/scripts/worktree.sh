@@ -4,17 +4,23 @@
 # reads automatically, from the committed beacon-infra/build.env, and backend/Http/http-client.private.env.json
 # (why: docs/adr/0002-per-checkout-compose-env.md). The main checkout keeps today's names and ports; a slot
 # gets its own Compose project, container prefix and host ports. See docs/worktrees.md.
-#
-# Usage: .agents/scripts/worktree.sh <command>
-#   env             regenerate this checkout's settings; run it after cloning, and after build.env changes
-#   init <slot>     create ../beacon-<slot> on a detached master, with its own settings
-#   destroy <slot>  stop the slot's stack, delete its volumes and remove the worktree
-#   status          list main and each initialized slot: branch, whether its stack runs, and its URLs
+# Commands are listed in usage() below (`worktree.sh --help`).
 
 set -euo pipefail
 
+# The slot table. A slot's index is its position in this list (alpha is 1), and its host ports are main's
+# plus 100 times its index (alpha 5273, bravo 5373, ...). Add a slot by appending its name.
+slot_names="alpha bravo charlie"
+
 usage() {
-  echo "Usage: .agents/scripts/worktree.sh env | init <slot> | destroy <slot> | status" >&2
+  cat >&2 <<USAGE
+Usage: .agents/scripts/worktree.sh <command>
+  env             regenerate this checkout's settings; run it after cloning, and after build.env changes
+  init <slot>     create ../beacon-<slot> on a detached master, with its own settings
+  destroy <slot>  stop the slot's stack, delete its volumes and remove the worktree
+  status          list main and each initialized slot: branch, whether its stack runs, and its URLs
+Slots: $slot_names. See docs/worktrees.md.
+USAGE
 }
 
 if [[ $# -lt 1 ]]; then
@@ -27,10 +33,6 @@ command_name="$1"
 script_root="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 # The main checkout is the folder that holds the shared .git directory; slots sit next to it.
 main_root="$(dirname "$(git -C "$script_root" rev-parse --path-format=absolute --git-common-dir)")"
-
-# The slot table. A slot's index is its position in this list (alpha is 1), and its host ports are main's
-# plus 100 times its index (alpha 5273, bravo 5373, ...). Add a slot by appending its name.
-slot_names="alpha bravo charlie"
 
 slot_index() {
   local index=1 name
