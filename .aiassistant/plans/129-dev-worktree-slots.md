@@ -405,7 +405,11 @@ Whole plan (checked on the last PR):
 - **PR A (#132):** merged as #140 (c7e0aae); #132 Done.
 - **PR B (#133):** merged as #141 (2e5df76); #133 Done.
 - **PR C (#134):** merged as #142 (518beb8); #134 Done.
-- **PR:** D (#135), branch `135-slot-tooling`, created from master at 518beb8. #135 In progress.
+- **PR D (#135):** merged as #143 (f1ad716); #135 Done. Last fix before merge: `destroy` pins `-p beacon-<slot>` (c83e7e2, CodeRabbit).
+- **PR:** E (#136), branch `136-agent-docs-service-names`, created from master at f1ad716. #136 In progress.
+- **Step 13 implemented, not committed:** AGENTS.md (new "Dev containers" section mapping role labels to services), vitest/xunit/http-tests/storybook/playwright command docs, tdd skill table. Every command is `docker compose -f beacon-infra/docker-compose-develop.yml … <service>` (logs use `--no-log-prefix`; playwright needs `--profile e2e` for logs/ps; inspect goes through `ps -q backend-dev`). Remaining `beacon-*` names are role labels (DOCS-INDEX, execute-plan, implementation-plan, TEMPLATE). All new commands run green against main.
+- **Agreed order after PR E (user):** after PR E merges, Claude runs `worktree.sh init alpha`; the user works in alpha with its own Claude session, which reports any worktree problems to this session; Claude fixes them in a separate PR (not PR E). The alpha test covers step 11 manual tests 3–6, step 12 manual test 2 and step 13 manual test 1.
+- **PR D notes:**
 - **Committed:** step 10 (ac311e9), step 11 (de4633b), step 12 (a433d4c), then the PR D review fixes, one commit each: slot index from list position, comment on main's ports, full `--help`, one exact-match `slot_initialized`, refuse init without `nc`, `unknown` state when Docker is unreachable, roll back a half-built slot on init failure, ADR 0002 slot wording, source-of-truth wording, Limits section. Waived: a `beacon-<slot>` worktree outside main's parent gets settings but is invisible to status/destroy (slots are made with init).
 - **In progress:** PR D ready for push and PR. After merge: the user's alpha test (step 11 manual tests 3–6, step 12 manual test 2).
 - **Step 11 notes:** Tested with charlie (stack not started): init creates `../beacon-charlie` on detached master, copies `frontend/.env.develop`, writes settings; refuses an existing folder, an unknown slot and a busy port; destroy refuses uncommitted/untracked changes, then removes folder, containers and volumes, and refuses an uninitialized slot. **Pre-merge only:** a slot checks out master, whose `.gitignore` doesn't ignore `http-client.private.env.json` and whose `worktree.sh` doesn't know slots yet, so destroy sees the file as untracked and Rider's `(Setup) Compose env` in a slot fails until PR D merges. That's why the alpha test waits for the merge. **User: don't create `../beacon-alpha` until PR D is fully built; Claude's checks use charlie or throwaway worktrees.** The alpha side-by-side test (step 11 manual tests 3–6) is the user's final real-use test.
@@ -416,7 +420,7 @@ Whole plan (checked on the last PR):
 - **HTTP startup race:** after a cold start, http-test can run before the backend listens (connection refused). User decided not to fix it; just rerun `http-test`.
 - **Rider rewrote `.run/(Deploy) Compose.run.xml`** at 10:59 (user didn't touch it), dropping the build-and-push before-launch step; restored from git. Watch for it again in step 5 (same mechanism).
 - **Baseline:** vitest 286/286 + vue-tsc 0 errors, xunit 17/17, HTTP 15/15. `.scratch/129/compose-before.yml` saved from master.
-- **Waiting on user:** push and PR for PR D, then its merge, then the alpha test.
+- **Waiting on user:** step 13 commit approval, then PR E review, push and PR.
 - **PR D manual test (user request):** Claude runs `worktree.sh init alpha` and the user does real work in `beacon-alpha` while main's stack keeps running.
 - **Manual tests:** Claude runs the command-line ones itself; only hand the user what needs Rider or a browser.
 - **Plan changes agreed during execution:** step 8 and step 10 docs say `pnpm dev` on the host has no backend once the Vite proxy lands.

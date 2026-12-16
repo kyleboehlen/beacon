@@ -15,10 +15,12 @@ Tests in this repo run in Docker containers in watch mode. **Never run `npx vite
 
 | Stack | Strategy file | Container | Read results |
 |---|---|---|---|
-| Frontend (Vue, Pinia, TS) | `.agents/commands/vitest.md` | `beacon-vitest` | `docker logs beacon-vitest --tail 100` |
-| Backend logic (C#) | `.agents/commands/xunit.md` | `beacon-xunit` | `docker logs beacon-xunit --tail 100` |
-| Backend endpoints | `.agents/commands/http-tests.md` | `beacon-http-test-dev` | restart `http-test`, then `docker logs beacon-http-test-dev --tail 100` |
-| User flows (e2e) | `.agents/commands/playwright.md` | `beacon-playwright` | `docker compose -f beacon-infra/docker-compose-develop.yml up playwright` (runs once, not watch mode) |
+| Frontend (Vue, Pinia, TS) | `.agents/commands/vitest.md` | `beacon-vitest` (service `frontend-test`) | `logs --no-log-prefix --tail 100 frontend-test` |
+| Backend logic (C#) | `.agents/commands/xunit.md` | `beacon-xunit` (service `backend-test`) | `logs --no-log-prefix --tail 100 backend-test` |
+| Backend endpoints | `.agents/commands/http-tests.md` | `beacon-http-test-dev` (service `http-test`) | `restart http-test`, then `logs --no-log-prefix --tail 100 http-test` |
+| User flows (e2e) | `.agents/commands/playwright.md` | `beacon-playwright` (service `playwright`) | `up playwright` (runs once, not watch mode) |
+
+Every command in the last column follows `docker compose -f beacon-infra/docker-compose-develop.yml`, run from the repo root, so it reaches this checkout's containers in the main checkout and in a dev worktree slot alike.
 
 Also follow `.aiassistant/rules/testing-conventions.md` (what to test and what not to test). For `.vue` changes, the accessibility assertions in `vitest.md` are part of the slice, not a follow-up. WCAG 2.1 AA per `.agents/commands/accessibility.md` is mandatory.
 
@@ -59,7 +61,7 @@ When the shape of that interface is itself in question (how deep the module is, 
 
 Automated tests don't see everything a player sees. At the end of the work, hand the user a **manual test list** for anything a container can't prove. Inject one whenever it's possible, not only when it's convenient:
 
-- the flow in the running app (Rider start config / `beacon-frontend-dev`), step by step, with the expected result for each step
+- the flow in the running app (Rider start config / the `frontend-dev` service), step by step, with the expected result for each step
 - keyboard-only and screen-reader passes for any `.vue` change (Tab order, focus, announcements)
 - reload persistence, when state should survive a page reload
 - HTTP calls against a live backend, when an endpoint changed

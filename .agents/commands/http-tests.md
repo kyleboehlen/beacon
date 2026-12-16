@@ -1,6 +1,6 @@
 # HTTP Tests — Backend API Integration Test Runner
 
-You run JetBrains HTTP Client tests using the `beacon-http-test-dev` Docker container and report results. These tests verify backend API endpoints work correctly.
+You run JetBrains HTTP Client tests using the HTTP test container (`beacon-http-test-dev`, Compose service `http-test`) against the backend container (`beacon-backend-dev`, service `backend-dev`) and report results. These tests verify backend API endpoints work correctly. Address both through their services, as below, so the commands work in the main checkout and in a dev worktree slot alike.
 
 You also check test coverage against controller endpoints, and write missing tests after asking if you should write them.
 
@@ -19,33 +19,33 @@ Before doing any coverage analysis, ask the user what scope to check with these 
 The backend must be up before HTTP tests can run. Check its status:
 
 ```bash
-docker ps --filter name=beacon-backend-dev --format "{{.Status}}"
+docker compose -f beacon-infra/docker-compose-develop.yml ps backend-dev --format "{{.Status}}"
 ```
 
-How code changes reach the backend depends on how `beacon-backend-dev` was launched. Check its entrypoint:
+How code changes reach the backend depends on how the backend container was launched. Check its entrypoint:
 
 ```bash
-docker inspect beacon-backend-dev --format '{{.Config.Entrypoint}}'
+docker inspect "$(docker compose -f beacon-infra/docker-compose-develop.yml ps -q backend-dev)" --format '{{.Config.Entrypoint}}'
 ```
 
 **Launched by Rider** (entrypoint `[dotnet /app/bin/Debug/net10.0/backend.dll]`). Rider's Docker run configuration adds `.idea/.idea.beacon/Docker/docker-compose-develop.generated.override.yml`, which builds the runtime-only `base` target and runs the dll Rider builds on the host (`backend/` is mounted at `/app`). Neither a restart nor `--build` compiles your change. After a code change:
 
 1. Ask the user to rebuild the backend in Rider. The host's `dotnet` SDK may not match the project's, so don't build it yourself.
 2. Check the dll is newer than the change. On macOS: `stat -f "%Sm" backend/bin/Debug/net10.0/backend.dll`. On Linux or WSL: `stat -c '%y' backend/bin/Debug/net10.0/backend.dll`
-3. Restart the container **after** the dll is written. If Rider restarted it while the build was still writing, the process loaded the old dll (compare `docker inspect beacon-backend-dev --format '{{.State.StartedAt}}'` with the dll time).
+3. Restart the container **after** the dll is written. If Rider restarted it while the build was still writing, the process loaded the old dll (compare `docker inspect "$(docker compose -f beacon-infra/docker-compose-develop.yml ps -q backend-dev)" --format '{{.State.StartedAt}}'` with the dll time).
 
 ```bash
-docker restart beacon-backend-dev
+docker compose -f beacon-infra/docker-compose-develop.yml restart backend-dev
 ```
 
-**Launched with plain compose** (entrypoint `[dotnet watch run --urls http://0.0.0.0:8080]`): `docker compose -f beacon-infra/docker-compose-develop.yml up --build backend-dev` builds the `development` target, which runs `dotnet watch` on the mounted source. Code changes reload on their own; wait for the reload in `docker logs beacon-backend-dev`. `--build` is only needed when `backend/Dockerfile` changes.
+**Launched with plain compose** (entrypoint `[dotnet watch run --urls http://0.0.0.0:8080]`): `docker compose -f beacon-infra/docker-compose-develop.yml up --build backend-dev` builds the `development` target, which runs `dotnet watch` on the mounted source. Code changes reload on their own; wait for the reload in `docker compose -f beacon-infra/docker-compose-develop.yml logs backend-dev`. `--build` is only needed when `backend/Dockerfile` changes.
 
 Signs of a stale backend: HTTP failures that contradict the code, such as a JSON error about a `required` property you already removed.
 
 Wait for the backend to be ready by checking logs:
 
 ```bash
-docker logs beacon-backend-dev --tail 20
+docker compose -f beacon-infra/docker-compose-develop.yml logs --no-log-prefix --tail 20 backend-dev
 ```
 
 Look for the "Now listening on" message indicating the server is ready.
@@ -61,7 +61,7 @@ docker compose -f beacon-infra/docker-compose-develop.yml restart http-test
 ### Step 3: Read test output
 
 ```bash
-docker logs beacon-http-test-dev --tail 100
+docker compose -f beacon-infra/docker-compose-develop.yml logs --no-log-prefix --tail 100 http-test
 ```
 
 ## Coverage Analysis
@@ -153,7 +153,7 @@ Key patterns:
 ## Troubleshooting
 
 ### Backend not responding
-Check `docker logs beacon-backend-dev --tail 50`. If it was launched by Rider, ask the user to restart it from Rider. If it was launched with plain compose:
+Check `docker compose -f beacon-infra/docker-compose-develop.yml logs --no-log-prefix --tail 50 backend-dev`. If it was launched by Rider, ask the user to restart it from Rider. If it was launched with plain compose:
 
 ```bash
 docker compose -f beacon-infra/docker-compose-develop.yml up --build backend-dev
@@ -163,8 +163,8 @@ docker compose -f beacon-infra/docker-compose-develop.yml up --build backend-dev
 The test container runs once and exits. Check its exit code and logs:
 
 ```bash
-docker ps -a --filter name=beacon-http-test-dev --format "{{.Status}}"
-docker logs beacon-http-test-dev
+docker compose -f beacon-infra/docker-compose-develop.yml ps -a http-test --format "{{.Status}}"
+docker compose -f beacon-infra/docker-compose-develop.yml logs --no-log-prefix http-test
 ```
 
 ### Tests failing after schema changes
@@ -175,9 +175,9 @@ If DTOs or endpoints changed, ensure:
 
 ## Workflow
 
-1. Check that `beacon-backend-dev` is running and healthy
+1. Check that the backend container (`backend-dev`) is running and healthy
 2. If backend code changed, make sure the backend runs it (Step 1: how depends on how it was launched)
-3. Restart `beacon-http-test-dev` to run tests
+3. Restart the `http-test` service to run tests
 4. Read the container logs for test results
 5. If tests fail, read the relevant `.http` file and the corresponding controller/service
 6. Report which tests passed/failed with details

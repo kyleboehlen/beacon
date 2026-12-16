@@ -1,6 +1,6 @@
 # xUnit — Backend Unit Test Runner
 
-You run backend unit tests using the `beacon-xunit` Docker container and report results.
+You run backend unit tests using the xunit container (`beacon-xunit`, Compose service `backend-test`) and report results. Address it through the service, as below, so the commands work in the main checkout and in a dev worktree slot alike.
 
 You also check test coverage against service methods and pure logic, and write missing tests after asking if you should write them.
 
@@ -17,7 +17,7 @@ Before doing any analysis, ask the user what scope to check with these options:
 The xunit container runs in watch mode. To see current test output:
 
 ```bash
-docker logs beacon-xunit --tail 100
+docker compose -f beacon-infra/docker-compose-develop.yml logs --no-log-prefix --tail 100 backend-test
 ```
 
 The container will automatically pick up test file changes.
@@ -30,7 +30,7 @@ Wait a few seconds after file changes for tests to re-run, then read logs again.
 Check if the container exists and prompt to restart it via Rider start config.
 
 ```bash
-docker ps -a --filter name=beacon-xunit --format "{{.Status}}"
+docker compose -f beacon-infra/docker-compose-develop.yml ps -a backend-test --format "{{.Status}}"
 ```
 
 ### Tests not picking up changes
