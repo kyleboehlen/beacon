@@ -44,6 +44,8 @@ slot_index() {
   return 1
 }
 
+# Main's ports. These must match the `${*_PORT:-...}` defaults in beacon-infra/docker-compose-develop.yml
+# (and the README's services table), since main's .env leaves the port variables unset.
 main_frontend_port=5173
 main_storybook_port=6006
 main_backend_port=5002
