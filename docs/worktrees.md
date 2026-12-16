@@ -76,6 +76,17 @@ Branches you created in the slot stay in the repo.
 Lists main and each initialized slot with its branch (or `detached`), whether its stack is running, and its frontend,
 backend, Storybook and Mailpit URLs.
 
+## Limits
+
+- `init` checks that the slot's ports are free (with `nc`) only when it creates the slot. A port taken later shows up
+  as a failed container start.
+- `destroy` needs Docker running, and also removes the Playwright container (compose profile `e2e`).
+- `status` counts a stack as running when any container in its Compose project is up, and shows `unknown` when Docker
+  can't be reached.
+- Always remove a slot with `destroy`. Deleting the folder by hand leaves its Docker volumes behind (named
+  `beacon-<slot>_...`), and a slot created later with the same name would reuse that old MongoDB data. Clean them up
+  with `docker volume ls` and `docker volume rm`, and run `git worktree prune` for the stale worktree entry.
+
 ## The dev API goes through the Vite proxy
 
 In every checkout the dev frontend calls the API at `/api` on its own origin, and Vite proxies it to `backend-dev`
