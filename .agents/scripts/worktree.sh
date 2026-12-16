@@ -28,16 +28,20 @@ script_root="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 # The main checkout is the folder that holds the shared .git directory; slots sit next to it.
 main_root="$(dirname "$(git -C "$script_root" rev-parse --path-format=absolute --git-common-dir)")"
 
-# The slot table. A slot's host ports are main's plus 100 times its index (alpha 5273, bravo 5373, ...).
+# The slot table. A slot's index is its position in this list (alpha is 1), and its host ports are main's
+# plus 100 times its index (alpha 5273, bravo 5373, ...). Add a slot by appending its name.
 slot_names="alpha bravo charlie"
 
 slot_index() {
-  case "$1" in
-    alpha) echo 1 ;;
-    bravo) echo 2 ;;
-    charlie) echo 3 ;;
-    *) return 1 ;;
-  esac
+  local index=1 name
+  for name in $slot_names; do
+    if [[ "$name" == "$1" ]]; then
+      echo "$index"
+      return
+    fi
+    index=$((index + 1))
+  done
+  return 1
 }
 
 main_frontend_port=5173
