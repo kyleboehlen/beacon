@@ -32,7 +32,7 @@ docker compose -f beacon-infra/docker-compose-develop.yml logs --no-log-prefix -
 Wait a few seconds after file changes for tests to re-run, then read logs again.
 
 ## Dev containers
-Address dev containers by their Compose service, never by container name: `docker compose -f beacon-infra/docker-compose-develop.yml <logs|ps|restart|exec|up> <service>`, run from the repo root. Compose then picks this checkout's stack, so the same command works in the main checkout (containers named `beacon-*`) and in a dev worktree slot (`beacon-<slot>-*`, see `docs/worktrees.md`). The test containers are `beacon-vitest` (service `frontend-test`), `beacon-xunit` (`backend-test`), `beacon-http-test-dev` (`http-test`) and `beacon-playwright` (`playwright`); those names are used as role labels in the docs.
+Address dev containers by their Compose service, never by container name: `docker compose -f beacon-infra/docker-compose-develop.yml <logs|ps|restart|exec|up> <service>`, run from the repo root. Compose then picks this checkout's stack, so the same command works in the main checkout (containers named `beacon-*`) and in a dev worktree slot (`beacon-<slot>-*`, see `docs/worktrees.md`). The test containers are `beacon-vitest` (service `frontend-test`), `beacon-xunit` (`backend-test`), `beacon-http-test-dev` (`http-test`) and `beacon-playwright` (`playwright`); the app containers they test are `beacon-backend-dev` (`backend-dev`), `beacon-frontend-dev` (`frontend-dev`) and `beacon-storybook` (`frontend-storybook`). Those names are used as role labels in the docs.
 
 ## Frontend type re-exports
 When adding or modifying generated TypeScript types (from `shared/models/generated/`), always re-export them from the owning entity's `models/types.ts` file.
