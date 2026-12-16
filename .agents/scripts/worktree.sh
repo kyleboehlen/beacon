@@ -66,6 +66,11 @@ slot_root() {
   echo "$(dirname "$main_root")/beacon-$1"
 }
 
+# True when the slot's folder is a registered worktree of this repo (matched as a fixed string, not a pattern).
+slot_initialized() {
+  git -C "$main_root" worktree list --porcelain | grep -qxF "worktree $(slot_root "$1")"
+}
+
 # Prints "main" for the main checkout at $1, or the slot name for a linked worktree named beacon-<slot>.
 checkout_slot() {
   local root="$1"
@@ -202,7 +207,7 @@ destroy_slot() {
   local root
   root="$(slot_root "$slot")"
 
-  if ! git -C "$main_root" worktree list --porcelain | grep -qx "worktree $root"; then
+  if ! slot_initialized "$slot"; then
     echo "worktree: $slot isn't initialized ($root is not a worktree)" >&2
     exit 1
   fi
@@ -237,11 +242,10 @@ print_checkout_status() {
 show_status() {
   # Main's Compose project is named after its compose folder, as it always has been.
   print_checkout_status main "$main_root" beacon-infra
-  local slot root
+  local slot
   for slot in $slot_names; do
-    root="$(slot_root "$slot")"
-    if git -C "$main_root" worktree list --porcelain | grep -qx "worktree $root"; then
-      print_checkout_status "$slot" "$root" "beacon-$slot"
+    if slot_initialized "$slot"; then
+      print_checkout_status "$slot" "$(slot_root "$slot")" "beacon-$slot"
     fi
   done
 }
