@@ -86,8 +86,8 @@ When contributing to the frontend:
 ### Getting Started
 
 1. Clone the repository
-2. Generate the compose `.env` (once after cloning or after pulling the commit that stopped tracking
-   `beacon-infra/.env`, and again after `beacon-infra/build.env` changes):
+2. Generate the compose `.env` after cloning, and again after every pull of `master` (a pull can change
+   `beacon-infra/build.env` or the settings `worktree.sh` writes). Rider's compose run configurations do this for you:
    ```bash
    .agents/scripts/worktree.sh env
    ```
