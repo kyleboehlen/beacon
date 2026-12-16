@@ -14,7 +14,7 @@ If the scan finds a doc that is not listed here, add it to this index in the sam
 
 | File | Governs |
 |---|---|
-| `AGENTS.md` | Project-wide agent rules: pnpm, test containers, type re-exports, README upkeep |
+| `AGENTS.md` | Project-wide agent rules: pnpm, test containers, dev containers addressed by Compose service, type re-exports, README upkeep |
 | `CLAUDE.md` | Claude-specific rules (no commits) |
 | `.aiassistant/rules/testing-conventions.md` | What to test and how, per stack |
 | `.aiassistant/rules/in-person-play-notes.md` | Product constraints: physical dice, cards and chits stay physical; one active session |
