@@ -70,6 +70,11 @@ Stops the slot's stack and deletes its containers and volumes (including its Mon
 folder. It refuses if the slot has uncommitted changes or untracked files, since those would be lost with the folder.
 Branches you created in the slot stay in the repo.
 
+## `worktree.sh status`
+
+Lists main and each initialized slot with its branch (or `detached`), whether its stack is running, and its frontend,
+backend, Storybook and Mailpit URLs.
+
 ## The dev API goes through the Vite proxy
 
 In every checkout the dev frontend calls the API at `/api` on its own origin, and Vite proxies it to `backend-dev`

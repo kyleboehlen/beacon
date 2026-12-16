@@ -9,11 +9,12 @@
 #   env             regenerate this checkout's settings; run it after cloning, and after build.env changes
 #   init <slot>     create ../beacon-<slot> on a detached master, with its own settings
 #   destroy <slot>  stop the slot's stack, delete its volumes and remove the worktree
+#   status          list main and each initialized slot: branch, whether its stack runs, and its URLs
 
 set -euo pipefail
 
 usage() {
-  echo "Usage: .agents/scripts/worktree.sh env | init <slot> | destroy <slot>" >&2
+  echo "Usage: .agents/scripts/worktree.sh env | init <slot> | destroy <slot> | status" >&2
 }
 
 if [[ $# -lt 1 ]]; then
@@ -210,10 +211,41 @@ destroy_slot() {
   echo "worktree: $slot removed"
 }
 
+print_checkout_status() {
+  local name="$1" root="$2" project="$3" branch state
+  branch="$(git -C "$root" symbolic-ref --short -q HEAD || echo detached)"
+  # Any running container labelled with the checkout's Compose project counts as a running stack.
+  if [[ -n "$(docker ps -q --filter "label=com.docker.compose.project=$project" 2> /dev/null)" ]]; then
+    state=running
+  else
+    state=stopped
+  fi
+  printf '%-8s %-32s %-8s frontend http://localhost:%s  backend http://localhost:%s  storybook http://localhost:%s  mailpit http://localhost:%s\n' \
+    "$name" "$branch" "$state" \
+    "$(slot_port "$name" "$main_frontend_port")" "$(slot_port "$name" "$main_backend_port")" \
+    "$(slot_port "$name" "$main_storybook_port")" "$(slot_port "$name" "$main_mailpit_ui_port")"
+}
+
+show_status() {
+  # Main's Compose project is named after its compose folder, as it always has been.
+  print_checkout_status main "$main_root" beacon-infra
+  local slot root
+  for slot in $slot_names; do
+    root="$(slot_root "$slot")"
+    if git -C "$main_root" worktree list --porcelain | grep -qx "worktree $root"; then
+      print_checkout_status "$slot" "$root" "beacon-$slot"
+    fi
+  done
+}
+
 case "$command_name" in
   env)
     [[ $# -eq 1 ]] || { usage; exit 2; }
     write_env "$script_root"
+    ;;
+  status)
+    [[ $# -eq 1 ]] || { usage; exit 2; }
+    show_status
     ;;
   init|destroy)
     [[ $# -eq 2 ]] || { usage; exit 2; }
