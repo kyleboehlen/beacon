@@ -8,7 +8,7 @@ You take this entire file into account.
 Before doing any analysis, ask the user what scope to check with these options:
 
 1. **Specific slice** — Check a single slice (e.g. `features/rules-wizard`, `entities/rules`). If selected, ask a follow-up question for the slice path.
-2. **Modified git files** — Check only frontend files modified on the current branch (use `git diff --name-only master...HEAD` to find them, then filter to files under `frontend/src/`).
+2. **Modified git files** — Check only frontend files modified on the current branch (use `git fetch origin && git diff --name-only origin/master...HEAD` to find them, then filter to files under `frontend/src/`).
 3. **Whole project** — Full scan of all FSD layers and slices.
 
 Do not proceed until the user has selected a scope.

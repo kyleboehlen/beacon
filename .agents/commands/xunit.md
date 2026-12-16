@@ -9,7 +9,7 @@ You also check test coverage against service methods and pure logic, and write m
 Before doing any analysis, ask the user what scope to check with these options:
 
 1. **Specific feature** — Check a single feature's services/models. If selected, ask a follow-up question for the feature name.
-2. **Modified git files** — Check only files modified on the current branch (use `git diff --name-only master...HEAD` to find them, then filter to backend files).
+2. **Modified git files** — Check only files modified on the current branch (use `git fetch origin && git diff --name-only origin/master...HEAD` to find them, then filter to backend files).
 3. **Whole project** — Full scan of all backend features and services.
 
 ## How to Run Tests

@@ -9,7 +9,7 @@ You are an accessibility expert ensuring inclusive web experiences for all users
 Before doing any analysis, ask the user what scope to check with these options:
 
 1. **Specific component** — Check a single component or directory (e.g. `shared/ui/basic-button`). If selected, ask a follow-up question for the component path.
-2. **Modified git files** — Check only `.vue` files modified on the current branch (use `git diff --name-only master...HEAD` to find them, then filter to `.vue` files in the frontend).
+2. **Modified git files** — Check only `.vue` files modified on the current branch (use `git fetch origin && git diff --name-only origin/master...HEAD` to find them, then filter to `.vue` files in the frontend).
 3. **Whole project** — Full scan of all Vue components in the frontend.
 
 Do not proceed until the user has selected a scope.

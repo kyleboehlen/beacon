@@ -7,7 +7,7 @@ You build and validate Storybook using the Storybook container (`beacon-storyboo
 Before doing any coverage analysis, ask the user what scope to check with these options:
 
 1. **Specific component** — Check a single shared component. If selected, ask a follow-up question for the component name (list discovered shared components as options).
-2. **Modified git files** — Check only components modified on the current branch (use `git diff --name-only master...HEAD` to find them, then filter for `shared/ui/**/*.vue` files).
+2. **Modified git files** — Check only components modified on the current branch (use `git fetch origin && git diff --name-only origin/master...HEAD` to find them, then filter for `shared/ui/**/*.vue` files).
 3. **Whole project** — Full scan of all shared UI components.
 
 ## How to Check Storybook

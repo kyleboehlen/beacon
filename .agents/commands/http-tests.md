@@ -9,7 +9,7 @@ You also check test coverage against controller endpoints, and write missing tes
 Before doing any coverage analysis, ask the user what scope to check with these options:
 
 1. **Specific controller** — Check a single controller's endpoints. If selected, ask a follow-up question for the controller name (list discovered controllers as options).
-2. **Modified git files** — Check only controllers modified on the current branch (use `git diff --name-only master...HEAD` to find them, then filter for `*Controller.cs` files).
+2. **Modified git files** — Check only controllers modified on the current branch (use `git fetch origin && git diff --name-only origin/master...HEAD` to find them, then filter for `*Controller.cs` files).
 3. **Whole project** — Full scan of all backend controllers.
 
 ## How to Run Tests

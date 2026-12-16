@@ -9,7 +9,7 @@ You also check test coverage, and write missing tests after asking if you should
 Before doing any analysis, ask the user what scope to check with these options:
 
 1. **Specific feature** — Check a single feature. If selected, ask a follow-up question for the feature name.
-2. **Modified git files** — Check only files modified on the current branch (use `git diff --name-only master...HEAD` to find them, then filter files).
+2. **Modified git files** — Check only files modified on the current branch (use `git fetch origin && git diff --name-only origin/master...HEAD` to find them, then filter files).
 3. **Whole project** — Full scan of all frontend features and components.
 
 ## How to Run Tests
