@@ -123,6 +123,9 @@ The `backend/Dockerfile` Rider configuration will build the backend and run it i
 
 ### Available Services
 
+These are the main checkout's ports. To run a second stack for another branch side by side, see
+[Dev worktrees (slots)](docs/worktrees.md); `.agents/scripts/worktree.sh status` lists every checkout's URLs.
+
 | Service           | URL                               | Description                                  |
 |-------------------|-----------------------------------|----------------------------------------------|
 | Frontend          | http://localhost:5173             | Main application                             |
