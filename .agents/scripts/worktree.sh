@@ -197,7 +197,8 @@ init_slot() {
     fi
   done
 
-  git -C "$main_root" worktree add --detach "$root" master
+  git -C "$main_root" fetch --quiet origin
+  git -C "$main_root" worktree add --detach "$root" origin/master
   # If anything below fails, remove the half-built slot so `init` can simply be run again.
   trap "remove_failed_slot $(printf '%q' "$root")" EXIT
 
