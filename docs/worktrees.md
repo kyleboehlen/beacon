@@ -11,7 +11,8 @@ All of this is driven by `.agents/scripts/worktree.sh`. Why the settings live in
 
 ## The slot table
 
-The table lives only in `worktree.sh`. Each slot's host ports are main's plus 100 times its index.
+`worktree.sh` is the source of truth; this copy must match it. A slot's index is its position in the script's slot
+list, and its host ports are main's plus 100 times its index.
 
 | Checkout | Folder | Compose project | Container prefix | Frontend | Backend | Storybook | Mongo | Mailpit UI | Mailpit SMTP |
 |---|---|---|---|---|---|---|---|---|---|
