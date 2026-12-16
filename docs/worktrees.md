@@ -30,8 +30,8 @@ Run in any checkout. It works out which checkout it's in from git (the main chec
 is `beacon-<slot>`) and writes two gitignored files:
 
 - `beacon-infra/.env`: the build settings from `beacon-infra/build.env`. In a slot it also sets `COMPOSE_PROJECT_NAME`,
-  `BEACON_PREFIX` and the six host ports from the table, which `docker-compose-develop.yml` reads. In main it sets only
-  the build settings, so the compose defaults apply.
+  `BEACON_PREFIX` and the six host ports from the table, which `docker-compose-develop.yml` reads. In main it sets the
+  build settings plus `BEACON_MAIN_PROJECT=beacon-infra`, so the compose defaults apply.
 - `backend/Http/http-client.private.env.json`: overrides the `dev` HTTP environment's `baseUrl` with this checkout's
   backend port, so running `.http` files in Rider with the `dev` environment hits this checkout's backend.
 
@@ -80,6 +80,9 @@ backend, Storybook and Mailpit URLs.
 
 ## Limits
 
+- Preview and deploy run only from the main checkout. Their compose files take their project name from
+  `BEACON_MAIN_PROJECT`, which only main's `.env` sets, so `(Preview) Compose` and `(Deploy) Compose` fail in a slot
+  with "runs only from the main checkout" instead of colliding with main's `beacon-*` containers.
 - `init` checks that the slot's ports are free (with `nc`) only when it creates the slot. A port taken later shows up
   as a failed container start.
 - `destroy` needs Docker running, and also removes the Playwright container (compose profile `e2e`).

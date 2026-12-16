@@ -140,8 +140,11 @@ write_env() {
     echo "# Generated from beacon-infra/build.env by .agents/scripts/worktree.sh env."
     echo "# Don't edit it: change build.env and run the script again."
     echo "$settings"
-    # Main leaves these unset so the compose defaults (today's names and ports) apply.
-    if [[ "$slot" != main ]]; then
+    # Main leaves the slot settings unset so the compose defaults (today's names and ports) apply.
+    # Preview and deploy require BEACON_MAIN_PROJECT, so they refuse to run from a slot.
+    if [[ "$slot" == main ]]; then
+      echo "BEACON_MAIN_PROJECT=beacon-infra"
+    else
       echo "COMPOSE_PROJECT_NAME=beacon-$slot"
       echo "BEACON_PREFIX=beacon-$slot"
       echo "FRONTEND_PORT=$(slot_port "$slot" "$main_frontend_port")"
