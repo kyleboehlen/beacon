@@ -49,8 +49,10 @@ Creates `../beacon-<slot>` from the main checkout's local `master`, in a detache
 It refuses if the folder already exists, the slot isn't in the table, or any of the slot's host ports is already in
 use. Pull `master` in main first if you want the slot to start from the latest code.
 
-Then create a branch in the slot (`git switch -c <branch>`). A branch can only be checked out in one worktree at a
-time, so work on each branch in exactly one checkout.
+Then create a branch in the slot from the latest `origin/master`
+(`git fetch origin && git switch -c <branch> origin/master`). A branch can only be checked out in one worktree at a
+time, so work on each branch in exactly one checkout. That includes `master`: it stays checked out in main, so a slot
+never switches to it. The `execute-plan` and `implementation-plan` skills branch from `origin/master` for this reason.
 
 ## Working in a slot
 
