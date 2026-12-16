@@ -20,7 +20,7 @@ Beacon tracks issues on GitHub (`kyleboehlen/beacon`). Fetch issues with `gh iss
 
 ### 1. Pin the fixed point
 
-Whatever the user said is the fixed point (a commit SHA, branch name, tag, `master`, `HEAD~5`, etc.). If they didn't specify one, default to `master` and say so.
+Whatever the user said is the fixed point (a commit SHA, branch name, tag, `master`, `HEAD~5`, etc.). If they didn't specify one, run `git fetch origin`, default to `origin/master` and say so. Local `master` can be stale, especially in a dev worktree slot, where it's only updated when the main checkout pulls.
 
 The diff is `git diff --merge-base <fixed-point>` plus the untracked files (`git ls-files --others --exclude-standard`). List the commits with `git log <fixed-point>..HEAD --oneline`.
 
