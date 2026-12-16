@@ -111,7 +111,7 @@ Environments are defined in `backend/Http/http-client.env.json`:
 
 | Environment | Base URL |
 |-------------|----------|
-| `dev` | `http://localhost:5002` |
+| `dev` | `http://localhost:5002` (main checkout; a dev worktree slot overrides it with its own port, see `docs/worktrees.md`) |
 | `docker-dev` | `http://backend-dev:8080` |
 | `preview` | `http://localhost:5003` |
 | `docker-preview` | `http://backend-preview:8080` |
