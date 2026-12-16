@@ -231,8 +231,9 @@ destroy_slot() {
     exit 1
   fi
 
-  # The e2e profile is included so the Playwright container is removed too.
-  docker compose -f "$root/beacon-infra/docker-compose-develop.yml" --profile e2e down --volumes --remove-orphans
+  # The e2e profile is included so the Playwright container is removed too. -p pins the slot's project, so a
+  # COMPOSE_PROJECT_NAME exported in the shell can't point the teardown at another stack.
+  docker compose -p "beacon-$slot" -f "$root/beacon-infra/docker-compose-develop.yml" --profile e2e down --volumes --remove-orphans
   git -C "$main_root" worktree remove "$root"
   echo "worktree: $slot removed"
 }
