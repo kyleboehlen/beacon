@@ -164,6 +164,11 @@ write_env() {
 JSON
 }
 
+remove_failed_slot() {
+  git -C "$main_root" worktree remove --force "$1" > /dev/null 2>&1 || true
+  echo "worktree: init failed; removed $1" >&2
+}
+
 init_slot() {
   local slot="$1"
   require_slot "$slot"
@@ -190,6 +195,8 @@ init_slot() {
   done
 
   git -C "$main_root" worktree add --detach "$root" master
+  # If anything below fails, remove the half-built slot so `init` can simply be run again.
+  trap "remove_failed_slot $(printf '%q' "$root")" EXIT
 
   # Copy main's dev env files that git doesn't track (tracked ones are already in the new worktree).
   local file relative_path
@@ -203,6 +210,7 @@ init_slot() {
   done
 
   write_env "$root"
+  trap - EXIT
   echo "worktree: $slot is ready at $root; open beacon.sln there in Rider, or start its stack with compose"
 }
 
