@@ -20,7 +20,7 @@ Beacon's architecture lives mostly in READMEs (the Architecture section of `.age
 This skill runs at the **start and end of every plan** (`implementation-plan` and `execute-plan`):
 
 - **Start of a plan:** the direction is the issue's area; skip the commit-history inference. Present candidates as usual. Each one the user picks either goes into the plan as a step, becomes a new issue, or is rejected (offer an ADR if the reason is load-bearing). Don't grow the current issue's scope without the user saying so.
-- **End of a plan:** the direction is the files the branch changed (`git diff --name-only --merge-base master`). Report what the work made deeper or shallower, and any new friction it introduced. Findings become fixes in this PR only if the user says so; otherwise they become issues.
+- **End of a plan:** the direction is the files the branch changed (`git fetch origin && git diff --name-only --merge-base origin/master`). Report what the work made deeper or shallower, and any new friction it introduced. Findings become fixes in this PR only if the user says so; otherwise they become issues.
 
 ## Process
 

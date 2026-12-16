@@ -1,6 +1,6 @@
 # Playwright — Frontend E2E Test Runner
 
-You run the frontend end-to-end tests in the `beacon-playwright` Docker container and report results. These tests drive the real app in Chromium (the only browser Beacon supports: it's what runs on the touchscreen consoles) through the running dev stack, so they cover user flows that unit tests can't: navigation, the API through the Vite proxy, and what a user actually sees.
+You run the frontend end-to-end tests in the Playwright container (`beacon-playwright`, Compose service `playwright`) and report results. Address it through the service, as below, so the commands work in the main checkout and in a dev worktree slot alike. These tests drive the real app in Chromium (the only browser Beacon supports: it's what runs on the touchscreen consoles) through the running dev stack, so they cover user flows that unit tests can't: navigation, the API through the Vite proxy, and what a user actually sees.
 
 ## How to Run Tests
 
@@ -15,13 +15,13 @@ It installs dependencies with pnpm into its own `node_modules` volume (the image
 Read the results:
 
 ```bash
-docker logs beacon-playwright --tail 100
+docker compose -f beacon-infra/docker-compose-develop.yml --profile e2e logs --no-log-prefix --tail 100 playwright
 ```
 
 A green run ends with `N passed` and the container exits 0:
 
 ```bash
-docker inspect -f '{{.State.ExitCode}}' beacon-playwright
+docker compose -f beacon-infra/docker-compose-develop.yml --profile e2e ps -a playwright --format '{{.ExitCode}}'
 ```
 
 On a failure, each test's `test-results/<test>/error-context.md` (under `frontend/`) holds a snapshot of the page, and `trace.zip` holds the full trace. Both folders are gitignored and Vite doesn't watch them.
@@ -29,10 +29,10 @@ On a failure, each test's `test-results/<test>/error-context.md` (under `fronten
 ## Troubleshooting
 
 ### `Blocked request. This host ("frontend-dev") is not allowed`
-Vite's host check. `frontend/vite.config.ts` allows `frontend-dev` in `server.allowedHosts`; if this appears, that entry was lost or Vite hasn't reloaded its config (`docker restart beacon-frontend-dev`).
+Vite's host check. `frontend/vite.config.ts` allows `frontend-dev` in `server.allowedHosts`; if this appears, that entry was lost or Vite hasn't reloaded its config (`docker compose -f beacon-infra/docker-compose-develop.yml restart frontend-dev`).
 
 ### Every test times out on `page.goto`
-`frontend-dev` isn't up or isn't on `beacon-network`. Check `docker ps --filter name=beacon-frontend-dev`.
+`frontend-dev` isn't up or isn't on `beacon-network`. Check `docker compose -f beacon-infra/docker-compose-develop.yml ps frontend-dev`.
 
 ### Browser version mismatch
 The image tag (`mcr.microsoft.com/playwright:v1.56.1-noble` in `beacon-infra/docker-compose-develop.yml`) must match the `@playwright/test` version in `frontend/pnpm-lock.yaml`. Upgrade both together.

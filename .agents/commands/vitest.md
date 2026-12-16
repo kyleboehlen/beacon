@@ -1,6 +1,6 @@
 # Vitest — Frontend Unit Test Runner
 
-You run frontend unit tests using the `beacon-vitest` Docker container and report results.
+You run frontend unit tests using the vitest container (`beacon-vitest`, Compose service `frontend-test`) and report results. Address it through the service, as below, so the commands work in the main checkout and in a dev worktree slot alike.
 
 You also check test coverage, and write missing tests after asking if you should write that test.
 
@@ -9,7 +9,7 @@ You also check test coverage, and write missing tests after asking if you should
 Before doing any analysis, ask the user what scope to check with these options:
 
 1. **Specific feature** — Check a single feature. If selected, ask a follow-up question for the feature name.
-2. **Modified git files** — Check only files modified on the current branch (use `git diff --name-only master...HEAD` to find them, then filter files).
+2. **Modified git files** — Check only files modified on the current branch (use `git fetch origin && git diff --name-only origin/master...HEAD` to find them, then filter files).
 3. **Whole project** — Full scan of all frontend features and components.
 
 ## How to Run Tests
@@ -17,7 +17,7 @@ Before doing any analysis, ask the user what scope to check with these options:
 The vitest container runs `pnpm run test:watch`: Vitest and `vue-tsc --build --watch` side by side, both in watch mode. Vitest doesn't type-check, so type errors only show up from `vue-tsc`, and `pnpm run build` (the deploy) fails on any of them. To see current output:
 
 ```bash
-docker logs beacon-vitest --tail 100
+docker compose -f beacon-infra/docker-compose-develop.yml logs --no-log-prefix --tail 100 frontend-test
 ```
 
 Container will automatically pick up test changes.
@@ -26,7 +26,7 @@ Wait a few seconds for tests to execute, then read logs again without `-f` to ca
 
 A green run needs both:
 - Vitest: `Tests  N passed (N)` with no failures
-- vue-tsc: the latest `Found 0 errors. Watching for file changes.` (search with `docker logs beacon-vitest 2>&1 | grep -E "Found [0-9]+ error"`)
+- vue-tsc: the latest `Found 0 errors. Watching for file changes.` (search with `docker compose -f beacon-infra/docker-compose-develop.yml logs --no-log-prefix frontend-test | grep -E "Found [0-9]+ error"`)
 
 ## Troubleshooting
 
@@ -34,7 +34,7 @@ A green run needs both:
 Check if the container exists and prompt to restart it via Rider start config.
 
 ```bash
-docker ps -a --filter name=beacon-vitest --format "{{.Status}}"
+docker compose -f beacon-infra/docker-compose-develop.yml ps -a frontend-test --format "{{.Status}}"
 ```
 
 ### Tests not picking up changes

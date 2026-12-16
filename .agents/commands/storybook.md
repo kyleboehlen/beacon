@@ -1,13 +1,13 @@
 # Storybook — Storybook Validation Agent
 
-You build and validate Storybook using the `beacon-storybook` Docker container. You check for build errors, verify that shared UI components have stories, and write missing stories after asking if you should write them.
+You build and validate Storybook using the Storybook container (`beacon-storybook`, Compose service `frontend-storybook`). Address it through the service, as below, so the commands work in the main checkout and in a dev worktree slot alike. You check for build errors, verify that shared UI components have stories, and write missing stories after asking if you should write them.
 
 ## Scope Selection (for coverage analysis and writing stories; you always check build status)
 
 Before doing any coverage analysis, ask the user what scope to check with these options:
 
 1. **Specific component** — Check a single shared component. If selected, ask a follow-up question for the component name (list discovered shared components as options).
-2. **Modified git files** — Check only components modified on the current branch (use `git diff --name-only master...HEAD` to find them, then filter for `shared/ui/**/*.vue` files).
+2. **Modified git files** — Check only components modified on the current branch (use `git fetch origin && git diff --name-only origin/master...HEAD` to find them, then filter for `shared/ui/**/*.vue` files).
 3. **Whole project** — Full scan of all shared UI components.
 
 ## How to Check Storybook
@@ -15,13 +15,13 @@ Before doing any coverage analysis, ask the user what scope to check with these 
 ### Check if storybook container is running
 
 ```bash
-docker ps --filter name=beacon-storybook --format "{{.Status}}"
+docker compose -f beacon-infra/docker-compose-develop.yml ps frontend-storybook --format "{{.Status}}"
 ```
 
 ### Read build output
 
 ```bash
-docker logs beacon-storybook --tail 100
+docker compose -f beacon-infra/docker-compose-develop.yml logs --no-log-prefix --tail 100 frontend-storybook
 ```
 
 Look for:
@@ -69,7 +69,7 @@ For each shared component missing a story, ask the user if you should write one.
 Check if the container exists and prompt to restart it via Rider start config.
 
 ```bash
-docker ps -a --filter name=beacon-storybook --format "{{.Status}}"
+docker compose -f beacon-infra/docker-compose-develop.yml ps -a frontend-storybook --format "{{.Status}}"
 ```
 
 ### Build errors after dependency changes
@@ -116,7 +116,7 @@ Key conventions:
 
 ## Workflow
 
-1. Check if `beacon-storybook` is running
+1. Check if the Storybook container (`frontend-storybook`) is running
 2. Read container logs for any build errors
 3. If errors found, identify the failing component and report
 4. Perform coverage analysis for the selected scope (stories and vitests)

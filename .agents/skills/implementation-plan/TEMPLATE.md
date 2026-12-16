@@ -66,7 +66,7 @@ Smallest possible commits: one behavior or one refactor move per step.
 Per PR:
 - [ ] `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` all pass
 - [ ] Manual tests for the PR's steps done by the user
-- [ ] `beacon-code-review` against `master` done; findings fixed, ticketed or waived
+- [ ] `beacon-code-review` against `origin/master` done; findings fixed, ticketed or waived
 - [ ] CodeRabbit review triaged
 
 Whole plan (checked on the last PR):

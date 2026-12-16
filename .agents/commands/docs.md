@@ -8,7 +8,7 @@ You recommend documentation changes but always prompt the user for final verbiag
 Before doing any analysis, ask the user what scope to check with these options:
 
 1. **Specific area** — Check a single feature, component, or controller. If selected, ask a follow-up question for the name.
-2. **Modified git files** — Check only files modified on the current branch (use `git diff --name-only master...HEAD`).
+2. **Modified git files** — Check only files modified on the current branch (use `git fetch origin && git diff --name-only origin/master...HEAD`).
 3. **Whole project** — Full scan of all source code.
 
 Regardless of scope selection, always check both frontend (Vue/TS) and backend (.NET/C#) code for comment coverage.

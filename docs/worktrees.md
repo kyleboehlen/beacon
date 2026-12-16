@@ -30,8 +30,8 @@ Run in any checkout. It works out which checkout it's in from git (the main chec
 is `beacon-<slot>`) and writes two gitignored files:
 
 - `beacon-infra/.env`: the build settings from `beacon-infra/build.env`. In a slot it also sets `COMPOSE_PROJECT_NAME`,
-  `BEACON_PREFIX` and the six host ports from the table, which `docker-compose-develop.yml` reads. In main it sets only
-  the build settings, so the compose defaults apply.
+  `BEACON_PREFIX` and the six host ports from the table, which `docker-compose-develop.yml` reads. In main it sets the
+  build settings plus `BEACON_MAIN_PROJECT=beacon-infra`, so the compose defaults apply.
 - `backend/Http/http-client.private.env.json`: overrides the `dev` HTTP environment's `baseUrl` with this checkout's
   backend port, so running `.http` files in Rider with the `dev` environment hits this checkout's backend.
 
@@ -40,17 +40,19 @@ start (`(Setup) Compose env`), so you rarely need to run it by hand.
 
 ## `worktree.sh init <slot>`
 
-Creates `../beacon-<slot>` from the main checkout's local `master`, in a detached state, then:
+Fetches `origin` and creates `../beacon-<slot>` from the latest `origin/master`, in a detached state, then:
 
 - copies main's dev env files that git doesn't track (`frontend/.env.develop` today), so the slot's stack starts the
   same way main's does
 - writes the slot's settings, as `env` does
 
 It refuses if the folder already exists, the slot isn't in the table, or any of the slot's host ports is already in
-use. Pull `master` in main first if you want the slot to start from the latest code.
+use.
 
-Then create a branch in the slot (`git switch -c <branch>`). A branch can only be checked out in one worktree at a
-time, so work on each branch in exactly one checkout.
+Then create a branch in the slot from the latest `origin/master`
+(`git fetch origin && git switch -c <branch> origin/master`). A branch can only be checked out in one worktree at a
+time, so work on each branch in exactly one checkout. That includes `master`: it stays checked out in main, so a slot
+never switches to it. The `execute-plan` and `implementation-plan` skills branch from `origin/master` for this reason.
 
 ## Working in a slot
 
@@ -78,6 +80,9 @@ backend, Storybook and Mailpit URLs.
 
 ## Limits
 
+- Preview and deploy run only from the main checkout. Their compose files take their project name from
+  `BEACON_MAIN_PROJECT`, which only main's `.env` sets, so `(Preview) Compose` and `(Deploy) Compose` fail in a slot
+  with "runs only from the main checkout" instead of colliding with main's `beacon-*` containers.
 - `init` checks that the slot's ports are free (with `nc`) only when it creates the slot. A port taken later shows up
   as a failed container start.
 - `destroy` needs Docker running, and also removes the Playwright container (compose profile `e2e`).

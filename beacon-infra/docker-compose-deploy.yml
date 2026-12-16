@@ -1,3 +1,5 @@
+# Main checkout only: a dev worktree slot's .env leaves this unset (docs/worktrees.md).
+name: ${BEACON_MAIN_PROJECT:?deploy runs only from the main checkout; there, run .agents/scripts/worktree.sh env}
 services:
   frontend-deploy:
     build:
