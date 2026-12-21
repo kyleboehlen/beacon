@@ -40,11 +40,15 @@ Gaps found (2026-12-20), to fix when applied:
 
 ### A1. Should restoring a game use a device key instead of accounts?
 
-**Affects:** new ticket (restore a game), #119, #73 · **Proposed:** the device creates a key pair the first time it starts a game, stores the private key and its game ids in local storage, and the server stores the public key on the game. Every request for that game is signed over the method, path, body and a timestamp, so a captured request can't be replayed. Losing the device's storage loses access to the game unless the key is exported (for example as a QR code the barcode scanner can read).
+**Affects:** new ticket (restore a game), #119, #73 · **Proposed:** the device creates a key pair the first time it starts a game, stores the private key and its game ids in local storage, and the server stores the public key on the game. Every request for that game is signed over the method, path, body and a timestamp. (Corrected 2026-12-20: the original text claimed this stops captured requests being replayed; it doesn't, and replay prevention isn't wanted. See the Answer.) Losing the device's storage loses access to the game unless the key is exported (for example as a QR code the barcode scanner can read).
 
 **Answer:** Yes, restore uses a device key (2026-12-15). No QR export. Moving to a new device, post-MVP: the new device shows a login code, the player enters it on the old device, and the old device sends the private key over. That is the only way a player would export their "account".
+Replays (maintainer, 2026-12-20, answering a PR #145 review comment): requests **should** be replayable, so a client can retry when something went wrong the first time. No nonce or duplicate-request rejection at the signing layer. What each part does:
+- The signature proves the request comes from the device holding the game's key.
+- The timestamp only bounds freshness (how long a signed request stays acceptable); it is not a replay guarantee.
+- Duplicates are the endpoint's job: it decides whether a request carries duplicate transactions and rejects them. Saves post the whole game anyway, and #119's save rule already handles this: an identical re-post is a no-op, and a stale or changed history fails the prefix check, so replaying an old save can't roll the game back.
 
-**Follow-up:** not applied yet. Implies: #128 scope is device-key restore only, no export; a new post-MVP ticket for device-to-device key transfer by login code (it will need its own questions: how the code pairs the devices, and how the key is protected while it is sent).
+**Follow-up:** not applied yet. Implies: #128 scope is device-key restore only, no export; a new post-MVP ticket for device-to-device key transfer by login code (it will need its own questions: how the code pairs the devices, and how the key is protected while it is sent). #128's design must not claim signing prevents replays; retries stay allowed, and duplicate handling lives in each endpoint (for saves, #119's prefix check and idempotent re-post).
 
 ### A2. Will the local server serve HTTPS?
 
@@ -343,7 +347,9 @@ _Rules (pasted 2026-12-20): ships are built with the empire's latest tech, inclu
 _9.6 (p12): Shipyard tech 1 = 1 Hull Point per Shipyard per Economic Phase; tech 2 = 1.5 (total for the hex, rounded down); tech 3 = 2. Capacity is per hex, so the MVP's total-capacity check is an approximation._
 Questions: does a purchase default to the latest tech with an option to pick lower? Does the MVP check total Shipyard capacity (needs a count of Shipyards), or leave placement to the table with a ruletip?
 **Answer:** Shipyards are tracked in the MVP (2026-12-20): a player starts with a set number, buys more (purchases are tracked anyway, with limits on how many can be bought), and Shipyard counters are chits that show how many Shipyards are there, like ship group counters. Shipyard tech is bought and applies instantly (an instant upgrade). Build tech: default to the latest tech; overriding with lower tech comes after MVP, but it will be built because it's part of the rules (7.5.4) (2026-12-20).
-**Follow-up:** not applied yet. Implies: new post-MVP ticket "Build ships with lower tech than your latest (7.5.4)"; Shipyards join groups as tracked counters (starting count from the scenario, C15; purchase limit from the counter count; derived from transactions); Shipyard tech level drives capacity (Hull Points per Shipyard, 7.6.1, 9.6); with no hexes in the MVP, the capacity check can only be a total across all Shipyards (decide when applying); new ticket or part of #60/#64.
+**Follow-up:** not applied yet. Implies: new post-MVP ticket "Build ships with lower tech than your latest (7.5.4)"; Shipyards join groups as tracked counters (starting count from the scenario, C15; purchase limit from the counter count; derived from transactions); Shipyard tech level drives capacity (Hull Points per Shipyard, 7.6.1, 9.6); new ticket or part of #60/#64.
+**Decided (2026-12-20): checking Shipyard capacity on purchases IS in the MVP.**
+**Open decision for the apply phase: how the MVP checks it.** Capacity is per hex (9.6; 1.5 at Shipyard tech 2 rounds down per hex), but the MVP doesn't track hexes, so a total across all Shipyards is only an approximation: it can allow purchases the board can't place (and rounding per hex differs from rounding the total). Options include the total as an approximation with a ruletip, or recording which Shipyards are together (for example per Shipyard counter, since one counter's Shipyards are in one hex). Settle this when planning #60; don't treat the approximation as settled.
 
 ### C22. Basic unit types: what does the app need from 8.0?
 **Affects:** #60, #64, #127, C21, B23 · **Rulebook:** 8.0, pp. 11–12 (pasted 2026-12-20)
@@ -354,7 +360,7 @@ Questions: does a purchase default to the latest tech with an option to pick low
 - **Colony Ships (8.4) and Mining Ships (8.5):** always a single ship, never a numeral marker, always face up (Colony Ships); move 1 hex regardless of Movement tech; no maintenance. A Colony Ship flips to its Colony side in the Economic Phase after colonizing; Barren Planets need Terraforming (9.7).
 **Follow-up:** not applied yet. Implies:
 - The counter model (B7, B9, C21) covers Bases, Shipyards and Decoys as counters with a numeral count, like ship groups; Colony Ships and Mining Ships are counters of exactly one.
-- Validations the MVP can make: Ship Size 2 for Bases; Shipyard capacity excludes Shipyards bought this phase. Validations it can't make without tracking colonies or hexes (one Base per hex, one Shipyard per planet per phase, built only at income-producing colonies): ruletips instead.
+- Validations the MVP can make: Ship Size 2 for Bases; Shipyard capacity (MVP, method open, see C21) excludes Shipyards bought this phase. Validations it can't make without tracking colonies or hexes (one Base per hex, one Shipyard per planet per phase, built only at income-producing colonies): ruletips instead.
 - #127 per-ship tech: Decoys' Movement tech follows the current level automatically (no shipyard upgrade).
 - B23 movement helper: Colony Ships and Mining Ships move 1 hex; Bases never move; Decoys move at current Movement tech.
 

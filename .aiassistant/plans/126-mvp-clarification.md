@@ -105,7 +105,8 @@ Every item comes from a question's `Follow-up:` in the questionnaire (id in brac
 - [ ] Confirm #54–#61 coverage tickets say so explicitly; ticket any gap [B5]
 
 ### Fleet
-- [ ] #60 purchases: type and count; CP from catalog; latest tech; checks: afford, Ship Size, free counter (with `ShipGroupLimits`), Shipyard capacity (total, excluding Shipyards bought this phase), assigned to a group counter [B7, C21, C22]
+- [ ] #60 purchases: type and count; CP from catalog; latest tech; checks: afford, Ship Size, free counter (with `ShipGroupLimits`), Shipyard capacity (required in the MVP; excludes Shipyards bought this phase), assigned to a group counter [B7, C21, C22]
+- [ ] **Open decision (C21):** how #60 checks Shipyard capacity without hexes: a total across all Shipyards is only an approximation of the per-hex rule (9.6); choose the method when planning #60 [C21]
 - [ ] #62 Fleet tab layout, #63 group card (counter, count, derived tech and stats, maintenance), #64 create/edit groups and assign ships; drop "hex" from #64 [B7, B9]
 - [ ] #65 → "remove ships from a group (scuttled or destroyed)" [B10]
 - [ ] #66 close (destroyed via #65; damage removed between battles) [B11]
@@ -127,6 +128,7 @@ Every item comes from a question's `Follow-up:` in the questionnaire (id in brac
 - [ ] #70 Game Settings: locked rules (#122), editable player setup, "tied to this device" note [B16]
 - [ ] #4 split: MVP "Rulebook" button opening the bundled pdf.js viewer; extracting rules post-MVP [B21]
 - [ ] #128 device-key restore only; #119 uses `crypto.subtle` on the hosted backend; #119's save indicator needs a home [A1, A2, B17]
+- [ ] #128 signing: signature = device ownership, timestamp = freshness bound only; replays/retries allowed by design, no nonce; endpoints reject duplicate transactions themselves (#119's prefix check, idempotent re-post) [A1]
 
 ### Ticket hygiene
 - [ ] Close: #27 [B1], #50 [B4], #75 [B5], #12, #23 [B18], #66 [B11]
@@ -142,23 +144,9 @@ Every item comes from a question's `Follow-up:` in the questionnaire (id in brac
 - [ ] #10 local server: LAN HTTPS with a local certificate [A2]
 
 ## Session handoff
-- **Where:** branch `126-mvp-roadmap` (from `origin/master` at `5e36a73`, 2026-12-20), uncommitted: this plan, the questionnaire, `126-mvp-roadmap.md`, `.agents/skills/to-questionnaire/SKILL.md` and its `CREDITS.md` row, all restored from `stash@{0}` (the stash is kept until the user drops it).
-- **Answered this pass:** A1–A7 (A6 already decided by ADR 0001; A4 answered earlier; A7's Chrome part already decided), B1–B22 (sections A and B done). C13 answered by B8; C1 partly; C20 added (from B9) and answered by B12; C16 widened to fleet flags (B13). A "Cross-cutting requirements" section near the top of the questionnaire holds ruletips, Playwright, logging and error codes (first MVP work).
-- **Before asking:** check ADRs, memory and earlier answers; don't ask what's already decided, record it instead. Don't propose closing tickets that look done; the maintainer wants them turned into audits (B22).
-- **Rulebook pastes so far:** 7.0 Economic Phase (pp. 10–11) answered C3, C4, C5, C6, C19, and parts of C7 and C16; raised C21 (Shipyard capacity, build tech; now answered). 8.0 Basic Unit Types recorded as C22. B23 (movement helper) added.
-- 9.0 Technology recorded: C1 and C18 answered; C9, C14, C17 partly; C20 and C21 got rule notes.
-- Refits are MVP (C18).
-- C2 answered (space wrecks); C7 answered (MS Pipeline income, its own tracker).
-- **Next action:** remaining lookups, one at a time (maintainer's preference): C8 (Research Chart), C9 (38.0), C10–C12, C15, C16 counts, C17 (30.0), B23 movement chart.
-- C8 compared (Research Chart and Ship Chart, Base Empire): tech costs all match; seven unit catalog findings recorded.
-- C9 answered from the Research Chart; C11 answered (20.0); C8 items 2 and 5 settled (ground units pay no maintenance; Transport Defense 1 → 2 with GC3).
-- Fighters pay 1 maintenance per squadron (confirmed). The "Fix list" section above collects every follow-up; keep it updated with each new answer.
-- C10 answered (Replicators: playing as them is post-MVP).
-- C12 answered; the Alternate Empire tech aid is deferred (entered by hand later).
-- C15 answered (CSB 1.1.1 at-start forces).
-- Starting counters settled (SY #1 ×4, Scouts split into three).
-- C16 settled: assume catalog counts correct; post-MVP audit. Counter numbers are player-entered.
-- C17 settled: Instant Upgrades isn't played ("no rule 30"); refits always apply.
-- "Anything else?": no. **The questionnaire is complete (2026-12-20).**
-- **Next action:** the maintainer decides what to do with the answers; the Fix list is the input for planning the apply phase.
-- **Waiting on the user:** committing these files on `126-mvp-roadmap`, and the apply-phase decision.
+- **Status:** the questionnaire is **complete** (2026-12-20). Every question A1–A7, B1–B23, C1–C22 and "Anything else?" has an answer; don't ask any of them again. Nothing has been applied.
+- **Where:** branch `126-mvp-roadmap`, PR #145 ("Part of #126"), CodeRabbit review requested.
+- **Open decisions left for the apply phase** (recorded, not questions to re-ask): how #60 checks Shipyard capacity without hexes (C21); whether the B23 movement helper is MVP or just after; Jammer gating (C12); hiding the dashboard's mock charts (B15); one ticket or two for Playwright and ruletips (Cross-cutting); where #119's save indicator lives (B17); ordering by all bids in variable player order (C4). Missing counts for Minesweepers, Starbases and fleet flags (C16).
+- **Rules for the next session:** check ADRs, memory and earlier answers before asking anything. Don't propose closing tickets that look done; turn them into audits (B22). Rulebook lookups are one at a time.
+- **Next action:** plan the apply phase from the Fix list with `implementation-plan`, starting with the first MVP requirements work (Playwright, ruletips, logging, error codes).
+- **Waiting on the user:** PR #145 review and merge; the go-ahead to plan the apply phase.
