@@ -54,13 +54,15 @@ N/A: no PRs in this pass (maintainer decision). PRs are planned when the answers
 ## Definition of done
 - [x] Every question has an answer or is marked parked (2026-12-20)
 - [x] Each `Follow-up:` notes what its answer implies; collected in the Fix list
-- [ ] The maintainer has decided what to do next with the answers (apply them, plan PRs, open tickets)
+- [x] The maintainer has decided what to do next with the answers: tickets applied 2026-12-21; code and doc work runs as those tickets
 
 ## Deferred
 - Applying the answers, and the PRs for them: planned once this pass is done.
 
-## Fix list (collected from the answers; nothing applied yet)
-Every item comes from a question's `Follow-up:` in the questionnaire (id in brackets). Update this list as answers come in; it is the input for planning the apply phase.
+## Fix list (collected from the answers)
+Every item comes from a question's `Follow-up:` in the questionnaire (id in brackets).
+
+**Applied to GitHub 2026-12-21:** every ticket-level item below (closes, retitles, descriptions, new tickets #146–#158, comments on #115, #116, #119, #121, #123, milestone and Phase moves) is now in the tickets, and the "Ticket hygiene" section is ticked. The code and doc items stay unticked until the ticket that carries them merges; the ticket is the source of truth from here, not this list.
 
 ### First MVP work: requirements baked into the repo
 - [ ] Re-scope #137: Playwright required now; first test is the rules wizard flow; add `beacon-playwright` to `AGENTS.md`'s done list, `execute-plan` preflight and Definition of done, `TEMPLATE.md`, `testing-conventions.md` [Cross-cutting, B18]
@@ -131,22 +133,23 @@ Every item comes from a question's `Follow-up:` in the questionnaire (id in brac
 - [ ] #128 signing: signature = device ownership, timestamp = freshness bound only; replays/retries allowed by design, no nonce; endpoints reject duplicate transactions themselves (#119's prefix check, idempotent re-post) [A1]
 
 ### Ticket hygiene
-- [ ] Close: #27 [B1], #50 [B4], #75 [B5], #12, #23 [B18], #66 [B11]
-- [ ] Retitle or redescribe: #74 epic tracker [B6], #59 space wreck step [B8], #100 `tech-level-tree` audit [B20], #82 Unique Ships, #72 dashboard stats widgets [B21]
-- [ ] Post-MVP: #39 [B17], #43, #45 and chart ideas [B14, B15], #13, #20, #21, #30, #44, #85, #86, #102 [B21]
-- [ ] New post-MVP tickets: device-to-device key transfer [A1]; build with lower tech (7.5.4) [C21]; other scenarios [B3]; linked-game configuration [B4]
-- [ ] Post-MVP order in `roadmap.md`: real-time battles and enemy intel, then touchscreen consoles and the shared map [B21]
-- [ ] #64/"Already decided" list: drop the hex [B7]
+- [x] Close: #27 [B1], #50 [B4], #75 [B5], #12, #23 [B18], #66 [B11]
+- [x] Retitle or redescribe: #74 epic tracker [B6], #59 space wreck step [B8], #100 `tech-level-tree` audit [B20], #82 Unique Ships, #72 dashboard stats widgets [B21]
+- [x] Post-MVP: #39 [B17], #43, #45 and chart ideas [B14, B15], #13, #20, #21, #30, #44, #85, #86, #102 [B21]
+- [x] New post-MVP tickets: device-to-device key transfer #153 [A1]; build with lower tech #152 [C21]; other scenarios #154 [B3]; linked-game configuration #157 [B4]
+- [x] Post-MVP order in `roadmap.md`: real-time battles and enemy intel, then touchscreen consoles and the shared map [B21]
+- [x] #64: drop the hex [B7] (the questionnaire's "Already decided" list keeps its 2026-12-13 wording; B7's answer supersedes it)
 
 ### Docs
-- [ ] `README.md:15`: replace "Offline-first PWA" [A5]; #98 to match [A3]
-- [ ] `execute-plan`: a parent epic isn't moved by a child's PR [B6]
+- [x] `README.md:15`: replace "Offline-first PWA" [A5] (PR B); #98 is already post-MVP [A3]
+- [x] `execute-plan`: a parent epic isn't moved by a child's PR [B6] (PR B)
 - [ ] #10 local server: LAN HTTPS with a local certificate [A2]
 
 ## Session handoff
-- **Status:** the questionnaire is **complete** (2026-12-20). Every question A1–A7, B1–B23, C1–C22 and "Anything else?" has an answer; don't ask any of them again. Nothing has been applied.
-- **Where:** branch `126-mvp-roadmap`, PR #145 ("Part of #126"), CodeRabbit review requested.
+- **Status:** the questionnaire is **complete** (2026-12-20). Every question A1–A7, B1–B23, C1–C22 and "Anything else?" has an answer; don't ask any of them again. The ticket-level Fix list items were applied to GitHub on 2026-12-21 (see the Fix list note).
+- **Where:** PR #145 merged 2026-12-21; `roadmap.md` and the doc updates are PR B (`126-roadmap-doc`).
 - **Open decisions left for the apply phase** (recorded, not questions to re-ask): how #60 checks Shipyard capacity without hexes (C21); whether the B23 movement helper is MVP or just after; Jammer gating (C12); hiding the dashboard's mock charts (B15); one ticket or two for Playwright and ruletips (Cross-cutting); where #119's save indicator lives (B17); ordering by all bids in variable player order (C4). Missing counts for Minesweepers, Starbases and fleet flags (C16).
 - **Rules for the next session:** check ADRs, memory and earlier answers before asking anything. Don't propose closing tickets that look done; turn them into audits (B22). Rulebook lookups are one at a time.
-- **Next action:** plan the apply phase from the Fix list with `implementation-plan`, starting with the first MVP requirements work (Playwright, ruletips, logging, error codes).
-- **Waiting on the user:** PR #145 review and merge; the go-ahead to plan the apply phase.
+- **Decided since:** Playwright and ruletips are separate tickets (#137, #158); the movement helper is #149 with no milestone until B23 is settled. #29 must reconcile the Fix list's `ProblemDetails` idea with today's `BeaconResponse<T>`/`BeaconError` when it is planned.
+- **Next action:** plan the first requirements tickets with `implementation-plan`, each in its own worktree: #137, #158 (with #93), #24, #29.
+- **Waiting on the user:** PR B review and merge.

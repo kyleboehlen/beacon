@@ -1,0 +1,60 @@
+# Beacon roadmap
+
+The order and intent of the work. **Status lives only on GitHub**: the `MVP` milestone and the `Phase` field on the BEACON board (project #2). This file never says what is open, in progress or done; it says what comes in which order, and why.
+
+Decisions behind it: `.aiassistant/plans/questionnaires/mvp-clarification.md` (answers) and `.aiassistant/plans/126-mvp-clarification.md` (Fix list).
+
+## MVP destination
+A player at an in-person Space Empires 4X game can track their own empire on one device (Chrome, touchscreen friendly) through whole Economic Phases:
+- create a game with locked rules and the standard PvP at-start forces, and restore it on the same device with a device key (no accounts);
+- play a full econ round: colony and MS Pipeline income entered by hand, space wrecks, maintenance derived from the fleet, the bid, tech and unit purchases checked against the rules, colony growth reminders, carry-over;
+- track ships by group counter and fleet flag, with each group's tech, refits at Shipyards, scuttles and losses;
+- see the rule for every decision: ruletips everywhere, linking to the rule's page in the bundled rulebook.
+
+Dice, cards and the map stay physical. The backend is hosted (HTTPS); offline play is post-MVP.
+
+Every MVP plan decides, per step: its tests (including Playwright for user flows), ruletips, log lines and API error codes.
+
+## Phases
+Phases are rough order, not strict gates; each ticket's blocked-by links are the real dependencies.
+
+### 0 Rules and foundations
+Requirements baked into the repo first, then the rules catalog.
+1. Requirements work, each its own ticket: #137 Playwright required now (first test: rules wizard, #139), #158 ruletips (after #93, the shared tooltip), #24 logging, #29 API error codes.
+2. Rules config: #118, #121, #123, #148.
+3. Catalog: #147.
+
+### 1 Store architecture
+#114.
+
+### 2 Game persistence
+#119 Game API, then #128 device-key restore and #122 locked rules view.
+
+### 3 Econ wizard
+Epic #74. #116 layout (7.1–7.7), #100 tech tree audit before #115 tech step, then #55, #56, #59, #57, #58, #60; #54 shell audit; #61 summary, commit and the full-round Playwright test last.
+
+### 4 Game setup
+#47 player setup, #48 standard PvP scenario and at-start forces, #94.
+
+### 5 Ships and fleet
+#64 groups, #127 per-group tech, then #62, #63, #65, #67, #68, #69, #146 refits. #149 movement helper (MVP or right after: undecided).
+
+### 6 Dashboard and settings
+#70 Game Settings, #4 Rulebook button, #51, #52, #53, #138.
+
+### 7 Ship to players
+#10 hosting, #103 pre-merge CI.
+
+## Open decisions
+- Shipyard capacity method without hexes: settle when planning #60.
+- Whether the movement helper (#149) is MVP.
+- Jammer gating (#147); ordering by all bids when each device knows only its own (#148).
+- Dashboard charts #51–#53: mocks or real (B15).
+- Where #119's save indicator lives.
+- Minesweeper, Starbase and fleet flag counter counts.
+
+## Post-MVP order
+1. Real-time battles and real-time enemy intel tracking (#73, #7, #13, #21, #3).
+2. Fully electronic play: touchscreen consoles and a big shared touchscreen map (#20, #120).
+
+Then, unordered: linked-game configuration #157, key transfer #153, scenarios #154, Replicators #150, Alternate Empires #151, Unique Ships #82, lower-tech builds #152, searchable rules #156, counter audit #155, charts and widgets (#43, #45, #72, #39), templates #106, and the rest of the Post-MVP phase on the board.

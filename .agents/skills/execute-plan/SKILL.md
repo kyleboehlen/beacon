@@ -53,7 +53,9 @@ The board is **BEACON** (project #2 for `kyleboehlen`). Its Status options are B
 | Preflight passes, before the first step | **In progress**: the plan's issue, and its parent issue if the parent isn't already In progress |
 | A PR for the issue is opened | **In Testing** (manual tests and CodeRabbit triage happen here) |
 | Work resumes on the next PR of a multi-PR plan | Back to **In progress** |
-| The last PR merges | **Done**: the PR body says `Closes #<issue>`, so GitHub closes the issue. Check that the board moved it; if not, move it. |
+| The last PR merges | **Done**: the PR body says `Closes #<issue>`, so GitHub closes the issue. Check that the board moved it; if not, move it. If the merge finishes a roadmap item or changes what comes next, update `.aiassistant/plans/roadmap.md` (order only, never status). |
+
+A parent epic (for example #74) only moves to **In progress**. A child's PR never moves its parent to In Testing or Done, and its PR body never says `Closes #<parent>`: the epic closes when its last child does.
 
 Before execution, `implementation-plan` has already put the planned issue in **Ready**, and any issues it created in **Backlog**.
 

@@ -18,6 +18,7 @@ The user names an issue number. If they didn't, ask.
 
 - `gh issue view <number> --comments`, plus its parent and sub-issues (`gh api repos/kyleboehlen/beacon/issues/<number>/sub_issues`).
 - Any existing plan: `.aiassistant/plans/<number>-*.md`, and the parent's plan if this is a phase of a larger issue.
+- `.aiassistant/plans/roadmap.md` (where the issue sits in the phase order) and any questionnaire answers that cite the issue (`.aiassistant/plans/questionnaires/`). Don't re-ask what a questionnaire already decided.
 - `.agents/DOCS-INDEX.md` and every file it lists. Run its re-scan command.
 
 ### 2. Architecture scan (start)
@@ -40,7 +41,7 @@ Call the Skill tool with "grill-with-docs". Beyond the design itself, the grilli
 
 ### 4. Write the plan
 
-Write `.aiassistant/plans/<issue>-<short-slug>.md` using [TEMPLATE.md](TEMPLATE.md). If this is a phase of a larger issue, also update the parent plan's phase table.
+Write `.aiassistant/plans/<issue>-<short-slug>.md` using [TEMPLATE.md](TEMPLATE.md). The phase order lives in `.aiassistant/plans/roadmap.md`: if the plan changes the order or adds tickets, update it (never with status text).
 
 Write it so a sub-agent with no conversation history (the lookahead and the verifier) can understand and check any single step from the plan file alone.
 
@@ -48,6 +49,6 @@ Write it so a sub-agent with no conversation history (the lookahead and the veri
 
 - Show the user the plan path and a summary of the steps.
 - Offer to link the plan from the issue (a `gh issue comment`). Post only after the user says yes.
-- Remind the user to commit the plan on the first PR's branch (the branch name from the plan's PRs table). If that branch already exists, for example because it was created when the slot was set up, switch to it (`git switch <branch>`). Otherwise create it from the latest `origin/master` (`git fetch origin && git switch -c <branch> origin/master`). Then run `execute-plan` with the plan path. Don't commit plans on `master`: a dev worktree slot can't check `master` out (`docs/worktrees.md`). Set board statuses on the BEACON board (project #2, see `execute-plan`'s "Ticket status" for the `gh project` commands): the planned issue → **Ready**; any issues created during planning → **Backlog**, added to the board if missing. `execute-plan` moves the ticket to **In progress** when it starts.
+- Remind the user to commit the plan on the first PR's branch (the branch name from the plan's PRs table). If that branch already exists, for example because it was created when the slot was set up, switch to it (`git switch <branch>`). Otherwise create it from the latest `origin/master` (`git fetch origin && git switch -c <branch> origin/master`). Then run `execute-plan` with the plan path. Don't commit plans on `master`: a dev worktree slot can't check `master` out (`docs/worktrees.md`). Set board statuses on the BEACON board (project #2, see `execute-plan`'s "Ticket status" for the `gh project` commands): the planned issue → **Ready**; any issues created during planning → **Backlog**, added to the board if missing, each with a `Phase` (field on the board) and the `MVP` milestone when it is MVP work (post-MVP issues get the `Post-MVP` phase and no milestone). `execute-plan` moves the ticket to **In progress** when it starts.
 
 If anything you say doesn't land, the user may call `wait-what`.
