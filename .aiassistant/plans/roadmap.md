@@ -37,7 +37,7 @@ Epic #74. #116 layout (7.1–7.7), #100 tech tree audit before #115 tech step, t
 #47 player setup, #48 standard PvP scenario and at-start forces, #94.
 
 ### 5 Ships and fleet
-#64 groups, #127 per-group tech, then #62, #63, #65, #67, #68, #69, #146 refits. #149 movement helper (MVP or right after: undecided).
+#64 groups, #127 per-ship tech, then #62, #63, #65, #67, #68, #69, #146 refits. #149 movement helper (MVP or right after: undecided).
 
 ### 6 Dashboard and settings
 #70 Game Settings, #4 Rulebook button, #51, #52, #53, #138.
