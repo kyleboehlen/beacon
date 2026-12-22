@@ -36,6 +36,13 @@ If the scan finds a doc that is not listed here, add it to this index in the sam
 
 When a change makes an architectural decision, the matching file above is updated **in the same change**. Code that no longer matches its architecture doc is a review failure, whichever of the two is wrong.
 
+## Planning (order and decisions)
+
+| File | Governs |
+|---|---|
+| `.aiassistant/plans/roadmap.md` | MVP destination, phase order, open decisions, post-MVP order. Status lives on GitHub (`MVP` milestone, `Phase` field), never here |
+| `.aiassistant/plans/questionnaires/*.md` | Answered questionnaires (`to-questionnaire`): product and rulebook decisions that tickets and plans cite |
+
 ## Checklists (must pass)
 
 | File | Applies to |

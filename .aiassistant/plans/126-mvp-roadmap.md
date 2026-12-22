@@ -34,7 +34,7 @@ N/A: no `.vue` changes.
 | PR | Steps | Branch | Merges after |
 |---|---|---|---|
 | A — Questionnaire answers and fix list (PR #145) | 4 | `126-mvp-roadmap` | #124 (merged) |
-| B — Roadmap doc and skill/doc updates | 1 (files), 5 | branch named when it starts | A |
+| B — Roadmap doc and skill/doc updates | 1 (files), 5 | `126-roadmap-doc` | A |
 | Apply phase (deferred) | planned separately from the Fix list in `126-mvp-clarification.md` | — | B |
 
 ## Steps
@@ -71,20 +71,20 @@ N/A: no `.vue` changes.
 **Goal:** `roadmap.md` agrees with the milestone and board; every question is answered (done); #126's PRs opened. Applying the answers happens in the deferred apply phase, not here.
 
 ## Definition of done
-- [ ] `roadmap.md` exists, and the `MVP` milestone and `Phase` field match it
-- [ ] Duplicates closed, #106 rewritten, statuses and blocked-by links fixed, split comments on #73 and #119
-- [ ] New MVP tickets created
+- [x] `roadmap.md` exists, and the `MVP` milestone and `Phase` field match it (PR B, 2026-12-21)
+- [x] Duplicates closed, #106 rewritten, statuses and blocked-by links fixed, split comments on #73 and #119
+- [x] New MVP tickets created
 - [x] Every questionnaire item answered (2026-12-20); applying the follow-ups is the deferred apply phase (Fix list in `126-mvp-clarification.md`)
 - [ ] `beacon-code-review` clean; CodeRabbit triaged
 
 ## Session handoff
-- **PR:** A is #145 on `126-mvp-roadmap` (questionnaire answers, Fix list, `to-questionnaire` skill); CodeRabbit review requested.
+- **PRs:** A is #145 (merged 2026-12-21). B is `126-roadmap-doc`: `roadmap.md`, `DOCS-INDEX.md`, `implementation-plan`, `execute-plan` (roadmap upkeep, parent epics only move to In progress), README's "Offline-first PWA" claim, these handoffs.
 - **Done on GitHub (2026-12-13, maintainer approved):**
   - Step 1's GitHub part: `MVP` milestone and `Phase` field created; every open issue has a Phase; phases 0–7 are on the milestone.
   - Step 2: the 18 issues with no status → Backlog; #78 and #125 added to the board; duplicates #5, #71, #8, #49 closed; #106 rewritten (post-MVP templates); blocked-by links #119←#114,#118; #122←#114,#119; #121←#114,#118; #123←#118; split comments on #73 and #119.
   - Step 3: #60, #55, #64 rewritten as MVP tickets; #127 (per-ship tech) and #128 (device-key restore) created; blocked-by #127←#60,#64; #128←#119; #64←#60; #60←#114,#116; #55←#114,#116.
-- **Done (2026-12-20):** step 4, the questionnaire, is complete: don't start or re-ask it. B1, B5, B6 and B22 decided #27, #75, #74 and #54–#61 (close, close, epic tracker, audit-and-finish); those changes wait for the apply phase.
-- **Remaining roadmap work (PR B):** step 1's file part: write `roadmap.md` (including the answers' post-MVP order, B21), list it and the questionnaires folder in `DOCS-INDEX.md`, update `implementation-plan` and `execute-plan` (Docs to update); then step 5.
-- **Deferred apply phase:** every follow-up in the Fix list of `126-mvp-clarification.md` (tickets, board, catalog, docs, code), planned separately with `implementation-plan`, starting with the first MVP requirements work.
-- **Next action:** after PR #145 merges, start PR B from the latest `origin/master`.
-- **Waiting on the user:** PR #145 review and merge.
+- **Done (2026-12-20):** step 4, the questionnaire, is complete: don't start or re-ask it.
+- **Done on GitHub (2026-12-21):** the Fix list's ticket work: closed #12, #23, #27, #50, #66, #75; rewrote #74 (epic), #54–#61 (audits and steps), the fleet, setup and settings tickets, #4, #24, #29, #93, #100, #137 and others; created #146–#157 (and #158 ruletips, from the #126 planning session); milestone and Phase moves. Details: the Fix list in `126-mvp-clarification.md`.
+- **Remaining:** code and doc work from the Fix list, as its own tickets, each planned with `implementation-plan`: first the requirements work (#137, #158 with #93, #24, #29, in separate worktrees), then the order in `roadmap.md`.
+- **Next action:** review and merge PR B; then #126 closes.
+- **Waiting on the user:** PR B review.

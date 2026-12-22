@@ -55,6 +55,10 @@ The board is **BEACON** (project #2 for `kyleboehlen`). Its Status options are B
 | Work resumes on the next PR of a multi-PR plan | Back to **In progress** |
 | The last PR merges | **Done**: the PR body says `Closes #<issue>`, so GitHub closes the issue. Check that the board moved it; if not, move it. |
 
+If the plan changes the order or contents of `.aiassistant/plans/roadmap.md` (order only, never status), update it in the **last PR, before it merges**, so the change ships with that PR and nothing is left uncommitted after the merge.
+
+A parent epic (for example #74) only moves to **In progress** while any child is open. A child's PR never moves its parent to In Testing or Done, and its PR body never says `Closes #<parent>`. GitHub doesn't close a parent when its sub-issues close: when the last child reaches Done, close the parent (`gh issue close <parent-number>`) and check the board moved it to Done; if not, move it.
+
 Before execution, `implementation-plan` has already put the planned issue in **Ready**, and any issues it created in **Backlog**.
 
 - If the issue isn't on the board yet, add it (`gh project item-add <project-number> --owner kyleboehlen --url <issue-url>`) and say so.

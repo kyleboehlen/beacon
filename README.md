@@ -12,7 +12,7 @@ three environments: development, preview, and production.
 
 ### Frontend
 
-Offline-first Progressive Web App (PWA) built with modern web technologies and Feature Sliced Design:
+Web app for Chrome (touchscreen friendly) that runs against the hosted backend, built with Feature Sliced Design. Offline play is post-MVP (#98).
 
 - **TypeScript** - Type-safe JavaScript
 - **pnpm** - Fast, disk space efficient package manager
