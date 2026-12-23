@@ -38,7 +38,7 @@ No README governs `shared/ui`, and no architecture rule changes. No ADR: the cho
 - **Role:** plain popups have `role="tooltip"`; interactive ones have no tooltip role, because that role must not hold links.
 - **Keyboard:** Tab goes trigger → link → next control, Shift+Tab reverses it, with no trap. Escape inside the popup returns focus to the trigger and leaves the popup closed. Escape closes the tooltip before a drawer behind it.
 - **Trigger:** must be focusable. In development, warn when it is missing, is more than one element, or can't take focus (disabled controls included; `tabindex="-1"` counts as focusable, for roving tabs).
-- **`InfoButton`:** native button, required label, `aria-expanded`, `aria-hidden` icon, visible focus ring, 44px touch target.
+- **`InfoButton`:** native button with `type="button"` (so it never submits a form it sits in), required label, `aria-expanded`, `aria-hidden` icon, visible focus ring, 44px touch target.
 - **Visual:** popup text meets 4.5:1, content reflows at 200% zoom, fades use `motion-reduce:transition-none`.
 
 ## PRs
@@ -205,7 +205,7 @@ No step touches the backend or a user flow, so `beacon-xunit`, `beacon-http-test
 - `InfoButton` props `label: string` and `expanded: boolean` — catches its name and state; misses the size of the touch target
 
 **Automated tests:**
-- `beacon-vitest`: accessible name; `aria-expanded` follows `expanded`; a click doesn't reach a clickable parent
+- `beacon-vitest`: accessible name; `aria-expanded` follows `expanded`; a click doesn't reach a clickable parent; clicking it inside a form doesn't submit the form
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
 - `beacon-playwright`: N/A
