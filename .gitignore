@@ -11,3 +11,6 @@ backend/Http/http-client.private.env.json
 
 # Agent scratch space (execute-plan lookahead output, etc.)
 .scratch/
+
+# Plans shown to the user but never committed (CLAUDE.md, "Showing files and plans")
+.aiassistant/plans/drafts/
