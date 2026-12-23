@@ -1,4 +1,4 @@
-t# Plan: API error codes (#29)
+Plan: API error codes (#29)
 
 ## Goal
 Every error the API returns in a `BeaconResponse` carries a machine-readable code from one enum shared with the frontend. A rejected request always says why, and callers of `useBeaconApi` can react to the codes (retry, show their own message, stay quiet) instead of getting the default toast.
@@ -32,6 +32,7 @@ Every error the API returns in a `BeaconResponse` carries a machine-readable cod
 | `InvalidRequest` | Any endpoint, request fails model validation (`Program.cs`) | Message, no code | 400 |
 | `RulesConfigNotFound` | Rules Update | Message, no code | 200 |
 | `RulesConfigNotFound` | Rules Get and Delete | `success: false` with no error | 200 |
+| `RulesConfigNotFound` | Rules Get, Update and Delete, badly formed id | Crashes with a `FormatException` | 200 |
 | `RuleNotSupported` | Rules Create and Update | Message, no code | 200 |
 | `RuleRelationshipViolated` | Rules Create and Update | Message, no code | 200 |
 
@@ -43,8 +44,8 @@ Every error the API returns in a `BeaconResponse` carries a machine-readable cod
 | `docs/adr/0004-coded-errors-in-beacon-response.md` | New: `BeaconResponse` over `ProblemDetails`, and what the HTTP statuses mean | 3 |
 | `.agents/commands/backend-architecture.md` | "Response wrapping" rule: the status convention, every error has an `ErrorCode`, codes are added with the endpoint that returns them | 3 |
 | `.agents/commands/http-tests.md` | Tests for a rejected request assert `errors[].code`, not only the message | 3 |
-| `frontend/src/entities/README.md` | API layer: failures return `false` and toast by default; an API function may accept and pass on `onError` | 6 |
-| `.agents/skills/implementation-plan/SKILL.md`, `TEMPLATE.md` | Each step decides its error codes | 7 |
+| `frontend/src/entities/README.md` | API layer: failures return `false` and toast by default; an API function may accept and pass on `onError` | 7 |
+| `.agents/skills/implementation-plan/SKILL.md`, `TEMPLATE.md` | Each step decides its error codes | 8 |
 
 ## Accessibility requirements
 N/A: no `.vue` changes. Errors keep using the existing toast component.
@@ -52,19 +53,20 @@ N/A: no `.vue` changes. Errors keep using the existing toast component.
 ## Working beside other branches
 - **#137 (alpha)** adds `backend/Controllers/E2e/` returning `BeaconResponse<T>`. If it merges before PR A, step 3 also gives a code to any error that controller returns (the compiler finds them, because `Code` is `required`). If PR A merges first, alpha rebases onto this shape. That controller has no `.http` test, so if step 3 has to add a code there, settle with the user how to test it.
 - **#137 also edits `backend/Program.cs`** (the `IMongoDatabase` factory and one route block). Step 3 only touches the `InvalidModelStateResponseFactory` block.
-- **#137 owns `.agents/skills/` and `AGENTS.md`** until it merges, so step 7 waits for it.
-- **#114 (delta)** owns the stores. This plan doesn't touch them. Delta also edits the store sections of `frontend/src/entities/README.md`, so step 6 changes only its API layer section. Whoever merges second rebases.
+- **#137 owns `.agents/skills/` and `AGENTS.md`** until it merges, so step 8 waits for it.
+- **#114 (delta)** owns the stores. This plan doesn't touch them. Delta also edits the store sections of `frontend/src/entities/README.md`, so step 7 changes only its API layer section. Whoever merges second rebases.
 
 ## PRs
 Smallest possible PRs, in merge order. Each one merges to `master` on its own and leaves it green and shippable.
 
 | PR | Steps | Branch | Merges after | Review risk |
 |---|---|---|---|---|
-| A — Backend error codes | 1–4 | `29-api-error-codes-a` | — | standard |
-| B — Frontend `onError` | 5–6 | `29-api-error-codes-b` | A | standard |
-| C — Planning skill asks for error codes | 7 | `29-api-error-codes-c` | B and #137 | standard |
+| Plan — this file only, no code | — | `29-api-error-codes-plan` | — | standard |
+| A — Backend error codes | 1–5 | `29-api-error-codes-a` | Plan | standard |
+| B — Frontend `onError` | 6–7 | `29-api-error-codes-b` | A | standard |
+| C — Planning skill asks for error codes | 8 | `29-api-error-codes-c` | B and #137 | standard |
 
-All three are standard risk: they change how errors are reported, not how a game is saved, loaded or validated, nor any rule math, device keys or `_game` coordination.
+All of them are standard risk: they change how errors are reported, not how a game is saved, loaded or validated, nor any rule math, device keys or `_game` coordination.
 
 ## Steps
 Smallest possible commits: one behavior or one refactor move per step.
@@ -172,7 +174,31 @@ Get, Update and Delete use the same error. The payloads of Get and Delete don't 
 
 **Suggested commit message:** `#29 Return a not-found error from rules Get and Delete`
 
-### Step 5 — Handle an unreachable backend (PR B)
+### Step 5 — Treat a badly formed id as not found (PR A)
+**Goal:** Get, Update and Delete return `RulesConfigNotFound` for an id that isn't a valid MongoDB id, instead of crashing.
+
+**Files:** `backend/Features/Rules/Services/RulesService.cs`, `backend/Http/rules.http`
+
+Today `GetRulesConfig/abc` throws an unhandled `FormatException` (confirmed on the dev backend, 2026-12-23). Update and Delete look up the id the same way. An id that `ObjectId.TryParse` rejects can't match any template, so the service gives its existing not-found result without querying MongoDB.
+
+**Seams (pre-agreed):**
+- `GET /api/Rules/GetRulesConfig/{id}`, `PUT /api/Rules/UpdateRulesConfig/{id}`, `DELETE /api/Rules/DeleteRulesConfig/{id}` (HTTP) — catch the crash and the wrong error; miss nothing relevant
+
+**Automated tests:**
+- `beacon-vitest`: N/A
+- `beacon-xunit`: N/A (these methods query MongoDB, so HTTP covers them)
+- `beacon-http-test-dev`: red first: Get, Update and Delete for `abc` → 200, `success: false`, `errors[0].code === "RulesConfigNotFound"`
+- `beacon-playwright`: N/A
+
+**Accessibility:** N/A (no `.vue` changes)
+
+**Docs:** N/A
+
+**Manual tests (user):** N/A. The HTTP tests prove it.
+
+**Suggested commit message:** `#29 Treat a badly formed rules config id as not found`
+
+### Step 6 — Handle an unreachable backend (PR B)
 **Goal:** When the backend can't be reached, `beaconApiCall` shows the generic toast and returns `false` instead of throwing.
 
 **Files:** `frontend/src/shared/api/useBeaconApi.ts`, `frontend/src/shared/api/useBeaconApi.spec.ts` (new)
@@ -190,14 +216,14 @@ A 200 response whose body isn't JSON is handled the same way.
 
 **Accessibility:** N/A (no `.vue` changes)
 
-**Docs:** N/A (step 6 updates the README for the finished behavior)
+**Docs:** N/A (step 7 updates the README for the finished behavior)
 
 **Manual tests (user):**
 1. **Do:** stop `backend-dev`, then open the rules wizard → **Expect:** an error toast, and no uncaught error in the browser console. The wizard's own "Failed to load rules configuration" toast also shows, as it does today for a failed call
 
 **Suggested commit message:** `#29 Treat an unreachable backend as a failed API call`
 
-### Step 6 — Let callers react to errors with `onError` (PR B)
+### Step 7 — Let callers react to errors with `onError` (PR B)
 **Goal:** A caller that passes `onError` to `beaconApiCall` gets the coded errors, and no toast is shown.
 
 **Files:** `frontend/src/shared/api/useBeaconApi.ts`, `frontend/src/shared/api/useBeaconApi.spec.ts`, `frontend/src/shared/models/index.ts`, `frontend/src/entities/README.md`
@@ -229,7 +255,7 @@ A 200 response whose body isn't JSON is handled the same way.
 
 **Suggested commit message:** `#29 Let API callers handle errors by code`
 
-### Step 7 — Plans decide their error codes (PR C)
+### Step 8 — Plans decide their error codes (PR C)
 **Goal:** The `implementation-plan` skill settles each step's error codes, as it does tests.
 
 **Blocked:** starts only after #137 merges, because it owns `.agents/skills/` until then. `beacon prime` says when it's clear.
@@ -269,4 +295,3 @@ Whole plan (checked on the last PR):
 ## Deferred
 - Game API save rejection codes → #119
 - Retrying failed saves with `onError` → #119
-- An id that isn't a valid Mongo ObjectId (for example `GetRulesConfig/abc`) probably crashes with a 500 instead of returning `RulesConfigNotFound`. Not verified → no issue yet; the user decides
