@@ -10,7 +10,7 @@ set -euo pipefail
 
 # The slot table. A slot's index is its position in this list (alpha is 1), and its host ports are main's
 # plus 100 times its index (alpha 5273, bravo 5373, ...). Add a slot by appending its name.
-slot_names="alpha bravo charlie"
+slot_names="alpha bravo charlie delta"
 
 usage() {
   cat >&2 <<USAGE
