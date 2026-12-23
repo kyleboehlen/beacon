@@ -29,10 +29,10 @@ Copy this structure into `.aiassistant/plans/<issue>-<short-slug>.md`. Keep ever
 ## PRs
 Smallest possible PRs, in merge order. Each one merges to `master` on its own and leaves it green and shippable.
 
-| PR | Steps | Branch | Merges after |
-|---|---|---|---|
-| A — <name> | 1–2 | `<issue>-<slug>-a` | — |
-| B — <name> | 3 | `<issue>-<slug>-b` | A |
+| PR | Steps | Branch | Merges after | Review risk |
+|---|---|---|---|---|
+| A — <name> | 1–2 | `<issue>-<slug>-a` | — | standard |
+| B — <name> | 3 | `<issue>-<slug>-b` | A | high: <which `implementation-plan` risk area> |
 
 ## Steps
 Smallest possible commits: one behavior or one refactor move per step.
@@ -67,7 +67,8 @@ Per PR:
 - [ ] `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` all pass
 - [ ] Manual tests for the PR's steps done by the user
 - [ ] `beacon-code-review` against `origin/master` done; findings fixed, ticketed or waived
-- [ ] CodeRabbit review triaged
+- [ ] Automated PR review (`REVIEW.md`) triaged
+- [ ] High-risk PRs (or PRs escalated by a review finding): CodeRabbit review triaged
 
 Whole plan (checked on the last PR):
 - [ ] Every PR above merged

@@ -32,6 +32,12 @@ Call the Skill tool with "grill-with-docs". Beyond the design itself, the grilli
 - **Scope**: what's in, and what's explicitly out (deferred items become issues, not silent omissions).
 - **Steps**: the **smallest possible commits**. One step is one behavior or one refactor move, never "and". Each step leaves all three test containers green and the app working. If a step's description needs "and", split it.
 - **PRs**: group steps into the **smallest possible PRs**. Each PR can be merged to `master` on its own, leaves `master` green and shippable, and is reviewable in one sitting. Prefer several small PRs over one large one. Structural refactors go in their own PR, separate from behavior changes. If an issue needs more than a few PRs, propose splitting it into sub-issues.
+- **Review risk**: mark each PR **standard** or **high**. High-risk PRs also get a CodeRabbit review, which is scarce, so mark a PR high only when it touches one of these:
+  - saving, loading or validating the game: anything that could lose a player's data or corrupt their transaction history;
+  - rule math that moves CP: income, purchases, maintenance, refits;
+  - device keys and request signing;
+  - `_game` coordinating other stores;
+  - a change too broad to review well in one sitting, by judgement, not a line count.
 - **Seams**: the public interfaces each step tests through, with a one-line note on what each catches and misses (see the `tdd` skill). These are the pre-agreed seams `execute-plan` will use.
 - **Automated tests per container**: which of `beacon-vitest`, `beacon-xunit`, `beacon-http-test-dev` and `beacon-playwright` each step adds tests to, following `.agents/commands/vitest.md`, `xunit.md`, `http-tests.md` and `playwright.md`. A step that changes a user flow decides its Playwright e2e test here.
 - **Manual tests**: what the user should check by hand after each step (running app, keyboard-only, screen reader, reload, live HTTP). Add one wherever a container can't prove the behavior.

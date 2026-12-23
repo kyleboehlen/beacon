@@ -1,6 +1,6 @@
 ---
 name: execute-plan
-description: Execute a plan written by implementation-plan, one step at a time. You implement each step test-first in the main thread while a lookahead sub-agent prepares the next step, then a fresh verifier sub-agent reviews the step and checks the containers; the user runs manual tests and commits between steps. Ends with an architecture scan, code review, PR and CodeRabbit triage. Use when the user wants to execute or implement a plan file.
+description: Execute a plan written by implementation-plan, one step at a time. You implement each step test-first in the main thread while a lookahead sub-agent prepares the next step, then a fresh verifier sub-agent reviews the step and checks the containers; the user runs manual tests and commits between steps. Ends with an architecture scan, code review, PR and review triage (CodeRabbit on high-risk PRs only). Use when the user wants to execute or implement a plan file.
 disable-model-invocation: true
 ---
 
@@ -51,7 +51,7 @@ The board is **BEACON** (project #2 for `kyleboehlen`). Its Status options are B
 | When | Move to |
 |---|---|
 | Preflight passes, before the first step | **In progress**: the plan's issue, and its parent issue if the parent isn't already In progress |
-| A PR for the issue is opened | **In Testing** (manual tests and CodeRabbit triage happen here) |
+| A PR for the issue is opened | **In Testing** (manual tests and review triage happen here) |
 | Work resumes on the next PR of a multi-PR plan | Back to **In progress** |
 | The last PR merges | **Done**: the PR body says `Closes #<issue>`, so GitHub closes the issue. Check that the board moved it; if not, move it. |
 
@@ -154,11 +154,11 @@ Continue only when the user says the step is committed and reports manual test r
 
 1. Ask the user to push (or ask for permission to push).
 2. If the branch has no PR, offer to open one with `gh pr create`: title, link to the issue and plan, summary of steps, and the manual tests run. Use `Part of #<issue>` on every PR except the plan's last one, which says `Closes #<issue>`. No attribution lines. Then update the ticket status (see "Ticket status").
-3. Comment `@coderabbitai review` on the PR.
-4. Wait for CodeRabbit's review to land (`gh pr view <number> --comments` and `gh api repos/kyleboehlen/beacon/pulls/<number>/comments`). Don't poll in a tight loop.
-5. **Triage first. Don't fix anything yet.** Present a table of every CodeRabbit comment: file:line, its point, and your recommendation (**fix**, **won't fix** with a reason, **question**, or **already handled**). The user decides each one.
-6. You make the fixes the user approves (test-first), then run a verifier on them. Pause for the user's commit and push.
-7. Ask before replying to or resolving CodeRabbit threads.
+3. Wait for the automated PR review (`REVIEW.md`; it runs on its own when the PR opens and on each push). Read its comments and check (`gh pr view <number> --comments`, `gh pr checks <number>` and `gh api repos/kyleboehlen/beacon/pulls/<number>/comments`). Don't poll in a tight loop. If it didn't run (for example the check says it's out of credits), tell the user and go on without it.
+4. **Triage first. Don't fix anything yet.** Present a table of every review comment: file:line, its point, and your recommendation (**fix**, **won't fix** with a reason, **question**, or **already handled**). The user decides each one.
+5. You make the fixes the user approves (test-first), then run a verifier on them. Pause for the user's commit and push.
+6. **CodeRabbit, high-risk PRs only.** CodeRabbit reviews are scarce and never run automatically (`.coderabbit.yaml`). Ask for one only when the plan's PRs table marks this PR **high** risk, or when `beacon-code-review` or the automated review found a blocking issue in one of `implementation-plan`'s risk areas (say which, and ask the user first). Ask after the fixes above are pushed, so it reviews the final version once: comment `@coderabbitai review`, wait for the review to land, then triage and fix as in steps 4 and 5.
+7. Ask before replying to or resolving review threads.
 8. Stop there. **The user merges.** Then return to the PR loop for the next PR.
 
 ## Throughout

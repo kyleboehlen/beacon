@@ -1,0 +1,7 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit reviews are scarce, so they run only when a PR asks for one with an `@coderabbitai review` comment.
+# Which PRs ask: the plan marks them high risk (`.agents/skills/implementation-plan/SKILL.md`, "Review risk").
+reviews:
+  auto_review:
+    enabled: false
+    auto_incremental_review: false

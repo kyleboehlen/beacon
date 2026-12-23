@@ -14,7 +14,7 @@ Accessibility (WCAG 2.1 AA, `.agents/commands/accessibility.md`) is mandatory fo
 Skills live in `.agents/skills/` (`.claude/skills` is a symlink to it). Third-party skill credits are in `.agents/skills/CREDITS.md`.
 - Plan an issue with the `implementation-plan` skill. Plans are written to `.aiassistant/plans/<issue>-<slug>.md` and committed.
 - Execute a plan with the `execute-plan` skill: one test-first step at a time, pausing for the user to commit and run manual tests.
-- A plan is done only when `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` all pass, `beacon-code-review` is clean, and CodeRabbit's review on the PR has been triaged.
+- A plan is done only when `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` all pass, `beacon-code-review` is clean, the automated PR review (`REVIEW.md`) has been triaged, and, on high-risk PRs only, CodeRabbit's review has been triaged. CodeRabbit reviews are scarce and never run automatically (`.coderabbit.yaml`); `implementation-plan` decides which PRs are high risk.
 
 ## Frontend package management
 This project uses **pnpm** as its package manager. Never use `npm` or `yarn`. Always use `pnpm` for installing dependencies, running scripts, etc:
