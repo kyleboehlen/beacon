@@ -1,4 +1,4 @@
-Plan: API error codes (#29)
+# Plan: API error codes (#29)
 
 ## Goal
 Every error the API returns in a `BeaconResponse` carries a machine-readable code from one enum shared with the frontend. A rejected request always says why, and callers of `useBeaconApi` can react to the codes (retry, show their own message, stay quiet) instead of getting the default toast.
@@ -9,7 +9,7 @@ Every error the API returns in a `BeaconResponse` carries a machine-readable cod
 - Runs beside #137 (Playwright, slot alpha) and #114 (stores, slot delta); see "Working beside other branches"
 
 ## Out of scope
-- Error codes for saving a game (history changed, invalid new transaction, locked rules edited) → #119 adds them with the endpoints that return them
+- Error codes for saving a game (history changed, invalid new transaction, locked rules edited) → #119 adds them with the endpoints that return them. Questionnaire B19 says to start with these, but the Game API doesn't exist yet. So this plan builds what they need (`ErrorCode`, `BeaconException`, `onError`) and proves it on the Rules API; the user agreed to this scope on 2026-12-22
 - Retrying failed calls → #119. This plan only makes it possible
 - Changing the Pinia stores or existing `entities/*/api` files → not needed; #114 owns the stores
 - Changing the toast default → stays as it is for now
