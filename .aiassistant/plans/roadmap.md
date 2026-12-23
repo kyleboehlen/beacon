@@ -43,7 +43,7 @@ Epic #74. #116 layout (7.1–7.7), #100 tech tree audit before #115 tech step, t
 #70 Game Settings, #4 Rulebook button, #51, #52, #53, #138.
 
 ### 7 Ship to players
-#10 hosting, #103 pre-merge CI.
+#10 hosting. Tests run on our own hardware in the local containers; there is no hosted CI.
 
 ## Lanes
 Each dev worktree slot (`docs/worktrees.md`) works its lane one ticket at a time, in order. A ticket branches from the latest `origin/master` only after the one before it has merged; a blocked-by link still wins over this order. Status lives on GitHub.
