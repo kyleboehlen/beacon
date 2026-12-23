@@ -233,8 +233,8 @@ Maintainer (2026-12-20): we want the variable player order rule: order goes from
 
 ### C5. Can CP go negative? What happens when maintenance can't be paid? Is carried-over CP capped?
 **Affects:** #115 · **Rulebook:** 7.1.1, 7.3.1, 7.4, 7.5.2, pp. 10–11
-**Answer:** CP can't go negative: if maintenance exceeds income, net income is zero (7.3.1); bids and purchases can't exceed available CP. Carry-over is capped at 30 CP (7.5.2), enforced by discarding down to 30 at the start of Colony Income (7.1.1). With Facilities (36.0), Industrial Center CP counts toward the 30. Exception: CP saved above 30 for refits (9.11.3) is lost if the refits don't happen.
-**Follow-up:** not applied yet. Implies: #115/#116 validation: no negative balance; maintenance floors net income at zero; carry-over capped at 30 (refit exception: see C18); the Facilities part only matters if that rule is on.
+**Answer:** CP can't go negative: if maintenance exceeds income, net income is zero (7.3.1); bids and purchases can't exceed available CP. Carry-over is capped at 30 CP (7.5.2), enforced by discarding down to 30 at the start of Colony Income (7.1.1). With Facilities (36.0), Industrial Center CP counts toward the 30. Refit money is a separate mechanism, not an exception to the cap: see the 2026-12-23 clarification in C18.
+**Follow-up:** not applied yet. Implies: #115/#116 validation: no negative balance; maintenance floors net income at zero; carry-over capped at 30 (the refit budget is separate: see C18); the Facilities part only matters if that rule is on.
 
 ### C6. How is maintenance calculated (hull size?), and which units are exempt (bases, shipyards, mines…)?
 **Affects:** #57, #53 · **Rulebook:** 7.3.1, p10
@@ -332,6 +332,7 @@ Maintainer (2026-12-20): we want the variable player order rule: order goes from
 - Saving CP above 30 for planned refits needs recording (7.5.2), and the excess is lost if the refit doesn't happen.
 - Bases, Starbases, DSN and Shipyards never need refits.
 - Decided (2026-12-20): **refits are MVP**, as their own ticket after #127: a "Refit" action outside the econ wizard (pick a group, or split ships off first; pay Hull Size × ships in CP), and the econ wizard's carry-over allows saving CP above 30 for planned refits, with the excess lost if they don't happen.
+- **Clarified by the maintainer (2026-12-23); this replaces "the excess is lost" above:** refits and carry-over are different mechanisms. Refits aren't done during the econ round, but they must be budgeted for in it. The refit budget is either used for refits or lost, all of it, whatever the player's CP. Separately, at most 30 CP carries over from econ round to econ round. Both are transactions, so the CP balance stays the plain sum of transactions.
 
 ### C19. Colony growth: what are the stages, and what does upgrading a colony mean in the rules?
 **Affects:** colony reminder step (new ticket), #55 · **Rulebook:** 7.7, p11

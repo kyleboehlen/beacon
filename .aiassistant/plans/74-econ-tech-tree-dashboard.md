@@ -6,7 +6,7 @@ Issue #74 ("Econ tab - Econ phase wizard layout - with steps") is delivered in p
 |---|---|---|---|
 | 1 | Static tech tree on the dashboard + econ wizard scaffold | PR #110 | Done |
 | 1.4 | Fix failing HTTP tests (`rules.http`, 6 of 9) so the Definition of done can pass | #117 | Planned: `.aiassistant/plans/117-rules-merge-on-write.md` |
-| 1.5 | Store architecture refactor: single ownership, immutable game-driven persistence | #114 | Planned: `.aiassistant/plans/114-store-architecture.md` (5 PRs) |
+| 1.5 | Store architecture refactor: single ownership, append-only transaction log | #114 | Planned: `.aiassistant/plans/114-store-architecture.md` (3 PRs) |
 | 2a | Econ wizard: tech upgrade step rules | #115 (blocked by #114) | Not started |
 | 2b | Econ wizard: 7-step layout | #116 (blocked by #114) | Not started |
 
@@ -46,10 +46,10 @@ Every piece of state falls into one of four kinds, and each fact has exactly one
 
 - `rulesConfigStore` is the rules **draft**. `lockRulesConfig` is the commit. After lock, all game logic reads `game.rules`.
 - `_game` owns reference data because multiple domains need it (econ and the future ships store both need tech definitions).
-- `cpBalance` lives in `_game` because it spans domains (upgrades now, ship purchases later). Each domain exposes its own spend; `_game` sums them.
+- `cpBalance` lives in `_game` because it spans domains (upgrades now, ship purchases later). It is the running total of transactions: anything that moves CP is a transaction, so carry-over is never stored or recalculated per round.
 - Entity stores never read `_game`. `_game` hydrates them (`loadGame`) and assembles the `Game` document from them (`toGame`).
-- The backend `Game` is one Mongo document replaced whole, so the whole game is the unit of persistence. Only `_game` persists it locally, in the same shape as the backend model.
-- The econ draft persists to localStorage only (not part of the `Game` document).
+- The backend `Game` is one Mongo document replaced whole, so the whole game is the unit of persistence. Saving it through `_game`, and persisting only the econ draft on its own, come with #119 (moved out of #114 on 2026-12-23).
+- The econ draft is never part of the `Game` document.
 
 ---
 
@@ -70,7 +70,7 @@ Also delivered (originally planned for Phase 2): econ wizard scaffold in `EconPa
 
 ### Stopgaps shipped in PR #110 (removed by #114)
 
-- `useEconStore` persists its full state with a custom `Map` serializer
+- `useEconStore` persists its full state with a custom `Map` serializer (#114 removes the serializer; #119 narrows it to the draft)
 - `_game.techState` duplicates `econStore.techState`, reading `game.techDefinitions`
 - `gameStore.econ` facade forwards econ state via `computed` wrappers (fixed a stale-object bug; the facade shape itself is revisited in #114)
 
@@ -93,12 +93,12 @@ Implements the design above. Summary of steps (full plan in #114):
 1. `_game` owns `rules` and `techDefinitions`; single `techState` in `_game`
 2. Econ store owns only its log and draft; `hydrate`, `toSnapshot`, `discardDraft`, `commitDraft`; staged upgrades as an array; round number derived
 3. `_game.loadGame()` / `toGame()`; no copying arrays into `game`
-4. Only `_game` persists the game; econ persists draft only; remove `Map` serializer
+4. Remove the `Map` serializer (saving through `_game` moved to #119)
 5. Nothing reads `rulesConfigStore` after lock
-6. Facade exposes actions and live getters only
-7. `cpBalance` composed from per-domain spend
+6. The `gameStore.econ` facade is removed; features call the econ store directly
+7. `cpBalance` is the sum of transactions, from one derivation shared with `techState`
 8. Add `useGameStore.spec.ts`; tests seed via `loadGame`/actions, not internal mutation
-9. **Game store architecture docs must be correct.** `frontend/src/entities/README.md` and `frontend/src/entities/_game/README.md` must describe the design above: the four kinds of state, `_game` owning reference data, `loadGame`/`toGame` hydration, persistence only in `_game` plus the econ draft, and `game.rules` as truth after lock. Each doc changes in the same step as the code it describes, not in a final docs step. Check `backend/ProjectStructure.md` ("Game as Orchestrator") still matches the frontend description. Add an ADR in `docs/adr/` for game-driven persistence if it meets the ADR bar.
+9. **Game store architecture docs must be correct.** `frontend/src/entities/README.md` and `frontend/src/entities/_game/README.md` must describe the design above: the four kinds of state, `_game` owning reference data, `loadGame`/`toGame` hydration, CP as the sum of transactions, and `game.rules` as truth after lock. Each doc changes in the same step as the code it describes, not in a final docs step. Check `backend/ProjectStructure.md` ("Game as Orchestrator") still matches the frontend description. An ADR records CP as the sum of transactions; the game-persistence ADR comes with #119.
 
 ---
 
