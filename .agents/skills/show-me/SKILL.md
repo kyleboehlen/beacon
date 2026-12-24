@@ -1,6 +1,6 @@
 ---
 name: show-me
-description: Make a small HTML presentation of whatever the user asked about (a plan, a ticket, a design, an explanation) and open it in Rider. Use when the user runs /show-me or asks to be shown something as a presentation.
+description: Make a small HTML presentation of whatever the user asked about (a plan, a ticket, a design, an explanation) and open it in Rider. Runs only when the user types /show-me; plain-language requests don't trigger it.
 disable-model-invocation: true
 ---
 
