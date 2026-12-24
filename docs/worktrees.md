@@ -21,6 +21,7 @@ list, and its host ports are main's plus 100 times its index.
 | bravo | `../beacon-bravo` | `beacon-bravo` | `beacon-bravo` | 5373 | 5202 | 6206 | 27217 | 8225 | 1225 |
 | charlie | `../beacon-charlie` | `beacon-charlie` | `beacon-charlie` | 5473 | 5302 | 6306 | 27317 | 8325 | 1325 |
 | delta | `../beacon-delta` | `beacon-delta` | `beacon-delta` | 5573 | 5402 | 6406 | 27417 | 8425 | 1425 |
+| echo | `../beacon-echo` | `beacon-echo` | `beacon-echo` | 5673 | 5502 | 6506 | 27517 | 8525 | 1525 |
 
 Each slot also gets its own Compose network and volumes (Compose names them after the project), so its MongoDB data is
 separate from main's.

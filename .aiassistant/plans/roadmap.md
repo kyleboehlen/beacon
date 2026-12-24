@@ -23,6 +23,7 @@ Requirements baked into the repo first, then the rules catalog.
 1. Requirements work, each its own ticket: #137 Playwright required now (first test: rules wizard, #139), #158 ruletips (after #93, the shared tooltip), #24 logging, #29 API error codes.
 2. Rules config: #118, #121, #123, #148.
 3. Catalog: #147.
+4. Design quality with Impeccable: #168 set up Impeccable and record the design direction (improve the current starry console look, never change it; the star positions never move), then #170 audit the existing UI (one sub-issue per area, findings become fix tickets in the owning lane), then #169 build Impeccable into planning, executing and reviewing UI work. #170's econ panel audit (#189) runs before #116 is planned.
 
 ### 1 Store architecture
 #114.
@@ -52,8 +53,9 @@ Each dev worktree slot (`docs/worktrees.md`) works its lane one ticket at a time
 - **bravo** (backend, then saving games): #29 API error codes → #24 logging → #118 values-only rules request → #119 Game API → #128 device-key restore → #47 player setup → #48 standard PvP scenario
 - **charlie** (shared UI, catalogs, rules wizard): #93 shared tooltip → #147 catalog corrections → #123 Replicators relationships → #121 rules wizard fixes → #148 player order by bid → #122 locked rules view → #57 maintenance step → #60 ship purchases
 - **delta** (frontend stores, then the econ wizard): #114 store refactor → #116 econ wizard layout → #55 colony income → #59 space wreck → #56 minerals step → #54 wizard shell audit → #61 summary and full-round test
+- **echo** (design quality): #168 Impeccable setup → #170 UI audit → #169 Impeccable in planning and review (after #137 merges)
 
-File ownership while lanes run in parallel: alpha owns `AGENTS.md` and `.agents/skills/` (other lanes' changes to them wait for alpha's current ticket to merge).
+File ownership while lanes run in parallel: alpha owns `AGENTS.md` and `.agents/skills/` (other lanes' changes to them wait for alpha's current ticket to merge). Two exceptions: echo's #168 adds the new `.agents/skills/impeccable/` folder and a line in `.agents/skills/CREDITS.md` alongside #137, and #169 edits the planning skills only after #137 merges.
 
 ## Open decisions
 - Shipyard capacity method without hexes: settle when planning #60.
