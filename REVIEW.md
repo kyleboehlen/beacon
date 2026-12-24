@@ -81,3 +81,13 @@ Give every sub-agent the doc paths from step 1 and tell it to read them in full 
 ## 6. Summary
 
 End with one line per axis: the number of findings and the worst one. Don't rank across axes. Name any doc from step 1 you couldn't read.
+
+## When a review fails (for whoever opens the PR, not the reviewer)
+
+This guide is run by Kilo Code Reviews, on every PR opened and every push. If its check fails without leaving a review, and no out-of-credits comment explains why:
+
+1. Check the other open PRs first (`gh pr checks <number>`) and Kilo's status. If they are failing too, or Kilo shows maintenance, wait: a retry won't help.
+2. Otherwise re-trigger it with an empty commit, never an amend and force-push: `git commit --allow-empty -m "Kilo failed to review, take 2"`, then `take 3` and so on. `git log --oneline --grep="Kilo failed to review"` keeps the count.
+3. The user makes that commit and approves the push, as with any other: each push can cost review credits.
+
+If the check says it's out of credits, don't retry: tell the user and pause.
