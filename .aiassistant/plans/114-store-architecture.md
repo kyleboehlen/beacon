@@ -12,7 +12,7 @@ Every fact in the frontend game state has exactly one owner. `_game` owns refere
 
 ## Out of scope
 - Saving and loading through a `GamePersistence` adapter, commit-triggered saves, persisting only the econ draft, and the game-persistence ADR → #119. Until then, today's `persist` settings keep a reload in the same browser working.
-- The carry-over limit → #61. The refit budget → #61, and spending it → #146.
+- The carry-over limit (the forfeited amount) → #61. Refits → #146.
 - Bug: tech levels blocked by a switched-off rule can still be bought (Attack 4, Fast 2, Terraform 2, Exploration 2) → #119, which rewrites that filter on the backend
 - Bug: the bid is saved with the round but never deducted from CP → #116, which builds the Bid step. Step 8 leaves one place to add it.
 - Blocking overspending, and more than one level of a tech per round → #115
@@ -24,15 +24,15 @@ Every fact in the frontend game state has exactly one owner. `_game` owns refere
 
 ## Decisions
 - **Four kinds of state.** Reference data is owned by `_game` and doesn't change after the rules lock. The committed log is owned by the domain entity and append-only. The draft is owned by the domain entity and can be edited or discarded. Derived state is `computed` and never stored; when it spans domains, it lives in `_game`.
-- **CP is the running total of transactions.** Anything that moves CP is a transaction: income, purchases, and later CP discarded at the carry-over limit, a refit budget, and a refit budget that is lost. The running total therefore *is* the carry-over. There is no per-round opening balance, no stored carry-over, and no adjustment calculated at the end of a round. A rule that takes CP away adds a transaction. ADR: `docs/adr/0003-cp-is-the-sum-of-transactions.md` (step 8).
-- **Carry-over and refits are separate mechanisms** (user, 2026-12-23). At most 30 CP carries over from one econ round to the next. Refits aren't done during an econ round, but they must be budgeted for in one: the budget is either used for refits or lost. #114 builds neither; it only guarantees that both can be added as transactions.
+- **CP is the running total of transactions.** Anything that moves CP is a transaction: income, purchases, and later refits and the CP forfeited at the start of an econ round. The running total therefore *is* the carry-over. There is no per-round opening balance, no stored carry-over, and no adjustment calculated at the end of a round. A rule that takes CP away adds a transaction. ADR: `docs/adr/0003-cp-is-the-sum-of-transactions.md` (step 8).
+- **CP above 30 is forfeited at the start of an econ round** (user, 2026-12-23; rules 7.1.1 and 7.5.2). The first thing an econ round records is its forfeited amount: whatever the CP balance has above 30, before any income. Refits (9.11.3) happen between econ rounds and are paid from the ordinary CP balance, so a player can finish a round with more than 30 CP to pay for them. There is no refit budget. #114 builds neither; it only guarantees that both can be added as transactions.
 - **Transactions aren't econ-only.** Refits (#146) happen between econ rounds. Nothing in `_game` may assume that every transaction belongs to econ or is written by an econ round commit.
 - **`_game` owns reference data** (`rules`, `techDefinitions`) because several domains need it. Entity stores never read `_game`; `_game` passes data into them.
 - **After the rules lock, `game.rules` is the only source of truth.** `rulesConfigStore` is the rules wizard's draft and is cleared once the lock succeeds.
 - **Separate entity stores, called directly** (user, 2026-12-23). If something touches only one domain, call that entity's store. If it touches more than one, call `_game`. So the `gameStore.econ` facade is removed: it only forwarded calls, and it caused the stale-object bug. This reverses the `_game/README.md` line about orchestration facades. Rejected: keeping the facade (every new econ, ship and fleet action would be written twice), and one store split across files (it loses entity ownership, and parallel lanes would collide in it).
 - **`loadGame(game)` and `toGame()` use the backend `Game` shape exactly,** so #119 can save and load without changing `_game`.
 - **Resuming a draft:** if a non-empty draft exists, the econ button reads "Resume Econ Round" and opens the wizard on it. "Cancel Round" is the only way to discard a draft. With no draft, the button reads "New Econ Round" (2026-12-12).
-- **No migration of old saved data.** A draft or game saved in the browser before this work may reset once.
+- **Loading a game clears every store first** (user, 2026-12-23). `loadGame` starts with `clearGame()`, so nothing from another game, drafts included, is left behind.
 - **Players never see the storage mechanism** (user, 2026-12-23). No error handling or UI for a game that can't be restored; starting over gives them a new game.
 
 ## Docs to update
@@ -40,7 +40,7 @@ Every fact in the frontend game state has exactly one owner. `_game` owns refere
 |---|---|---|
 | `frontend/src/entities/_game/README.md` | Remove the "orchestration facades (`gameStore.econ.*`)" rule. Features call entity stores for single-domain actions, and `_game` only for cross-domain ones | 1 |
 | `frontend/src/entities/README.md` | Store sections only: the four kinds of state; committed transactions are frozen and append-only; drafts are entity-owned; only `_game` calls `hydrate()`. **Don't touch the API layer section**: #29 is editing it; whoever merges second rebases | 5 |
-| `GLOSSARY.md` | New "Economy" section: Transaction, Econ round, Draft, Carry-over, Refit budget (text in step 5) | 5 |
+| `GLOSSARY.md` | New "Economy" section: Transaction, Econ round, Draft, Carry-over, Forfeited CP (text in step 5) | 5 |
 | `docs/adr/0003-cp-is-the-sum-of-transactions.md` | New ADR. If 0003 is taken by then, use the next free number | 8 |
 | `frontend/src/entities/_game/README.md` | `_game` owns reference data; CP is the sum of transactions (link the ADR); one derivation of tech levels and spend | 8 |
 | `frontend/src/entities/_game/README.md` | `loadGame`/`toGame`; `_game` holds no copy of an entity's log | 9 |
@@ -172,7 +172,7 @@ No step changes the backend, so `beacon-xunit` and `beacon-http-test-dev` get no
 - **Econ round:** one player's transactions for one Economic Phase. _Avoid_: econ turn
 - **Draft:** an **Econ round** the player is still entering. It can be edited or discarded. _Avoid_: pending round, active round
 - **Carry-over:** the CP left after an **Econ round**, available in the next one and limited by the rules. _Avoid_: opening balance
-- **Refit budget:** CP set aside during an **Econ round** for refits done before the next one. Whatever isn't used is lost. _Avoid_: refit carry-over
+- **Forfeited CP:** the CP above the **Carry-over** limit of 30 that a player loses at the start of an **Econ round**, before collecting income. _Avoid_: refit budget, excess
 
 **Manual tests (user):**
 1. **Do:** Commit a round, then try to edit its `mineralIncome` in Vue devtools. Reload and try again. → **Expect:** the value doesn't change either time.
@@ -245,7 +245,7 @@ Overspending isn't blocked until #115, so that test belongs there. The full-roun
 
 **Docs:** `_game/README.md`. The ADR records:
 - the decision: CP is the running total of transactions, and any rule that adds or removes CP does so with a transaction;
-- the consequence: carry-over is the running total, and discarding down to the limit, budgeting for refits and losing an unused budget are each transactions;
+- the consequence: carry-over is the running total, and refits and the CP forfeited at the start of an econ round are transactions;
 - the rejected option: an opening and closing balance per round, which stores or recalculates what the log already says and hides where CP went.
 
 **Manual tests (user):**
@@ -254,7 +254,7 @@ Overspending isn't blocked until #115, so that test belongs there. The full-roun
 **Suggested commit message:** #114 Derive tech levels and CP from transactions in one place
 
 ### Step 9 — `loadGame` and `toGame` replace copying (PR C)
-**Goal:** `game` holds only `id`, `rules`, `techDefinitions`, `createdAt` and `updatedAt`. `loadGame(game: Game)` sets them and calls `econStore.hydrate(...)`. `toGame(): Game | null` assembles the backend `Game` shape from them and `econStore.toSnapshot()`, and is `null` when there is no game. `commitEconRound` stops copying arrays into `game`. Component specs set up state only through `loadGame` and store actions.
+**Goal:** `game` holds only `id`, `rules`, `techDefinitions`, `createdAt` and `updatedAt`. `loadGame(game: Game)` calls `clearGame()`, which clears every game store, then sets them and calls `econStore.hydrate(...)`. `toGame(): Game | null` assembles the backend `Game` shape from them and `econStore.toSnapshot()`, and is `null` when there is no game. `commitEconRound` stops copying arrays into `game`. Component specs set up state only through `loadGame` and store actions.
 
 **Files:** `useGameStore.ts` + spec, `TechTreeChart.spec.ts`, `DashboardPanel.spec.ts`, `EconPanel.spec.ts`, `_game/README.md`, `backend/ProjectStructure.md` (check)
 
@@ -262,7 +262,7 @@ Overspending isn't blocked until #115, so that test belongs there. The full-roun
 - `useGameStore` public interface — catches lost or copied data; misses saving, which is #119
 
 **Automated tests:**
-- `beacon-vitest`: `loadGame` then `toGame` returns an equal game; `toGame()` never contains draft inputs or staged upgrades; a committed round and its upgrades appear in `toGame()`; `game` has no `econRounds` or `techUpgrades`; `commitEconRound` without a game throws and leaves the draft alone.
+- `beacon-vitest`: `loadGame` then `toGame` returns an equal game; loading a game while another is open leaves nothing of the first one (committed rounds, econ draft, rules draft); `toGame()` never contains draft inputs or staged upgrades; a committed round and its upgrades appear in `toGame()`; `game` has no `econRounds` or `techUpgrades`; `commitEconRound` without a game throws and leaves the draft alone.
 - `beacon-playwright`: step 6 stays green. This is the check that a reload still restores the game.
 
 **Accessibility:** N/A
@@ -313,6 +313,6 @@ Whole plan (checked on PR C):
 - `GamePersistence` adapter, commit-triggered saves, draft-only persistence and the game-persistence ADR → #119
 - Cutting tech levels that a switched-off rule blocks → #119
 - Deducting the bid from CP → #116
-- Carry-over limit and refit budget → #61; spending the refit budget → #146
+- Carry-over limit (forfeited CP) → #61; refits → #146
 - Overspending, and several levels of one tech per round → #115
 - Correction transactions → #120
