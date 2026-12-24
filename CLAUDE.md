@@ -3,6 +3,8 @@ Please review @AGENTS.md
 ## Git
 Never run `git commit` (including amend, reset, or rebase of commits). The user makes all commits. Prepare the changes and suggest commit messages instead.
 
+Never push to `master`; every change goes through a PR. Create branches with `git switch --no-track -c <branch> origin/master` and push the first time with `git push -u origin <branch>`, so a branch never pushes to `master`.
+
 ## Showing files and plans
 When you show the user a file or point them to one, give its path and ask before opening it in Rider (`open -a Rider <path>`): opening moves their cursor, so what they're typing lands in the file. Ask at the end of the reply, not with a blocking prompt. Never reopen a file that's already open; Rider shows edits on its own.
 
