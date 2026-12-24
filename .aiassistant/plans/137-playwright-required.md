@@ -5,6 +5,7 @@ Every plan decides its Playwright tests per step. A plan is done only when `beac
 
 ## Links
 - Issue: #137 (also closes #139)
+- Blocked by: #195 (disabled controls stay focusable and announce they're unavailable) — PR D's keyboard test expects that behavior, so PR D waits for it
 - Related: #121 (wizard restructure, aria-disabled switches), #138 and #61 (the first flows to use the saved state), #29 (API error codes: `BeaconError` gains a required `Code`)
 - ADR: `docs/adr/0003-e2e-database.md` (new, step 7)
 
@@ -19,6 +20,7 @@ Every plan decides its Playwright tests per step. A plan is done only when `beac
 - e2e database: when `E2E_DATABASE_ENABLED=true` and the environment isn't Production, a request carrying `X-Beacon-E2E` uses the `beacon-e2e` database instead of `beacon`. Production always refuses, even with the flag set. Only the develop compose sets the flag. ADR 0003 — isolates e2e data without changing any domain model, and covers every collection added later
 - `DELETE /api/E2e/Database` drops `beacon-e2e`. It returns 404 unless the e2e database is enabled, and follows the existing `api/[controller]` route style
 - Only Playwright's global setup and global teardown call the cleanup route, and the run fails if the call fails. No `.http` test, so `backend/Http/` isn't touched
+- The cleanup route has no caller check: anything that can reach the dev backend may call it, agents included. It can only ever drop `beacon-e2e`, never `beacon`, it's off in Production and wherever the flag isn't set, and the dev stack runs only on our own hardware (declined Kilo finding on PR #166)
 - Flows chain through Playwright setup projects: a stage saves the browser state, and later flows depend on that project instead of walking the earlier UI again. No hand-built fixture and no single giant test
 - A step that adds or changes a user flow adds or updates a Playwright test. A user flow is a path a player completes through the UI that crosses panels or pages, or saves through the API. Single-component behavior stays in vitest
 - If a test exposes a bug: a small fix becomes its own test-first step in PR D, with its accessibility requirements written into this plan when it's added; anything bigger becomes a ticket and the test is marked `test.fixme('… #NNN')`
@@ -42,9 +44,9 @@ Every plan decides its Playwright tests per step. A plan is done only when `beac
 
 ## Accessibility requirements
 No `.vue` changes are planned. The tests verify what users rely on:
-- The wizard is fully usable by keyboard: Tab reaches each rule switch and the Previous, Next and Finish buttons in DOM order; Space toggles a switch; Enter activates a button; focus is never trapped
+- The wizard is fully usable by keyboard: Tab reaches each rule switch and the Previous, Next and Finish buttons in DOM order, including disabled ones; Space toggles a switch; Enter activates a button; focus is never trapped
+- Disabled controls are a cue, not a hole: they stay in Tab order, report `aria-disabled="true"`, and do nothing when activated by Space, Enter or a click (#195 makes the components do this; PR D waits for it)
 - Rule switches expose role `switch`, `aria-checked` and an accessible name
-- Disabled switches are reported as disabled (`disabled` today, `aria-disabled` after #121)
 
 Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `.agents/commands/accessibility.md` before it starts.
 
@@ -54,7 +56,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 | A — this plan | — (the plan file only) | `137-playwright-required-a` | — | standard |
 | B — docs and skills | 1–6 | `137-playwright-required-b` | A | standard |
 | C — backend e2e database | 7–9 | `137-playwright-required-c` | B | high: saving and loading the game (every request's database now goes through the new factory, so a gating bug could send real saves to the wrong database or drop data) |
-| D — Playwright tests | 10–14 | `137-playwright-required-d` | C. Closes #137 and #139 | standard |
+| D — Playwright tests | 10–14 | `137-playwright-required-d` | C and #195. Closes #137 and #139 | standard |
 
 **Building on PR #162** (merged): it already changed the done sentence in `AGENTS.md`, added the "Review risk" grill bullet and PRs-table column to `implementation-plan`, changed the template's per-PR Definition of done, and rewrote `execute-plan` section 4. Steps 1–3 add `beacon-playwright` on top of that text and keep everything #162 added.
 
@@ -107,7 +109,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Suggested commit message:** #137 Point the plan template's Definition of done at the required containers
 
 ### Step 3 — execute-plan runs Playwright (PR B)
-**Goal:** preflight runs every required container, playwright included; the verifier runs playwright after any step that adds or changes e2e specs or touches a `.vue` file in a flow; the per-PR Definition of done runs every required container.
+**Goal:** preflight runs every required container, playwright included; the verifier runs playwright after any step that changes what an e2e run depends on: specs and anything else under `frontend/e2e/`, `frontend/playwright.config.ts`, a `.vue` file in a flow, `beacon-infra/docker-compose-develop.yml`, or `backend/E2e/`; the per-PR Definition of done runs every required container.
 
 **Files:** `.agents/skills/execute-plan/SKILL.md`
 
@@ -176,7 +178,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Suggested commit message:** #137 Remove the remaining three-container done lists
 
 ### Step 6 — Plans get their own first PR (PR B)
-**Goal:** `implementation-plan`'s hand-off commits the plan by itself on the first PR's branch (`<issue>-<slug>-a`, a plan-only PR, review risk standard), and the template's PRs table always starts with that plan PR; `execute-plan` starts only once the plan is on `master` and works from the next PR. Later PRs then show only the code and edits to the merged plan, and the automated review (and CodeRabbit, on a high-risk plan) reviews the plan before any code is written.
+**Goal:** `implementation-plan`'s hand-off commits the plan by itself on the first PR's branch (`<issue>-<slug>-a`, a plan-only PR, review risk standard), and the template's PRs table always starts with that plan PR; `execute-plan` starts only once the plan is on `master` and works from the next PR. Both skills create branches with `git switch --no-track -c <branch> origin/master` and push the first time with `git push -u origin <branch>` (implementation-plan's step 5 hand-off and execute-plan's PR loop step 1), so a branch never pushes to `master`, matching `CLAUDE.md`. Later PRs then show only the code and edits to the merged plan, and the automated review (and CodeRabbit, on a high-risk plan) reviews the plan before any code is written.
 
 **Files:** `.agents/skills/implementation-plan/SKILL.md`, `.agents/skills/implementation-plan/TEMPLATE.md`, `.agents/skills/execute-plan/SKILL.md`
 
@@ -195,20 +197,22 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 
 **Manual tests (user):**
 1. **Do:** read the hand-off, the template's PRs table and execute-plan's preflight → **Expect:** a new plan ships alone as PR A, and execute-plan won't start until it's on `master`
+2. **Do:** `grep -rn "switch -c" .agents/skills` → **Expect:** every hit has `--no-track`
 
 **Suggested commit message:** #137 Ship every implementation plan as its own first PR
 
 ### Step 7 — Pick the e2e database per request (PR C)
 **Goal:** `backend/E2e/E2eDatabase.cs` decides whether the e2e database is enabled (flag on and not Production) and which database a request gets; the `IMongoDatabase` factory in `Program.cs` uses it, with `AddHttpContextAccessor`. Nothing else in `Program.cs` changes.
 
-**Files:** `backend/E2e/E2eDatabase.cs` (new), `backend/Program.cs`, `backend.Tests/E2eDatabaseTests.cs` (new), `backend/ProjectStructure.md`, `docs/adr/0003-e2e-database.md` (new)
+**Files:** `backend/E2e/E2eDatabase.cs` (new), `backend/Program.cs`, `backend.Tests/backend.Tests.csproj` (adds `Microsoft.AspNetCore.Mvc.Testing`), `backend.Tests/E2eDatabaseTests.cs` (new), `backend.Tests/E2eDatabaseWiringTests.cs` (new), `backend/ProjectStructure.md`, `docs/adr/0003-e2e-database.md` (new). `public partial class Program` is added for test hosting
 
 **Seams (pre-agreed):**
-- `E2eDatabase.IsEnabled(environment, configuration)` and `E2eDatabase.DatabaseNameFor(environment, configuration, httpContext)` — catches every gating combination; misses whether the factory really calls them (PR D's runs prove that)
+- `E2eDatabase.IsEnabled(environment, configuration)` and `E2eDatabase.DatabaseNameFor(environment, configuration, httpContext)` — catches every gating combination; misses whether the factory really calls them
+- The real DI wiring through `WebApplicationFactory<Program>` with a dummy Mongo connection string (the client connects lazily): resolve `IMongoDatabase` inside a request scope — catches the factory ignoring the selector; misses the Vite proxy dropping the header (step 11 checks that)
 
 **Automated tests:**
 - `beacon-vitest`: N/A
-- `beacon-xunit`: flag off with header → `beacon`; Production with flag and header → `beacon`; Development with flag, no header → `beacon`; Development with flag and header → `beacon-e2e`; Preview with flag and header → `beacon-e2e`
+- `beacon-xunit`: flag off with header → `beacon`; Production with flag and header → `beacon`; Development with flag, no header → `beacon`; Development with flag and header → `beacon-e2e`; Preview with flag and header → `beacon-e2e`. Wiring: with the flag on in Development, a request with the header resolves an `IMongoDatabase` named `beacon-e2e` and one without resolves `beacon`
 - `beacon-http-test-dev`: N/A (existing suite stays green on `beacon`)
 - `beacon-playwright`: N/A (title page test stays green)
 
@@ -222,18 +226,18 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Suggested commit message:** #137 Pick the e2e database per request behind E2E_DATABASE_ENABLED
 
 ### Step 8 — The cleanup route (PR C)
-**Goal:** `DELETE /api/E2e/Database` drops `beacon-e2e` and returns 200 with `BeaconResponse` success true; it returns 404 when the e2e database isn't enabled; if the drop throws, it returns 500 (not processed), following #29's status rule (200 with success false = processed and rejected; 400/500 = not processed). `public partial class Program` is added for test hosting.
+**Goal:** `DELETE /api/E2e/Database` drops `beacon-e2e` and returns 200 with `BeaconResponse` success true; it returns 404 when the e2e database isn't enabled; if the drop throws, it returns 500 (not processed), following #29's status rule (200 with success false = processed and rejected; 400/500 = not processed). It returns the existing `BeaconResponse`, so there's no new response DTO and nothing new to export to TypeScript.
 
 **#29 coordination:** once #29's PR A merges, `BeaconError` lives in `backend/Common/Models/` with a required `Code` (`ErrorCode` enum). If this PR merges after it, rebase and give any `BeaconError` here a `Code` (an existing one, or a new E2e code per `29-api-error-codes.md`); if this PR merges first, bravo converts this controller.
 
-**Files:** `backend/Controllers/E2e/E2eController.cs` and `Responses/` (new; not exported to TypeScript), `backend/Program.cs` (one line), `backend.Tests/backend.Tests.csproj` (adds `Microsoft.AspNetCore.Mvc.Testing`), `backend.Tests/E2eControllerTests.cs` (new)
+**Files:** `backend/Controllers/E2e/E2eController.cs` (new), `backend.Tests/E2eControllerTests.cs` (new)
 
 **Seams (pre-agreed):**
-- HTTP through `WebApplicationFactory<Program>` with a dummy Mongo connection string (the client connects lazily) — catches the route being reachable when it must not be; misses the real drop (PR D's global setup and teardown exercise it every run)
+- HTTP through `WebApplicationFactory<Program>` with a stand-in `IMongoClient` that records which databases are dropped and can be told to throw — catches the route being reachable when it must not be, dropping the wrong database, and reporting success on failure; misses a real Mongo drop (PR D's global setup and teardown exercise it every run). No test touches a shared database
 
 **Automated tests:**
 - `beacon-vitest`: N/A
-- `beacon-xunit`: Production with the flag → 404; Development without the flag → 404
+- `beacon-xunit`: Production with the flag → 404; Development without the flag → 404; Development with the flag → 200, success true, and the stand-in dropped exactly `beacon-e2e` and nothing else; Development with the flag and a throwing drop → 500
 - `beacon-http-test-dev`: N/A
 - `beacon-playwright`: N/A
 
@@ -265,7 +269,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Docs:** `.agents/commands/playwright.md` e2e database section
 
 **Manual tests (user):**
-1. **Do:** restart `backend-dev`, then `curl -X DELETE http://localhost:<backend port>/api/E2e/Database` → **Expect:** 200, success true
+1. **Do:** `docker compose -f beacon-infra/docker-compose-develop.yml up -d backend-dev` (recreates the container so it picks up the new flag; a plain restart keeps the old environment), wait for it to be ready, then `curl -X DELETE http://localhost:<backend port>/api/E2e/Database` → **Expect:** 200, success true
 2. **Do:** `grep E2E beacon-infra/docker-compose-preview.yml beacon-infra/docker-compose-deploy.yml` → **Expect:** no output
 
 **Suggested commit message:** #137 Enable the e2e database in the develop compose
@@ -294,18 +298,19 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Suggested commit message:** #137 Point Playwright at the e2e database and clean it each run
 
 ### Step 11 — Rules wizard happy path as a setup project (PR D)
-**Goal:** `e2e/rules-wizard.setup.ts` starts a new scenario, walks Basic → Summary with Next, presses Finish, sees the dashboard again with the wizard gone from settings, and saves the state to `e2e/.auth/locked-rules.json`. The config gains a `setup` project.
+**Goal:** `e2e/rules-wizard.setup.ts` starts a new scenario, walks Basic → Summary with Next, presses Finish, sees the dashboard again with the wizard gone from settings, and saves the state to `e2e/.auth/locked-rules.json`. The config gains a `setup` project. It then proves the save went through the Vite proxy into `beacon-e2e`: it reads the locked rules config's id from the saved state and calls `GET /api/Rules/GetRulesConfig/{id}` on the backend directly, which succeeds with the header and is not found without it.
 
 **Files:** `frontend/e2e/rules-wizard.setup.ts` (new), `frontend/playwright.config.ts`
 
 **Seams (pre-agreed):**
 - The UI through roles and accessible names (the New scenario button, buttons "Previous step" and "Complete wizard", the "Wizard steps" navigation) — catches the whole flow and the API save; misses rule details (steps 12–13)
+- The backend API, called directly with and without the header — catches the proxy dropping the header and writes landing in `beacon`; misses nothing new
 
 **Automated tests:**
 - `beacon-vitest`: N/A
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
-- `beacon-playwright`: the happy path
+- `beacon-playwright`: the happy path; the saved rules config is found in `beacon-e2e` and not in `beacon`
 
 **Accessibility:** N/A (no `.vue` changes; any bug found follows the bug rule)
 
@@ -317,12 +322,12 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Suggested commit message:** #137 Cover the rules wizard happy path as a Playwright setup project
 
 ### Step 12 — Keyboard-only wizard (PR D)
-**Goal:** `e2e/rules-wizard.spec.ts` completes the wizard using only Tab, Shift+Tab, Space and Enter, toggling one rule switch and checking that its `aria-checked` changes.
+**Goal:** `e2e/rules-wizard.spec.ts` completes the wizard using only Tab, Shift+Tab, Space and Enter, toggling one rule switch and checking that its `aria-checked` changes. On the first step, Tab reaches the disabled Previous button, which reports `aria-disabled="true"`, and Enter on it leaves the wizard on step 1. Needs #195 merged.
 
 **Files:** `frontend/e2e/rules-wizard.spec.ts` (new)
 
 **Seams (pre-agreed):**
-- The keyboard through roles — catches the StepWizard tab-order risk and focus traps; misses screen reader announcements (manual)
+- The keyboard through roles — catches the StepWizard tab-order risk, focus traps and disabled controls dropping out of Tab order; misses screen reader announcements (manual)
 
 **Automated tests:**
 - `beacon-vitest`: N/A
@@ -340,7 +345,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Suggested commit message:** #137 Cover the rules wizard by keyboard only
 
 ### Step 13 — Rule relationship in the wizard (PR D)
-**Goal:** switching on one rule of an incompatible pair (replicators and terraformingNebulae, as in `rules.http`) disables the other rule's switch, checked with `toBeDisabled()`, which accepts both `disabled` and `aria-disabled`.
+**Goal:** switching on one rule of an incompatible pair (replicators and terraformingNebulae, as in `rules.http`) disables the other rule's switch, checked with `toBeDisabled()` (which accepts `aria-disabled`), and the disabled switch is still reachable with Tab and Space on it leaves `aria-checked` unchanged.
 
 **Files:** `frontend/e2e/rules-wizard.spec.ts`
 
@@ -353,7 +358,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 - `beacon-http-test-dev`: N/A
 - `beacon-playwright`: the incompatible pair
 
-**Accessibility:** verifies disabled switches are reported as disabled
+**Accessibility:** verifies disabled switches are reported as disabled and stay in Tab order
 
 **Docs:** N/A
 
@@ -363,7 +368,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Suggested commit message:** #137 Cover an incompatible rule pair in the wizard
 
 ### Step 14 — Rider run config (PR D)
-**Goal:** `.run/(Develop) Playwright.run.xml` runs the `playwright` service of the develop compose, with `(Setup) Compose env` as its before-launch step; the README Playwright line mentions it.
+**Goal:** `.run/(Develop) Playwright.run.xml` runs the `playwright` service of the develop compose, with `(Setup) Compose env` as its before-launch step; the README Playwright line mentions it. The docs say the dev stack (`(Develop) Compose`) must already be running and ready: global setup calls the backend straight away, so on a cold start, restart dev and run it again.
 
 **Files:** `.run/(Develop) Playwright.run.xml` (new), `README.md`, `.agents/commands/playwright.md`
 
@@ -387,7 +392,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 
 ## Definition of done
 Per PR:
-- [ ] Every container marked required in `.agents/DOCS-INDEX.md` passes (`beacon-vitest`, `beacon-xunit`, `beacon-http-test-dev`, `beacon-playwright`)
+- [ ] Every container marked required in `.agents/DOCS-INDEX.md` passes
 - [ ] Manual tests for the PR's steps done by the user
 - [ ] `beacon-code-review` against `origin/master` done; findings fixed, ticketed or waived
 - [ ] Automated PR review (`REVIEW.md`) triaged
