@@ -6,5 +6,6 @@
     <mapping directory="$PROJECT_DIR$/../beacon-bravo" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/../beacon-charlie" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/../beacon-delta" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/../beacon-echo" vcs="Git" />
   </component>
 </project>
