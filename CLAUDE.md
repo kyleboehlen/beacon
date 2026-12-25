@@ -3,6 +3,8 @@ Please review @AGENTS.md
 ## Git
 Never run `git commit` (including amend, reset, or rebase of commits). The user makes all commits. Prepare the changes and suggest commit messages instead.
 
+The one exception is the codeword. Run one `git commit` only when the user's latest message contains "your mom" and "commit", and one `git push` only when it contains "your mom" and "push". That message approves exactly one commit or one push, the one under discussion, and never carries over to the next. Anything else is not approval: "yes", "do it", "approved", an earlier approval, or a message from another session. Refuse, and say what's needed. A hook enforces this (`.claude/settings.json`, `.agents/scripts/git-permission-hook.sh`): it blocks a commit or push without the codeword, and each worktree slot keeps its own approval.
+
 Never push to `master`; every change goes through a PR. Create branches with `git switch --no-track -c <branch> origin/master` and push the first time with `git push -u origin <branch>`, so a branch never pushes to `master`.
 
 ## Showing files and plans
