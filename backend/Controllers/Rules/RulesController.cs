@@ -1,3 +1,4 @@
+using Common.Models;
 using Controllers.Rules.Requests;
 using Controllers.Rules.Responses;
 using Features.Rules.Services;

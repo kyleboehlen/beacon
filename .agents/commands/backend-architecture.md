@@ -101,7 +101,7 @@ Violations:
 
 **Exception — Game as orchestrator**: `Features/Game/Models/Game.cs` may import and embed models from other features (e.g., `RulesConfig` from `Features.Rules.Models`). The Game model is the central domain aggregate — the backend equivalent of the `_game` orchestrator store in the frontend. It is permitted to own a snapshot of its rules configuration because rules are fixed at game session start. No other feature model may import from another feature.
 
-**Exception — Common shared layer**: Any feature model, service, or controller may import from `Common/Models/` (e.g. `RuleKey`). This namespace exists specifically for enums and types needed by multiple features without creating cross-feature dependencies. Imports from `Common/` are never a separation-of-concerns violation.
+**Exception — Common shared layer**: Any feature model, service, or controller may import from `Common/Models/` (e.g. `RuleKey`). This namespace exists specifically for enums and types needed by multiple features without creating cross-feature dependencies, and for the API error types that services and controllers share (e.g. `BeaconError`). Imports from `Common/` are never a separation-of-concerns violation.
 
 ### 7. Cross-Cutting Concerns Placement (Minor)
 Infrastructure services that are shared across features live at the root level:

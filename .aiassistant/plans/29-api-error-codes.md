@@ -24,6 +24,7 @@ Every error the API returns in a `BeaconResponse` carries a machine-readable cod
 - **Services reject a request by throwing `BeaconException`**, which carries the coded errors. Controllers catch only that type. Today they catch every `InvalidOperationException`, so an unrelated bug could show its internal message to a player.
 - **One error per broken rule.** Today violations are joined into one string. A player with two problems gets two toasts.
 - **`beaconApiCall` takes an optional `onError`.** Without it, toasts work as today. With it, the caller gets the errors and no toast is shown. The call still returns `false`.
+- **Every `/api` response is `Cache-Control: no-store`.** Rejections are 200s, so a cache could store a "not found" as if it were a normal page. Added after the plan merged; the user agreed on 2026-12-24. Reason in full: step 6 and the ADR.
 
 ### The codes
 
@@ -44,17 +45,19 @@ Every error the API returns in a `BeaconResponse` carries a machine-readable cod
 | `docs/adr/0004-coded-errors-in-beacon-response.md` | New: `BeaconResponse` over `ProblemDetails`, and what the HTTP statuses mean | 3 |
 | `.agents/commands/backend-architecture.md` | "Response wrapping" rule: the status convention, every error has an `ErrorCode`, codes are added with the endpoint that returns them | 3 |
 | `.agents/commands/http-tests.md` | Tests for a rejected request assert `errors[].code`, not only the message | 3 |
-| `frontend/src/entities/README.md` | API layer: failures return `false` and toast by default; an API function may accept and pass on `onError` | 7 |
-| `.agents/skills/implementation-plan/SKILL.md`, `TEMPLATE.md` | Each step decides its error codes | 8 |
+| `docs/adr/0004-coded-errors-in-beacon-response.md` | Why every `/api` response is `no-store`: a rejection is a 200, so a cache can't tell it from a normal page | 6 |
+| `.agents/commands/backend-architecture.md` | "Response wrapping" rule: `/api` responses are `no-store`, set in one place in `Program.cs`, with a link to the ADR | 6 |
+| `frontend/src/entities/README.md` | API layer: failures return `false` and toast by default; an API function may accept and pass on `onError` | 8 |
+| `.agents/skills/implementation-plan/SKILL.md`, `TEMPLATE.md` | Each step decides its error codes | 9 |
 
 ## Accessibility requirements
 N/A: no `.vue` changes. Errors keep using the existing toast component.
 
 ## Working beside other branches
 - **#137 (alpha)** adds `backend/Controllers/E2e/` returning `BeaconResponse<T>`. If it merges before PR A, step 3 also gives a code to any error that controller returns (the compiler finds them, because `Code` is `required`). If PR A merges first, alpha rebases onto this shape. That controller has no `.http` test, so if step 3 has to add a code there, settle with the user how to test it.
-- **#137 also edits `backend/Program.cs`** (the `IMongoDatabase` factory and one route block). Step 3 only touches the `InvalidModelStateResponseFactory` block.
-- **#137 owns `.agents/skills/` and `AGENTS.md`** until it merges, so step 8 waits for it.
-- **#114 (delta)** owns the stores. This plan doesn't touch them. Delta also edits the store sections of `frontend/src/entities/README.md`, so step 7 changes only its API layer section. Whoever merges second rebases.
+- **#137 also edits `backend/Program.cs`** (the `IMongoDatabase` factory and one route block). Step 3 only touches the `InvalidModelStateResponseFactory` block, and step 6 adds one middleware before `app.UseCors()`.
+- **#137 owns `.agents/skills/` and `AGENTS.md`** until it merges, so step 9 waits for it.
+- **#114 (delta)** owns the stores. This plan doesn't touch them. Delta also edits the store sections of `frontend/src/entities/README.md`, so step 8 changes only its API layer section. Whoever merges second rebases.
 
 ## PRs
 Smallest possible PRs, in merge order. Each one merges to `master` on its own and leaves it green and shippable.
@@ -62,9 +65,9 @@ Smallest possible PRs, in merge order. Each one merges to `master` on its own an
 | PR | Steps | Branch | Merges after | Review risk |
 |---|---|---|---|---|
 | Plan — this file only, no code | — | `29-api-error-codes-plan` | — | standard |
-| A — Backend error codes | 1–5 | `29-api-error-codes-a` | Plan | standard |
-| B — Frontend `onError` | 6–7 | `29-api-error-codes-b` | A | standard |
-| C — Planning skill asks for error codes | 8 | `29-api-error-codes-c` | B and #137 | standard |
+| A — Backend error codes | 1–6 | `29-api-error-codes-a` | Plan | standard |
+| B — Frontend `onError` | 7–8 | `29-api-error-codes-b` | A | standard |
+| C — Planning skill asks for error codes | 9 | `29-api-error-codes-c` | B and #137 | standard |
 
 All of them are standard risk: they change how errors are reported, not how a game is saved, loaded or validated, nor any rule math, device keys or `_game` coordination.
 
@@ -198,7 +201,33 @@ Today `GetRulesConfig/abc` throws an unhandled `FormatException` (confirmed on t
 
 **Suggested commit message:** `#29 Treat a badly formed rules config id as not found`
 
-### Step 6 — Handle an unreachable backend (PR B)
+### Step 6 — Tell caches not to store API responses (PR A)
+**Goal:** Every `/api` response is sent with `Cache-Control: no-store`.
+
+**Why:** This API answers "not found" and other rejections with HTTP 200, so a cache in front of the backend can't tell them from a normal page by their status. If it stored one, a player could keep being told that a rules template doesn't exist after it does, or see an old copy of saved data. Today the backend sends no `Cache-Control` header and there is no CDN in front of it, so nothing is broken. This is cheap insurance in case one is added.
+
+**Files:** `backend/Program.cs`, `backend/Http/rules.http`, `docs/adr/0004-coded-errors-in-beacon-response.md`, `.agents/commands/backend-architecture.md`
+
+One small middleware before `app.UseCors()` sets the header on requests under `/api`, so new endpoints get it without doing anything. A short comment gives the reason and points to the ADR.
+
+**Seams (pre-agreed):**
+- The API's response headers (HTTP) — catch a missing header on each kind of answer; miss a 500, which no endpoint returns on purpose
+
+**Automated tests:**
+- `beacon-vitest`: N/A
+- `beacon-xunit`: N/A (the HTTP tests see the header the backend really sends; the user agreed on 2026-12-24)
+- `beacon-http-test-dev`: red first: `Cache-Control` is `no-store` on a successful Hydrate, on Get for an unknown id (200, `success: false`), and on Create without `rulesConfig` (400)
+- `beacon-playwright`: N/A
+
+**Accessibility:** N/A (no `.vue` changes)
+
+**Docs:** the ADR (the why above, next to the 200 convention that causes it), `.agents/commands/backend-architecture.md`
+
+**Manual tests (user):** N/A. The HTTP tests prove it.
+
+**Suggested commit message:** `#29 Tell caches not to store API responses`
+
+### Step 7 — Handle an unreachable backend (PR B)
 **Goal:** When the backend can't be reached, `beaconApiCall` shows the generic toast and returns `false` instead of throwing.
 
 **Files:** `frontend/src/shared/api/useBeaconApi.ts`, `frontend/src/shared/api/useBeaconApi.spec.ts` (new)
@@ -216,14 +245,14 @@ A 200 response whose body isn't JSON is handled the same way.
 
 **Accessibility:** N/A (no `.vue` changes)
 
-**Docs:** N/A (step 7 updates the README for the finished behavior)
+**Docs:** N/A (step 8 updates the README for the finished behavior)
 
 **Manual tests (user):**
 1. **Do:** stop `backend-dev`, then open the rules wizard → **Expect:** an error toast, and no uncaught error in the browser console. The wizard's own "Failed to load rules configuration" toast also shows, as it does today for a failed call
 
 **Suggested commit message:** `#29 Treat an unreachable backend as a failed API call`
 
-### Step 7 — Let callers react to errors with `onError` (PR B)
+### Step 8 — Let callers react to errors with `onError` (PR B)
 **Goal:** A caller that passes `onError` to `beaconApiCall` gets the coded errors, and no toast is shown.
 
 **Files:** `frontend/src/shared/api/useBeaconApi.ts`, `frontend/src/shared/api/useBeaconApi.spec.ts`, `frontend/src/shared/models/index.ts`, `frontend/src/entities/README.md`
@@ -255,7 +284,7 @@ A 200 response whose body isn't JSON is handled the same way.
 
 **Suggested commit message:** `#29 Let API callers handle errors by code`
 
-### Step 8 — Plans decide their error codes (PR C)
+### Step 9 — Plans decide their error codes (PR C)
 **Goal:** The `implementation-plan` skill settles each step's error codes, as it does tests.
 
 **Blocked:** starts only after #137 merges, because it owns `.agents/skills/` until then. `beacon prime` says when it's clear.
@@ -295,3 +324,11 @@ Whole plan (checked on the last PR):
 ## Deferred
 - Game API save rejection codes → #119
 - Retrying failed saves with `onError` → #119
+
+## Session handoff
+- **Where:** PR A, branch `29-api-error-codes-a`, worktree `beacon-bravo`. Step 1 finished but not committed. The plan PR (#163) is merged.
+- **Done in step 1:** `BeaconError` moved, `ProjectStructure.md` and `backend-architecture.md` updated, generated types unchanged, all three containers green, verifier says ready for commit.
+- **Next action:** once step 1 is committed, start step 2 from the lookahead in `.scratch/plans/29/step-2/` (no blocking drift).
+- **Waiting on the user:** reviewing and committing step 1.
+- **Plan changed since it merged:** step 6 (`no-store`) added to PR A; the old steps 6–8 are now 7–9.
+- **Running the stack:** started with plain compose, so `backend-dev` runs `dotnet watch`. When its log asks "Do you want to restart your app?", restart the `backend-dev` service.

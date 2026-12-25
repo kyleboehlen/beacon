@@ -1,12 +1,7 @@
+using Common.Models;
 using TypeGen.Core.TypeAnnotations;
 
 namespace Controllers;
-
-[ExportTsInterface]
-public class BeaconError
-{
-    public required string Message { get; set; }
-}
 
 [ExportTsInterface]
 public class BeaconResponse<T>
