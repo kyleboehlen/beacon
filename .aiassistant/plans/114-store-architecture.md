@@ -1,335 +1,318 @@
-e# Plan: Store architecture — single ownership and immutable, game-driven persistence (#114)
+# Plan: Store architecture — single ownership and an append-only transaction log (#114)
 
 ## Goal
-Every fact in the frontend game state has exactly one owner. The persisted game holds only reference data (locked rules, filtered tech definitions) and **committed** transactions, which are immutable once committed. Drafts (the econ round in progress) never enter the game; they survive a reload through econ's own local draft storage. `_game` coordinates only actions and derived state that span domains, and features call entity stores directly for single-domain actions. The game store architecture docs describe all of this accurately.
+Every fact in the frontend game state has exactly one owner. `_game` owns reference data (locked rules, filtered tech definitions). Each domain entity owns its committed transactions, which never change once committed, and its draft. Everything else, including the CP balance, is derived from transactions. `_game` coordinates only what spans domains, and features call entity stores directly for single-domain actions. The entity READMEs describe all of this accurately.
 
 ## Links
-- Issue: #114 (parent: #74). Merges after #117, which makes the HTTP container green.
+- Issue: #114 (parent: #74). #117, which it waited for, has merged.
 - Parent plan: `.aiassistant/plans/74-econ-tech-tree-dashboard.md` (Phase 1.5)
-- Architecture scan: candidates A (Game document as the persistence module), B (remove the `gameStore.econ` facade), C (one rule lookup) and D (one upgrade-cost derivation) adopted; E (`rulesForCategory`) rejected
-- Follow-ups: #119 (backend Game API + save status UI), #120 (audit/correction transactions), #115 / #116 (Phase 2)
+- Roadmap: `.aiassistant/plans/roadmap.md` (phase 1; first ticket in the delta lane)
+- Architecture scan (2026-12-12): candidates B (remove the `gameStore.econ` facade) and D (one upgrade-cost derivation) adopted; A (Game document as the persistence module) is split: `loadGame`/`toGame` here, saving in #119; C (one rule lookup) dropped; E (`rulesForCategory`) rejected. Re-run on 2026-12-23: A–E still hold, and it found two problems outside this plan. With a rule off, the tech levels it gates (`gatedFromLevel`) can still be bought; and the bid is never deducted from CP. Step 7's and step 8's tests describe today's behavior there and don't endorse it.
+- Related: #116 (next in the lane), #119 (Game API), #61 (round summary and commit), #146 (refits), #118 (removes `Status` from rules configs)
 
 ## Out of scope
-- Backend Game endpoints, the API adapter, the save status indicator and retry UI → #119
-- Correcting committed transactions → #120 (for now, users are assumed not to make mistakes)
-- Multiple levels of one tech per round → #115 (current one-per-tech staging rule is kept)
+- Saving and loading through a `GamePersistence` adapter, commit-triggered saves, persisting only the econ draft, and the game-persistence ADR → #119. Until then, today's `persist` settings keep a reload in the same browser working.
+- The carry-over limit (the forfeited amount) → #61. Refits → #146.
+- Bug: tech levels blocked by a switched-off rule can still be bought (Attack 4, Fast 2, Terraform 2, Exploration 2) → #119, which rewrites that filter on the backend
+- Bug: the bid is saved with the round but never deducted from CP → #116, which builds the Bid step. Step 8 leaves one place to add it.
+- Blocking overspending, and more than one level of a tech per round → #115
+- Correcting committed transactions → #120
+- `RulesConfig.Status` and `useRulesConfigStore.setStatus` → #118. Leave them alone here; whichever of the two PRs merges second rebases.
+- `shared/ui/tech-level-tree` → #100
+- `findRuleOption` in the rules entity → dropped, no ticket. Its only caller would be `filterTechDefinitionsByRules`, which #119 deletes. Code that needs a rule after the lock reads it directly (for example `game.rules.msPipelines`).
 - `rulesForCategory` returning a new computed per call → rejected, no ticket
 
 ## Decisions
-- **Four kinds of state.** Reference data is owned by `_game` and immutable after the rules lock. The committed log is owned by the domain entity and append-only. The draft is owned by the domain entity and editable or discardable. Derived state is `computed` and never stored; when it spans domains, it lives in `_game`.
-- **`_game` owns reference data** (`rules`, `techDefinitions`), because several domains need it (econ now, ships later). Entity stores never read `_game`; `_game` hydrates them.
+- **Four kinds of state.** Reference data is owned by `_game` and doesn't change after the rules lock. The committed log is owned by the domain entity and append-only. The draft is owned by the domain entity and can be edited or discarded. Derived state is `computed` and never stored; when it spans domains, it lives in `_game`.
+- **CP is the running total of transactions.** Anything that moves CP is a transaction: income, purchases, and later refits and the CP forfeited at the start of an econ round. The running total therefore *is* the carry-over. There is no per-round opening balance, no stored carry-over, and no adjustment calculated at the end of a round. A rule that takes CP away adds a transaction. ADR: `docs/adr/0003-cp-is-the-sum-of-transactions.md` (step 8).
+- **CP above 30 is forfeited at the start of an econ round** (user, 2026-12-23; rules 7.1.1 and 7.5.2). The first thing an econ round records is its forfeited amount: whatever the CP balance has above 30, before any income. Refits (9.11.3) happen between econ rounds and are paid from the ordinary CP balance, so a player can finish a round with more than 30 CP to pay for them. There is no refit budget. #114 builds neither; it only guarantees that both can be added as transactions.
+- **Transactions aren't econ-only.** Refits (#146) happen between econ rounds. Nothing in `_game` may assume that every transaction belongs to econ or is written by an econ round commit.
+- **`_game` owns reference data** (`rules`, `techDefinitions`) because several domains need it. Entity stores never read `_game`; `_game` passes data into them.
 - **After the rules lock, `game.rules` is the only source of truth.** `rulesConfigStore` is the rules wizard's draft and is cleared once the lock succeeds.
-- **The `gameStore.econ` facade is removed.** It was pure forwarding (a Middle Man) and caused the stale-object bug. This reverses the current `_game/README.md` line about orchestration facades.
-- **Persistence is whole-document and immutable.** `toGame()` assembles reference data plus committed transactions, never drafts. The persistence adapter `saveGame(game)` rejects a save unless the stored transaction log is a prefix of the incoming one (unchanged, same order), and accepts appended transactions only. Re-saving an identical game is a no-op. #119's backend enforces the same rule. No version field is needed; the prefix check catches divergent tabs.
-- **Saving is triggered by commits** (`lockRulesConfig`, `commitEconRound`), not by watching state. The store commits and freezes first, then saves. A failed save leaves the commit in place and marks `saveStatus = 'failed'`; the retry and UI come with #119.
-- **The econ draft persists to econ's own localStorage entry** (draft fields only, under a new key so old full-store data is never hydrated).
-- **No migration of old saved data:** saved games in the browser reset once.
-- **A new ADR** (the next number in `docs/adr/`) "The Game document is the unit of persistence; committed transactions are immutable" (step 12).
+- **Separate entity stores, called directly** (user, 2026-12-23). If something touches only one domain, call that entity's store. If it touches more than one, call `_game`. So the `gameStore.econ` facade is removed: it only forwarded calls, and it caused the stale-object bug. This reverses the `_game/README.md` line about orchestration facades. Rejected: keeping the facade (every new econ, ship and fleet action would be written twice), and one store split across files (it loses entity ownership, and parallel lanes would collide in it).
+- **`loadGame(game)` and `toGame()` use the backend `Game` shape exactly,** so #119 can save and load without changing `_game`.
+- **Resuming a draft:** if a non-empty draft exists, the econ button reads "Resume Econ Round" and opens the wizard on it. "Cancel Round" is the only way to discard a draft. With no draft, the button reads "New Econ Round" (2026-12-12).
+- **Loading a game clears every store first** (user, 2026-12-23). `loadGame` starts with `clearGame()`, so nothing from another game, drafts included, is left behind.
+- **Players never see the storage mechanism** (user, 2026-12-23). No error handling or UI for a game that can't be restored; starting over gives them a new game.
 
 ## Docs to update
 | Doc | Change | Step |
 |---|---|---|
-| `frontend/src/entities/_game/README.md` | Remove the "orchestration facades (`gameStore.econ.*`)" rule; say features call entity stores for single-domain actions and `_game` only for cross-domain ones | 3 |
-| `frontend/src/entities/README.md` | The four kinds of state; committed transactions are frozen/append-only; drafts are entity-owned; hydration via `hydrate()` only from `_game` | 7 |
-| `frontend/src/entities/_game/README.md` | `_game` owns reference data; `loadGame`/`toGame`; `game.rules` is the truth after lock; one derivation for tech levels/spend | 10 |
-| `backend/ProjectStructure.md` | Check "Game as Orchestrator" still matches the frontend description; change only if it disagrees | 10 |
-| `docs/adr/<next number>-game-document-persistence.md` | New ADR (whole-document saves, prefix-immutability rule, drafts never persisted, commits trigger saves) | 12 |
-| `frontend/src/entities/_game/README.md` | Persistence section: adapter, commit-triggered saves, link to the game-persistence ADR | 12 |
-| `frontend/src/entities/README.md` | Draft persistence belongs to the owning entity's own storage | 13 |
-| `.agents/DOCS-INDEX.md` | List `docs/adr/0001-...` | 12 |
+| `frontend/src/entities/_game/README.md` | Remove the "orchestration facades (`gameStore.econ.*`)" rule. Features call entity stores for single-domain actions, and `_game` only for cross-domain ones | 1 |
+| `frontend/src/entities/README.md` | Store sections only: the four kinds of state; committed transactions are frozen and append-only; drafts are entity-owned; only `_game` calls `hydrate()`. **Don't touch the API layer section**: #29 is editing it; whoever merges second rebases | 5 |
+| `GLOSSARY.md` | New "Economy" section: Transaction, Econ round, Draft, Carry-over, Forfeited CP (text in step 5) | 5 |
+| `docs/adr/0003-cp-is-the-sum-of-transactions.md` | New ADR. If 0003 is taken by then, use the next free number | 8 |
+| `frontend/src/entities/_game/README.md` | `_game` owns reference data; CP is the sum of transactions (link the ADR); one derivation of tech levels and spend | 8 |
+| `frontend/src/entities/_game/README.md` | `loadGame`/`toGame`; `_game` holds no copy of an entity's log | 9 |
+| `backend/ProjectStructure.md` | Check that "Game as Orchestrator" still matches the frontend description; change it only if it disagrees | 9 |
+| `frontend/src/entities/_game/README.md` | `game.rules` is the only rules source after the lock | 10 |
+
+`AGENTS.md` and `.agents/skills/` belong to the alpha lane; this plan doesn't touch them.
 
 ## Accessibility requirements
-No new UI. Steps 3, 4 and 6 change `.vue` script bindings only (no new elements). The `beacon-code-review` Accessibility axis still runs on every touched `.vue` file. Problems it finds that predate #114 are ticketed, not fixed here. The save status indicator (with its `role="status"` / `aria-live` requirements) is #119.
-
-## Resolved: resuming a draft after reload (Q19)
-`EconPanel`'s `isWizardOpen` is component state, so after a reload the wizard is closed. **Decided (2026-12-12):** if a non-empty draft exists, the button reads "Resume Econ Round" and opens the wizard on that draft; "Cancel Round" is the only way to discard a draft. With no draft, the button reads "New Econ Round".
+No new elements. Steps 1–4 change `.vue` bindings and one button's label.
+- The econ button stays the same native `<button>` in the same place in the tab order. Its visible text is its accessible name, so it must say what it does: "New Econ Round" or "Resume Econ Round" (WCAG 2.4.6, 4.1.2). No `aria-label` that differs from the visible text (2.5.3).
+- Playwright tests find controls by role and accessible name. A control that can't be found that way is reported as an accessibility bug.
+- The `beacon-code-review` Accessibility axis runs on every `.vue` file touched. Problems that predate #114 are ticketed, not fixed here.
 
 ## PRs
-| PR | Steps | Branch | Merges after |
-|---|---|---|---|
-| 1 — Rule lookup in the rules entity | 1–2 | `114-1-rule-lookup` | #117 |
-| 2 — Remove the `gameStore.econ` facade | 3 | `114-2-remove-econ-facade` | PR 1 |
-| 3 — Econ owns its log and draft | 4–7 | `114-3-econ-log-and-draft` | PR 2 |
-| 4 — `_game` owns reference data | 8–10 | `114-4-game-reference-data` | PR 3 |
-| 5 — Immutable, commit-triggered persistence | 11–14 | `114-5-game-persistence` | PR 4 |
+| PR | Steps | Branch | Merges after | Review risk |
+|---|---|---|---|---|
+| Plan — planning docs only, no code | — | `114-store-architecture-plan` | — | standard |
+| A — Remove the `gameStore.econ` facade | 1 | `114-a-remove-econ-facade` | Plan | standard: only forwarding is removed; `_game` coordinates the round commit as before |
+| B — Econ owns its log and draft | 2–6 | `114-b-econ-log-and-draft` | A; step 6 also needs #137 | high: changes how rounds are committed to the transaction history |
+| C — `_game` owns reference data | 7–10 | `114-c-game-reference-data` | B | high: `_game` coordination, and the math behind `cpBalance` |
+
+Each branch is cut from the latest `origin/master` after the previous PR has merged. No stacked PRs.
 
 ## Steps
 
-### Step 1 — Rules entity exports a rule lookup (PR 1)
-**Goal:** a pure `findRuleOption(rules: RulesConfig, key: RuleKey): RuleOption<boolean> | undefined`, exported from `@/entities/rules`, built on the existing `buildRuleMap` logic.
+No step changes the backend, so `beacon-xunit` and `beacon-http-test-dev` get no new tests, and there are no new log lines or API error codes. They must still pass. No step adds a rule-driven value or action, so no ruletips are due.
 
-**Files:** `frontend/src/entities/rules/models/ruleLookup.ts` (new), `frontend/src/entities/rules/models/useRulesConfigStore.ts` (use it), `frontend/src/entities/rules/index.ts`
+### Step 1 — Remove the `gameStore.econ` facade (PR A)
+**Goal:** `EconPanel` and `TechTreeChart` call `useEconStore` for econ-only actions and state. Committing a round stays `gameStore.commitEconRound()`. The `econ` object is deleted from `_game`.
 
-**Seams (pre-agreed):**
-- `findRuleOption` (vitest) — catches lookup by key with a plain rules object; misses store reactivity (covered by the existing store spec)
-
-**Automated tests:**
-- `beacon-vitest`: finds an option by key; returns `undefined` for a key the config doesn't have; ignores non-rule properties (`id`, `status`, `ruleRelationships`). Existing `useRulesConfigStore.spec.ts` stays green.
-- `beacon-xunit`: N/A · `beacon-http-test-dev`: N/A
-
-**Accessibility:** N/A · **Docs:** N/A
-
-**Manual tests (user):** N/A (no behavior change)
-
-**Suggested commit message:** Export findRuleOption from the rules entity
-
-### Step 2 — `_game` gates tech definitions with the rule lookup (PR 1)
-**Goal:** `filterTechDefinitionsByRules` uses `findRuleOption` instead of scanning `Object.values(rulesConfig)`. Behavior unchanged.
-
-**Files:** `frontend/src/entities/_game/models/useGameStore.ts`, `frontend/src/entities/_game/models/useGameStore.spec.ts` (new)
+**Files:** `frontend/src/entities/_game/models/useGameStore.ts`, `frontend/src/widgets/econ-panel/ui/EconPanel.vue` + spec, `frontend/src/features/tech-tree/ui/TechTreeChart.vue` + spec, `frontend/src/entities/_game/README.md`
 
 **Seams (pre-agreed):**
-- `useGameStore.lockRulesConfig()` with the rules and econ APIs mocked at `vi.mock` (vitest) — catches which tech definitions end up on `game.techDefinitions`; misses the HTTP layer
+- `EconPanel` and `TechTreeChart` component specs — catch that UI events reach the right store action; miss store internals
 
 **Automated tests:**
-- `beacon-vitest` (characterization first, then refactor): ungated tech kept; gated tech kept when the gate rule is on; gated tech with `gatedFromLevel` kept when the rule is off; gated tech without `gatedFromLevel` dropped when the rule is off; tech gated on a rule missing from the config dropped.
-
-**Accessibility:** N/A · **Docs:** N/A
-
-**Manual tests (user):**
-1. **Do:** New scenario → rules wizard with Alternate Empires off → complete. → **Expect:** dashboard tech tree has no Missile Boats, Jamming or Fast Battle Cruiser rows.
-
-**Suggested commit message:** Gate tech definitions with findRuleOption
-
-### Step 3 — Remove the `gameStore.econ` facade (PR 2)
-**Goal:** `EconPanel` and `TechTreeChart` call `useEconStore` for single-domain econ actions (set mineral/colony income, set bid, stage/unstage, start/cancel round). The round commit stays `gameStore.commitEconRound()`. The `econ` facade is deleted from `_game`.
-
-**Files:** `useGameStore.ts`, `frontend/src/widgets/econ-panel/ui/EconPanel.vue` + spec, `frontend/src/features/tech-tree/ui/TechTreeChart.vue` + spec, `frontend/src/entities/_game/README.md`
-
-**Seams (pre-agreed):**
-- Component specs for `EconPanel` and `TechTreeChart` (vitest) — catch that UI events reach the right store action; miss store internals
-
-**Automated tests:**
-- `beacon-vitest`: red first by pointing the existing spies at `useEconStore` (and `gameStore.commitEconRound` for commit) instead of `gameStore.econ`; green after the components switch. The new mineral-income regression test from PR #110 keeps passing.
+- `beacon-vitest`: red first, by pointing the existing spies at `useEconStore` (and at `gameStore.commitEconRound` for the commit); green once the components switch. The mineral income regression test keeps passing.
+- `beacon-playwright`: N/A (no change to the flow)
 
 **Accessibility:** script-only change; no new requirements.
 
-**Docs:** `_game/README.md` facade rule (see Docs to update).
+**Docs:** `_game/README.md`, facade rule.
 
 **Manual tests (user):**
-1. **Do:** Open the econ wizard, enter mineral income 7, colony income 3 and bid 2, stage one tech upgrade, then finish. → **Expect:** the inputs show what you typed, the summary shows the same values, and after finishing the dashboard tech tree shows the upgrade.
-2. **Do:** Open the wizard again and press Cancel Round. → **Expect:** the wizard closes; reopening shows empty inputs.
+1. **Do:** Open the econ wizard, enter mineral income 7, colony income 3 and bid 2, stage one tech upgrade, then finish. → **Expect:** the summary shows the values you typed, and the dashboard tech tree shows the upgrade afterwards.
+2. **Do:** Open the wizard again, enter income, press Cancel Round, then reopen it. → **Expect:** the inputs are empty.
 
-**Suggested commit message:** Remove the gameStore.econ facade in favor of direct econ store calls
+**Suggested commit message:** #114 Remove the gameStore.econ facade in favor of direct econ store calls
 
-### Step 4 — Derive the current round number (PR 3)
-**Goal:** econ exposes `currentRound` (`econRounds.length + 1`). The draft no longer stores `round`; commit stamps it.
+### Step 2 — Derive the current round number (PR B)
+**Goal:** econ exposes `currentRound` (`econRounds.length + 1`). The draft no longer stores `round`; the commit stamps it.
 
-**Files:** `frontend/src/entities/econ/models/useEconStore.ts` + spec, `frontend/src/entities/econ/models/types.ts` (draft type, for example `EconRoundDraft`), `EconPanel.vue` (header binding), `useGameStore.ts` (if it reads `activeRound.round`)
+**Files:** `frontend/src/entities/econ/models/useEconStore.ts` + spec, `frontend/src/entities/econ/models/types.ts` (draft type `EconRoundDraft`), `EconPanel.vue` (header binding)
 
 **Seams (pre-agreed):**
-- `useEconStore` public interface (vitest) — catches round numbering across commits; misses UI
+- `useEconStore` public interface — catches round numbering across commits; misses UI
 
 **Automated tests:**
-- `beacon-vitest`: `currentRound` is 1 initially, 2 after one commit; committed rounds carry sequential round numbers; tech upgrades committed in a round carry that round number.
+- `beacon-vitest`: `currentRound` is 1 at first and 2 after one commit; committed rounds and their tech upgrades carry the right round number; a leftover `round` in a draft restored from an older save doesn't override the stamped one.
+- `beacon-playwright`: N/A (step 6 reads the header)
 
 **Accessibility:** binding change only. **Docs:** N/A
 
 **Manual tests (user):**
-1. **Do:** Commit two econ rounds. → **Expect:** the wizard header reads "Econ Round 1", then "Econ Round 2", then "Econ Round 3" when opened again.
+1. **Do:** Commit two rounds, opening the wizard each time. → **Expect:** the header reads "Econ Round 1", then 2, then 3.
 
-**Suggested commit message:** Derive the current econ round from the committed log
+**Suggested commit message:** #114 Derive the current econ round from the committed log
 
-### Step 5 — Staged upgrades as an array (PR 3)
-**Goal:** `pendingUpgrades` (a `Map` keyed by `tech:spaceWreck`) becomes `stagedUpgrades`, an array. The existing rule is kept: one staged upgrade per tech per space-wreck flag. The custom `Map` serializer goes away.
+### Step 3 — Staged upgrades as an array (PR B)
+**Goal:** `pendingUpgrades` (a `Map` keyed by `tech:spaceWreck`) becomes the array `stagedUpgrades`. The existing rule stays: one staged upgrade per tech per space-wreck flag. The custom `Map` serializer goes; econ uses plain `persist: true` until #119.
 
 **Files:** `useEconStore.ts` + spec, `useGameStore.ts` (readers), `EconPanel.vue` (`.size` → `.length`), `TechTreeChart.spec.ts` if it seeds staging
 
 **Seams (pre-agreed):**
-- `useEconStore` public interface (vitest) — catches staging/unstaging rules; misses UI
+- `useEconStore` public interface — catches the staging rules; misses UI
 
 **Automated tests:**
-- `beacon-vitest`: stage adds; staging the same tech + flag twice is rejected (returns `false`); same tech with the other space-wreck flag is allowed; unstage removes only the matching entry.
+- `beacon-vitest`: staging adds; staging the same tech and flag twice returns `false` and adds nothing; the same tech with the other flag is allowed; unstaging removes only the matching entry; staged upgrades survive a persist and restore round trip.
+- `beacon-playwright`: N/A (covered in step 6)
 
 **Accessibility:** binding change only. **Docs:** N/A
 
 **Manual tests (user):**
-1. **Do:** In the econ wizard, stage an upgrade, unstage it, stage it again, then reload the page and reopen the wizard. → **Expect:** staging toggles correctly and no console errors appear after reload.
+1. **Do:** Stage an upgrade, unstage it, then stage it again. → **Expect:** the tree and the summary count follow each click, with no console errors.
 
-**Suggested commit message:** Store staged tech upgrades as an array
+**Suggested commit message:** #114 Store staged tech upgrades as an array
 
-### Step 6 — Discard the draft explicitly (PR 3)
-**Goal:** econ gets `discardDraft()`; `createNewRound()` is removed. Per Q19: when a non-empty draft exists, `EconPanel` offers "Resume Econ Round" instead of "New Econ Round", and "Cancel Round" calls `discardDraft()`.
+### Step 4 — Resume or discard a draft (PR B)
+**Goal:** a half-entered round is only ever lost by cancelling it. Econ gets `hasDraft` (any income or bid above 0, or any staged upgrade) and `discardDraft()`, which replaces `createNewRound()`. `EconPanel` shows "Resume Econ Round" when `hasDraft` is true, and opening the wizard no longer resets the draft.
 
 **Files:** `useEconStore.ts` + spec, `EconPanel.vue` + spec
 
 **Seams (pre-agreed):**
-- `useEconStore` public interface; `EconPanel` component spec (vitest)
+- `useEconStore` public interface — catches what counts as a draft and what a discard resets
+- `EconPanel` component spec — catches the label, resuming and cancelling; misses a real reload (step 6)
 
 **Automated tests:**
-- `beacon-vitest`: `discardDraft` resets draft inputs and staged upgrades and leaves the committed log untouched; `EconPanel` shows "Resume Econ Round" when the draft is non-empty and opens it unchanged; Cancel discards.
+- `beacon-vitest`: `hasDraft` is false for an untouched draft and true for each kind of input; `discardDraft` resets inputs and staged upgrades and leaves the committed log alone; the button label follows `hasDraft`; resuming opens the wizard with the values unchanged; Cancel Round discards.
+- `beacon-playwright`: N/A (step 6)
 
-**Accessibility:** the button keeps its element and focus behavior; only its label text changes. The label must describe the action ("Resume Econ Round") for screen readers.
+**Accessibility:** the button label rules above.
 
 **Docs:** N/A
 
 **Manual tests (user):**
-1. **Do:** Start a round, enter income, close the wizard with Cancel. → **Expect:** reopening starts empty, labelled "New Econ Round".
-2. **Do:** Start a round, enter income, reload the page. → **Expect:** after step 13 lands, the button reads "Resume Econ Round" and reopens with your values. Before step 13, the draft isn't persisted yet, so this check belongs to PR 5.
+1. **Do:** Enter income, then reload the page and open the Econ tab. → **Expect:** the button reads "Resume Econ Round" and the wizard opens with your values. This works now, because econ still persists its whole store.
+2. **Do:** Press Cancel Round. → **Expect:** the button reads "New Econ Round" and the wizard opens empty.
+3. **Do:** With the keyboard only, Tab to the button and press Enter. → **Expect:** it opens the wizard in both states.
 
-**Suggested commit message:** Replace createNewRound with discardDraft and resume existing drafts
+**Suggested commit message:** #114 Resume an unfinished econ round and discard it only on cancel
 
-### Step 7 — Committed econ transactions are immutable (PR 3)
-**Goal:** `commitActiveRound` becomes `commitDraft()`, which appends frozen, `readonly`-typed entries. Add `hydrate({ econRounds, techUpgrades })` (replaces the log, frozen) and `toSnapshot()` (committed log only). Rename `clearEconState` to `clear()`. There are no actions that edit or delete committed entries.
+### Step 5 — Committed transactions never change (PR B)
+**Goal:** `commitActiveRound` becomes `commitDraft()`, which appends frozen, `readonly`-typed entries. Add `hydrate({ econRounds, techUpgrades })` (replaces the log, frozen, and leaves the draft alone) and `toSnapshot()` (the committed log only). `clearEconState` becomes `clear()`. No action edits or deletes a committed entry. Entries restored from the browser are frozen too, through the persistence plugin's `afterHydrate` hook.
 
-**Files:** `useEconStore.ts` + spec, `types.ts` (readonly types), `useGameStore.ts` (call sites), `frontend/src/entities/README.md`
-
-**Seams (pre-agreed):**
-- `useEconStore` public interface (vitest)
-
-**Automated tests:**
-- `beacon-vitest`: commit appends and clears the draft; earlier entries are unchanged after later commits; committed entries are frozen (`Object.isFrozen`); `toSnapshot()` contains no draft data; `hydrate()` replaces the log and leaves the draft alone.
-
-**Accessibility:** N/A · **Docs:** `entities/README.md` (see Docs to update)
-
-**Manual tests (user):**
-1. **Do:** Commit a round, then open Vue devtools and try editing a committed round's `mineralIncome`. → **Expect:** the value doesn't change.
-
-**Suggested commit message:** Make committed econ transactions immutable with commitDraft, hydrate and toSnapshot
-
-### Step 8 — `_game` is the only owner of tech definitions (PR 4)
-**Goal:** delete `econStore.techDefinitions`, `econStore.techState` and `setTechDefinitions`. `econStore.fetchTechDefinitions()` returns definitions without storing them. `_game.techState` (from `game.techDefinitions`) is the only one.
-
-**Files:** `useEconStore.ts` + spec, `useGameStore.ts` + spec, `TechTreeChart.spec.ts`, `DashboardPanel.spec.ts`
+**Files:** `useEconStore.ts` + spec, `types.ts` (readonly types), `useGameStore.ts` (call sites), `frontend/src/entities/README.md`, `GLOSSARY.md`
 
 **Seams (pre-agreed):**
-- `useGameStore` public interface; component specs (vitest)
+- `useEconStore` public interface, with the persistence plugin installed for the restore test — catches changed history; misses real browser storage (step 6)
 
 **Automated tests:**
-- `beacon-vitest`: `lockRulesConfig` puts filtered definitions only on `game.techDefinitions`; `techState` reflects committed + staged levels; econ store has no tech definition state.
+- `beacon-vitest`: a commit appends the round and its upgrades and empties the draft; earlier entries are unchanged after later commits; committed and hydrated entries are frozen (`Object.isFrozen`), including after a restore; changing the input passed to `hydrate` afterwards doesn't change the log; `toSnapshot()` contains no draft data.
+- `beacon-playwright`: N/A (step 6)
 
-**Accessibility:** N/A · **Docs:** N/A
+**Accessibility:** N/A
+
+**Docs:** `entities/README.md`, store sections only. `GLOSSARY.md`, "Economy":
+- **Transaction:** a committed record of something that happened in a game. It never changes afterwards. _Avoid_: entry, snapshot
+- **Econ round:** one player's transactions for one Economic Phase. _Avoid_: econ turn
+- **Draft:** an **Econ round** the player is still entering. It can be edited or discarded. _Avoid_: pending round, active round
+- **Carry-over:** the CP left after an **Econ round**, available in the next one and limited by the rules. _Avoid_: opening balance
+- **Forfeited CP:** the CP above the **Carry-over** limit of 30 that a player loses at the start of an **Econ round**, before collecting income. _Avoid_: refit budget, excess
 
 **Manual tests (user):**
-1. **Do:** New scenario → lock rules → open the econ wizard's technology step. → **Expect:** the same techs as the dashboard tree.
+1. **Do:** Commit a round, then try to edit its `mineralIncome` in Vue devtools. Reload and try again. → **Expect:** the value doesn't change either time.
 
-**Suggested commit message:** Make _game the only owner of tech definitions
+**Suggested commit message:** #114 Make committed econ transactions immutable
 
-### Step 9 — One derivation of tech levels and spend (PR 4)
-**Goal:** a single derivation in `_game` produces each tech's committed level, staged level and CP spend (space wrecks free). `techState` and the econ-spend part of `cpBalance` both read it.
+### Step 6 — Playwright tests for reloading and misuse (PR B)
+**Goal:** end-to-end tests pin the econ flow before PR C reworks `_game`. Tests only, no app code. If one finds a bug, stop and ask whether to fix it here or ticket it.
 
-**Files:** `useGameStore.ts` + spec
+**Files:** `frontend/e2e/game-restore.spec.ts` (new), `frontend/e2e/econ-round-misuse.spec.ts` (new), and `frontend/playwright.config.ts` if #137 hasn't already set up a project these specs can join.
+
+**Starting state:** needs #137, which adds the setup test `frontend/e2e/rules-wizard.setup.ts` (project `setup`). It locks rules through the wizard and saves the browser state to `frontend/e2e/.auth/locked-rules.json` (gitignored). The project that runs these specs has `dependencies: ['setup']` and `use: { storageState: 'e2e/.auth/locked-rules.json' }`, so they start with rules locked. The one test that needs unlocked rules overrides that with an empty `storageState`. No spec here drives the wizard; if one turns out to need it, ask the user first. If #137 hasn't merged when this step starts, stop and ask.
 
 **Seams (pre-agreed):**
-- `useGameStore.techState` and `useGameStore.cpBalance` (vitest)
+- The running app through its UI, in Chromium — catches real browser storage, a real page reload and wiring between screens; misses the exact math, which vitest covers
 
 **Automated tests:**
-- `beacon-vitest` (characterization first): CP = income − upgrade costs for committed rounds + current draft income − staged costs; the second upgrade of a tech uses the second cost; staged costs index after committed ones; space-wreck upgrades cost 0; `techState` levels match.
+- `beacon-vitest`: N/A. Calculations are tested in the store specs, not here.
+- `beacon-playwright`, restoring:
+  - commit a round with income and one upgrade, reload: the tech tree still shows the upgrade, the next wizard header says "Econ Round 2", and the CP balance is unchanged
+  - enter income and stage an upgrade, reload: "Resume Econ Round" opens the wizard with both
+- `beacon-playwright`, misuse:
+  - before rules are locked, the Econ tab can't be opened (starts from an empty `storageState`)
+  - a negative or empty income counts as 0 in the summary
+  - with one level of a tech staged, its next level can't be staged
+  - a cancelled round changes neither the tech tree nor the round number, including after a reload
 
-**Accessibility:** N/A · **Docs:** N/A
+Overspending isn't blocked until #115, so that test belongs there. The full-round test belongs to #61.
+
+**Accessibility:** controls are found by role and accessible name. **Docs:** N/A
+
+**Manual tests (user):** N/A (the tests are the check)
+
+**Suggested commit message:** #114 Add Playwright tests for restoring a game and misusing the econ wizard
+
+### Step 7 — `_game` is the only owner of tech definitions (PR C)
+**Goal:** delete `techDefinitions`, `techState` and `setTechDefinitions` from econ. `econStore.fetchTechDefinitions()` returns the definitions without storing them. `_game.techState`, built from `game.techDefinitions`, is the only one.
+
+**Files:** `useEconStore.ts` + spec, `useGameStore.ts`, `frontend/src/entities/_game/models/useGameStore.spec.ts` (new), `TechTreeChart.spec.ts`, `DashboardPanel.spec.ts`
+
+**Seams (pre-agreed):**
+- `useGameStore.lockRulesConfig()` with the rules and econ APIs mocked by `vi.mock` — catches which definitions end up in the game; misses HTTP
+- `useGameStore.techState`
+
+**Automated tests:**
+- `beacon-vitest`, characterization first: an ungated tech is kept; a gated tech is kept when its rule is on; with the rule off, it is kept if it has `gatedFromLevel` and dropped if not; a tech gated on a rule missing from the config is dropped.
+- `beacon-vitest`, then red: `techState` reflects committed and staged levels, and econ exposes no tech definition state.
+- `beacon-playwright`: step 6 stays green.
+
+**Accessibility:** N/A · **Docs:** N/A (step 8 updates the README for this PR)
 
 **Manual tests (user):**
-1. **Do:** Commit a round with income 10 and one Attack upgrade (cost per the tree), then start a round with income 5 and stage a second Attack upgrade. → **Expect:** the summary's CP balance equals 10 − first cost + 5 − second cost.
+1. **Do:** Start a new scenario, turn Alternate Empires off and lock the rules. → **Expect:** the dashboard tree has no Missile Boats or Jamming rows, and the econ wizard's technology step lists the same techs.
 
-**Suggested commit message:** Derive tech levels and upgrade spend in one place
+**Suggested commit message:** #114 Make _game the only owner of tech definitions
 
-### Step 10 — `loadGame` / `toGame` and no copying (PR 4)
-**Goal:** `game` holds only `id`, `rules`, `techDefinitions`, `createdAt` and `updatedAt`. `loadGame(game: Game)` sets them and calls `econStore.hydrate(...)`. `toGame(): Game` assembles reference data plus `econStore.toSnapshot()`. `commitEconRound` stops copying arrays into `game`. Component specs seed state through `loadGame` and store actions only.
+### Step 8 — One derivation of tech levels and CP (PR C)
+**Goal:** one derivation in `_game` works out each tech's committed level, staged level and CP spent (space wrecks are free). `techState` and `cpBalance` both read it. `cpBalance` is the sum of every committed transaction plus the draft. No numbers change.
+
+**Files:** `useGameStore.ts` + spec, `docs/adr/0003-cp-is-the-sum-of-transactions.md` (new), `_game/README.md`
+
+**Seams (pre-agreed):**
+- `useGameStore.techState` and `useGameStore.cpBalance` — catch wrong costs, levels and totals; miss how they're displayed
+
+**Automated tests:**
+- `beacon-vitest`, characterization first: CP is income minus upgrade costs over several committed rounds, plus the draft's income, minus staged costs; the second upgrade of a tech uses the second cost; staged costs follow the committed ones; space-wreck upgrades cost 0 but still raise the level; committing a draft doesn't change `cpBalance`; the bid doesn't change `cpBalance` (today's behavior; #116 fixes it and changes this test).
+- `beacon-playwright`: step 6 stays green.
+
+**Accessibility:** N/A
+
+**Docs:** `_game/README.md`. The ADR records:
+- the decision: CP is the running total of transactions, and any rule that adds or removes CP does so with a transaction;
+- the consequence: carry-over is the running total, and refits and the CP forfeited at the start of an econ round are transactions;
+- the rejected option: an opening and closing balance per round, which stores or recalculates what the log already says and hides where CP went.
+
+**Manual tests (user):**
+1. **Do:** Commit a round with income 10 and one Attack upgrade. Start another with income 5 and stage a second Attack upgrade. → **Expect:** the summary's CP balance is 10 − the first cost + 5 − the second cost, and it's the same after you commit.
+
+**Suggested commit message:** #114 Derive tech levels and CP from transactions in one place
+
+### Step 9 — `loadGame` and `toGame` replace copying (PR C)
+**Goal:** `game` holds only `id`, `rules`, `techDefinitions`, `createdAt` and `updatedAt`. `loadGame(game: Game)` calls `clearGame()`, which clears every game store, then sets them and calls `econStore.hydrate(...)`. `toGame(): Game | null` assembles the backend `Game` shape from them and `econStore.toSnapshot()`, and is `null` when there is no game. `commitEconRound` stops copying arrays into `game`. Component specs set up state only through `loadGame` and store actions.
 
 **Files:** `useGameStore.ts` + spec, `TechTreeChart.spec.ts`, `DashboardPanel.spec.ts`, `EconPanel.spec.ts`, `_game/README.md`, `backend/ProjectStructure.md` (check)
 
 **Seams (pre-agreed):**
-- `useGameStore` public interface; component specs (vitest)
+- `useGameStore` public interface — catches lost or copied data; misses saving, which is #119
 
 **Automated tests:**
-- `beacon-vitest`: `loadGame` → `toGame` round trip is equal; `toGame()` never contains draft inputs or staged upgrades; after `commitEconRound`, the new round and upgrades appear in `toGame()`; specs no longer write to `gameStore.game.*` or econ internals directly.
+- `beacon-vitest`: `loadGame` then `toGame` returns an equal game; loading a game while another is open leaves nothing of the first one (committed rounds, econ draft, rules draft); `toGame()` never contains draft inputs or staged upgrades; a committed round and its upgrades appear in `toGame()`; `game` has no `econRounds` or `techUpgrades`; `commitEconRound` without a game throws and leaves the draft alone.
+- `beacon-playwright`: step 6 stays green. This is the check that a reload still restores the game.
 
-**Accessibility:** N/A · **Docs:** `_game/README.md`; check `ProjectStructure.md` (see Docs to update)
+**Accessibility:** N/A
+
+**Docs:** `_game/README.md`; check `ProjectStructure.md`.
 
 **Manual tests (user):**
-1. **Do:** Commit two rounds with upgrades. → **Expect:** dashboard tech tree and CP balance are correct after each commit.
+1. **Do:** Commit two rounds with upgrades, then reload. → **Expect:** the tech tree, CP balance and round number are unchanged.
 
-**Suggested commit message:** Add loadGame and toGame so _game assembles the Game document instead of copying
+**Suggested commit message:** #114 Assemble the Game document with loadGame and toGame instead of copying
 
-### Step 11 — Local game persistence adapter (PR 5)
-**Goal:** a localStorage-backed adapter implementing a `GamePersistence` interface: `saveGame(game: Game): Promise<void>`, `loadGame(): Promise<Game | null>` and `clearGame(): Promise<void>`. `clearGame` exists because saving an empty game can't replace a saved one: the prefix check rejects it. The interface is async even though localStorage isn't, so #119's backend adapter implements the same interface and `_game` doesn't change. `saveGame` rejects any save whose stored transaction log isn't a prefix of the incoming one, accepts appended transactions, and treats an identical save as a no-op.
+### Step 10 — Clear the rules draft after the lock (PR C)
+**Goal:** `lockRulesConfig` clears `rulesConfigStore` once `game.rules` and `game.techDefinitions` are set, so `game.rules` is the only copy.
 
-**Files:** `frontend/src/entities/_game/models/localGamePersistence.ts` (new) + spec
-
-**Seams (pre-agreed):**
-- The adapter's `saveGame` / `loadGame` (vitest, with an in-memory `Storage`) — catches the immutability rule and round trips; misses `_game` wiring
-
-**Automated tests:**
-- `beacon-vitest`: empty storage resolves `null`; save → load round trip; a rejected save rejects the promise; appending a round saves; changing a stored round is rejected; reordering is rejected; removing a stored transaction is rejected; identical re-save is a no-op; after `clearGame`, `loadGame` resolves `null` and a save with a new transaction log is accepted.
-
-**Accessibility:** N/A · **Docs:** N/A
-
-**Manual tests (user):** N/A (not wired up yet)
-
-**Suggested commit message:** Add a local game persistence adapter that only accepts appended transactions
-
-### Step 12 — `_game` saves on commit and loads on startup (PR 5)
-**Goal:** remove `persist: true` from `_game`. `_game` takes a `GamePersistence` (local adapter by default; injectable for tests). `lockRulesConfig` and `commitEconRound` commit first, then `await persistence.saveGame(toGame())`, so `commitEconRound` becomes async; a rejected save sets `saveStatus = 'failed'` and keeps the commit. On startup `_game` awaits `persistence.loadGame()` and passes the result to its own `loadGame(game)`. While that load is pending, `_game.isRestoring` is true and the dashboard's new-scenario button is disabled, so a restore that resolves late can't overwrite a scenario started during loading. `clearGame` also awaits `persistence.clearGame()`. The legacy `game` localStorage key is removed on startup.
-
-**Files:** `useGameStore.ts` + spec, `DashboardPanel.vue` + spec, `docs/adr/<next number>-game-document-persistence.md` (new), `_game/README.md`, `.agents/DOCS-INDEX.md`
+**Files:** `useGameStore.ts` + spec, `_game/README.md`
 
 **Seams (pre-agreed):**
-- `useGameStore` public interface with a `GamePersistence` injected (vitest) — catches commit-triggered saves and reload restoration; misses real browser storage (manual tests)
+- `useGameStore.lockRulesConfig()` — catches a leftover or lost draft; misses the wizard's rendering (manual test)
 
 **Automated tests:**
-- `beacon-vitest`: a fresh store on the same storage restores rules, tech definitions, committed rounds and upgrades; drafts are never in the saved game; a save failure sets `saveStatus` and leaves the commit; `clearGame` empties the saved game; editing nothing and committing nothing triggers no save; `isRestoring` is true until the startup load resolves (or rejects) and false after. `DashboardPanel.spec.ts`: the new-scenario button is disabled while `isRestoring` is true and enabled after.
+- `beacon-vitest`: after a successful lock, `rulesConfigStore.rulesConfig` is `null` and `game.rules` holds the locked rules; if saving the rules or fetching the tech definitions fails, `rulesConfig` is still there and `game.rules` is still `null`.
+- `beacon-playwright`: step 6 stays green, and so does #137's setup test, which locks rules through the wizard.
 
-**Accessibility:** the new-scenario button uses the native `disabled` attribute while restoring (so it leaves the tab order and is announced as unavailable), and its label doesn't change. · **Docs:** the game-persistence ADR, `_game/README.md` persistence section, `DOCS-INDEX.md` (see Docs to update)
+**Accessibility:** N/A · **Docs:** `_game/README.md`
 
 **Manual tests (user):**
-1. **Do:** Lock rules, commit two rounds, reload. → **Expect:** tech tree, CP balance and round number are unchanged.
-2. **Do:** In devtools → Application → Local Storage, inspect the saved game. → **Expect:** only rules, tech definitions and committed rounds/upgrades; no draft values.
+1. **Do:** Complete the rules wizard, then open Game Settings. → **Expect:** no console errors as the wizard closes, the settings placeholder shows, and the dashboard uses your rules.
 
-**Suggested commit message:** Save the game on commit through the persistence adapter and restore it on startup
-
-### Step 13 — Econ persists only its draft (PR 5)
-**Goal:** econ's persistence keeps only the draft fields (`pick`) under a new key (for example `econ-draft`), so old full-store data is never hydrated. The legacy `econ` key is removed.
-
-**Files:** `useEconStore.ts` + spec, `frontend/src/entities/README.md`
-
-**Seams (pre-agreed):**
-- `useEconStore` public interface with persisted storage (vitest)
-
-**Automated tests:**
-- `beacon-vitest`: after reload, the draft (income, bid, staged upgrades) is restored and the committed log comes only from `_game.loadGame`; legacy `econ` data is ignored.
-
-**Accessibility:** N/A · **Docs:** `entities/README.md` (see Docs to update)
-
-**Manual tests (user):**
-1. **Do:** Start a round, enter income and stage an upgrade, reload. → **Expect:** "Resume Econ Round" reopens with your values (Q19).
-2. **Do:** Finish the round, reload. → **Expect:** the draft is empty and the round is committed.
-3. **Do:** Start a new scenario. → **Expect:** everything is cleared, draft included. Your pre-#114 saved game resets once, as decided.
-
-**Suggested commit message:** Persist only the econ draft under its own key
-
-### Step 14 — Clear the rules draft after lock (PR 5)
-**Goal:** `lockRulesConfig` clears `rulesConfigStore` after the lock and save succeed; `game.rules` is the only copy.
-
-**Files:** `useGameStore.ts` + spec
-
-**Seams (pre-agreed):**
-- `useGameStore.lockRulesConfig()` (vitest)
-
-**Automated tests:**
-- `beacon-vitest`: after a successful lock, `rulesConfigStore.rulesConfig` is `null` and `game.rules` holds the locked config; after a failed lock, the draft is kept.
-
-**Accessibility:** N/A · **Docs:** N/A (covered by step 10's README)
-
-**Manual tests (user):**
-1. **Do:** Complete the rules wizard, then open Game Settings. → **Expect:** the settings placeholder shows, and the dashboard still uses your rules.
-
-**Suggested commit message:** Clear the rules draft once rules are locked
+**Suggested commit message:** #114 Clear the rules draft once rules are locked
 
 ## Definition of done
 Per PR:
 - [ ] `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` all pass
+- [ ] `beacon-playwright` passes (from PR B on)
 - [ ] Manual tests for the PR's steps done by the user
-- [ ] `beacon-code-review` against `master` done; findings fixed, ticketed or waived
-- [ ] CodeRabbit review triaged
+- [ ] `beacon-code-review` against `origin/master` done; findings fixed, ticketed or waived
+- [ ] Automated PR review (`REVIEW.md`) triaged
+- [ ] High-risk PRs (B and C, or PR A if a review finding escalates it): CodeRabbit review triaged
 
-Whole plan (checked on PR 5):
+Whole plan (checked on PR C):
 - [ ] Every PR above merged
-- [ ] Accessibility: no new UI; Accessibility axis has no Critical findings on touched files
+- [ ] Accessibility requirements met (beacon-code-review Accessibility axis: no Critical findings)
 - [ ] Every doc in "Docs to update" changed, and beacon-code-review Docs axis is clean
 - [ ] `improve-codebase-architecture` end-of-plan scan done; findings fixed or ticketed
-- [ ] No fact is stored in more than one store; nothing reads `rulesConfigStore` after lock; drafts never appear in the saved game
+- [ ] No fact is stored in more than one store, and nothing reads `rulesConfigStore` after the lock
 
 ## Deferred
-- Backend Game API, API adapter, save status UI and retry → #119
-- Audit/correction transactions → #120
-- Multiple levels of one tech per round → #115
+- `GamePersistence` adapter, commit-triggered saves, draft-only persistence and the game-persistence ADR → #119
+- Cutting tech levels that a switched-off rule blocks → #119
+- Deducting the bid from CP → #116
+- Carry-over limit (forfeited CP) → #61; refits → #146
+- Overspending, and several levels of one tech per round → #115
+- Correction transactions → #120
