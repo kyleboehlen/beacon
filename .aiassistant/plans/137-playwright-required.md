@@ -26,6 +26,8 @@ Every plan decides its Playwright tests per step. A plan is done only when `beac
 - If a test exposes a bug: a small fix becomes its own test-first step in PR D, with its accessibility requirements written into this plan when it's added; anything bigger becomes a ticket and the test is marked `test.fixme('… #NNN')`
 - Every element is located by role and accessible name, so the tests survive #121
 - Rejected: a single script that checks all four containers (the table already says how to read each one)
+- Rejected: a hand-kept list of files that trigger a Playwright re-run. It kept missing files (Kilo found gaps twice on PR #166), and agents treat examples as the whole list. Playwright runs after every step until it becomes a bottleneck
+- Declined (Kilo, PR #166): proving a real write's database in PR C. PR C's wiring test proves each request gets the right database; PR D's wizard test proves a real save lands in `beacon-e2e` and not `beacon`; between PR C and PR D nothing sends the header, so dev data can't go astray; and the xUnit container has no real Mongo
 
 ## Docs to update
 | Doc | Change | Step |
@@ -35,7 +37,7 @@ Every plan decides its Playwright tests per step. A plan is done only when `beac
 | `.agents/skills/implementation-plan/TEMPLATE.md` | Definition of done points to the required containers; UI steps name the flows they cover | 2 |
 | `.agents/skills/implementation-plan/SKILL.md` | The grill's test line points to the table | 2 |
 | `.agents/skills/execute-plan/SKILL.md` | Preflight, the verifier brief and the per-PR Definition of done run every required container, playwright included | 3 |
-| `.aiassistant/rules/testing-conventions.md` | When a flow needs an e2e test; setup-project chaining; the `test.fixme` rule | 4 |
+| `.aiassistant/rules/testing-conventions.md` | When a flow needs an e2e test; setup-project chaining; the `test.fixme` rule; the one exception to "UI only": a test may call the backend directly to check which database data landed in, while its actions and user-visible checks stay in the UI | 4 |
 | `.agents/commands/playwright.md` | Same rules as testing-conventions (step 4); the e2e database, flag, header and `backend-dev` dependency (step 9); global setup/teardown and saved state (steps 10–11); the run config (step 14) | 4, 9, 10, 11, 14 |
 | `.agents/skills/implementation-plan/SKILL.md`, `TEMPLATE.md` and `.agents/skills/execute-plan/SKILL.md` | Every plan ships alone as its own first PR; execute-plan starts once it's on `master` | 6 |
 | `backend/ProjectStructure.md` | New top-level `E2e/` folder and why it isn't a feature | 7 |
@@ -109,7 +111,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Suggested commit message:** #137 Point the plan template's Definition of done at the required containers
 
 ### Step 3 — execute-plan runs Playwright (PR B)
-**Goal:** preflight runs every required container, playwright included; the verifier runs playwright after any step that changes what an e2e run depends on: specs and anything else under `frontend/e2e/`, `frontend/playwright.config.ts`, a `.vue` file in a flow, `beacon-infra/docker-compose-develop.yml`, or `backend/E2e/`; the per-PR Definition of done runs every required container.
+**Goal:** preflight runs every required container, playwright included; the verifier runs playwright after every step, like the other required containers, with no list of trigger files to maintain (if the suite grows slow enough to bottleneck steps, open a ticket to revisit); the per-PR Definition of done runs every required container.
 
 **Files:** `.agents/skills/execute-plan/SKILL.md`
 
@@ -132,7 +134,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Suggested commit message:** #137 Run beacon-playwright in execute-plan preflight, verifier and Definition of done
 
 ### Step 4 — When a flow needs an e2e test (PR B)
-**Goal:** testing-conventions and playwright.md state the user-flow rule, setup-project chaining and the `test.fixme` rule.
+**Goal:** testing-conventions and playwright.md state the user-flow rule, setup-project chaining, the `test.fixme` rule, and the one exception to "test through the UI only": checking which database data landed in may call the backend directly.
 
 **Files:** `.aiassistant/rules/testing-conventions.md`, `.agents/commands/playwright.md`
 
@@ -197,7 +199,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 
 **Manual tests (user):**
 1. **Do:** read the hand-off, the template's PRs table and execute-plan's preflight → **Expect:** a new plan ships alone as PR A, and execute-plan won't start until it's on `master`
-2. **Do:** `grep -rn "switch -c" .agents/skills` → **Expect:** every hit has `--no-track`
+2. **Do:** read implementation-plan's step 5 hand-off and execute-plan's PR loop step 1 → **Expect:** each contains both `git switch --no-track -c <branch> origin/master` and `git push -u origin <branch>`, and `grep -rn "switch -c" .agents/skills` finds no hit without `--no-track`
 
 **Suggested commit message:** #137 Ship every implementation plan as its own first PR
 
@@ -298,7 +300,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Suggested commit message:** #137 Point Playwright at the e2e database and clean it each run
 
 ### Step 11 — Rules wizard happy path as a setup project (PR D)
-**Goal:** `e2e/rules-wizard.setup.ts` starts a new scenario, walks Basic → Summary with Next, presses Finish, sees the dashboard again with the wizard gone from settings, and saves the state to `e2e/.auth/locked-rules.json`. The config gains a `setup` project. It then proves the save went through the Vite proxy into `beacon-e2e`: it reads the locked rules config's id from the saved state and calls `GET /api/Rules/GetRulesConfig/{id}` on the backend directly, which succeeds with the header and is not found without it.
+**Goal:** `e2e/rules-wizard.setup.ts` starts a new scenario, walks Basic → Summary with Next, presses Finish, sees the dashboard again with the wizard gone from settings, and saves the state to `e2e/.auth/locked-rules.json`. The config gains a `setup` project. It then proves the save went through the Vite proxy into `beacon-e2e`: it reads the locked rules config's id from the saved state and calls `GET /api/Rules/GetRulesConfig/{id}` on the backend directly twice. That route returns 200 whether or not the config exists, so both checks read the body: with the header → `success: true` and the returned config's id equals the saved id; from a fresh request context with no extra headers → `success: false` and no rules config (plus `errors[0].code === "RulesConfigNotFound"` once #29 lands).
 
 **Files:** `frontend/e2e/rules-wizard.setup.ts` (new), `frontend/playwright.config.ts`
 
@@ -345,7 +347,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Suggested commit message:** #137 Cover the rules wizard by keyboard only
 
 ### Step 13 — Rule relationship in the wizard (PR D)
-**Goal:** switching on one rule of an incompatible pair (replicators and terraformingNebulae, as in `rules.http`) disables the other rule's switch, checked with `toBeDisabled()` (which accepts `aria-disabled`), and the disabled switch is still reachable with Tab and Space on it leaves `aria-checked` unchanged.
+**Goal:** switching on one rule of an incompatible pair (replicators and terraformingNebulae, as in `rules.http`) disables the other rule's switch, checked with `toBeDisabled()` (which accepts `aria-disabled`), and the disabled switch is still reachable with Tab, and Space, Enter and a click on it each leave `aria-checked` unchanged (`aria-disabled` announces the state but doesn't block activation, so each path is checked).
 
 **Files:** `frontend/e2e/rules-wizard.spec.ts`
 
@@ -368,7 +370,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Suggested commit message:** #137 Cover an incompatible rule pair in the wizard
 
 ### Step 14 — Rider run config (PR D)
-**Goal:** `.run/(Develop) Playwright.run.xml` runs the `playwright` service of the develop compose, with `(Setup) Compose env` as its before-launch step; the README Playwright line mentions it. The docs say the dev stack (`(Develop) Compose`) must already be running and ready: global setup calls the backend straight away, so on a cold start, restart dev and run it again.
+**Goal:** `.run/(Develop) Playwright.run.xml` runs the `playwright` service of the develop compose, with `(Setup) Compose env` as its before-launch step; the README Playwright line mentions it. The docs say the dev stack (`(Develop) Compose`) must already be running and ready: global setup calls the backend straight away. The backend is ready when `backend/Http/health-check.http` passes; on a cold-start failure, restart dev and run it again.
 
 **Files:** `.run/(Develop) Playwright.run.xml` (new), `README.md`, `.agents/commands/playwright.md`
 
