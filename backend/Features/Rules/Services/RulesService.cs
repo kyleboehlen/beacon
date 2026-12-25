@@ -20,7 +20,7 @@ public class RulesService(IMongoDatabase database)
 
         var violations = ValidateRuleRelationships(mergedRulesConfig);
         if (violations.Length > 0)
-            throw new InvalidOperationException(string.Join("; ", violations));
+            throw new BeaconException(violations);
 
         // The server owns the id and timestamps; any the client sent are ignored.
         // An empty id makes Mongo assign a new one, so re-saving a template that already has an id creates a copy.
@@ -50,7 +50,7 @@ public class RulesService(IMongoDatabase database)
 
         var violations = ValidateRuleRelationships(mergedRulesConfig);
         if (violations.Length > 0)
-            throw new InvalidOperationException(string.Join("; ", violations));
+            throw new BeaconException(violations);
 
         // The route id identifies the config; an id in the body is ignored (Mongo's _id can't change on replace).
         // The server owns the timestamps: createdAt stays as stored, updatedAt is now.
@@ -102,7 +102,8 @@ public class RulesService(IMongoDatabase database)
 
     private static readonly RuleKey[] UnsupportedRules = [RuleKey.InstantUpgrades];
 
-    public static string[] ValidateRuleRelationships(RulesConfig config)
+    // Returns one error per broken rule, so a player sees every problem at once.
+    public static BeaconError[] ValidateRuleRelationships(RulesConfig config)
     {
         // Build a lookup from RuleKey → enabled/disabled by parsing each property name as a RuleKey enum value.
         // Properties that don't map to a RuleKey (e.g. Id, Status) are skipped via TryParse.
@@ -115,12 +116,12 @@ public class RulesService(IMongoDatabase database)
                 property => ((RulesConfig.RuleOption<bool>)property.GetValue(config)!).Value
             );
 
-        var violations = new List<string>();
+        var violations = new List<BeaconError>();
 
         foreach (var ruleKey in UnsupportedRules)
         {
             if (ruleValues.TryGetValue(ruleKey, out var value) && value)
-                violations.Add($"{ruleKey} is not supported");
+                violations.Add(new BeaconError { Message = $"{ruleKey} is not supported" });
         }
 
         foreach (var relationship in config.RuleRelationships)
@@ -137,12 +138,13 @@ public class RulesService(IMongoDatabase database)
 
             if (!isViolated) continue;
 
-            violations.Add(relationship.Type switch
+            var message = relationship.Type switch
             {
                 RulesConfig.RuleRelationType.Incompatible => $"{relationship.Source} is incompatible with {relationship.Target}",
                 RulesConfig.RuleRelationType.Requires     => $"{relationship.Source} requires {relationship.Target} to be enabled",
                 _                                         => $"Rule relationship violation: {relationship.Source} -> {relationship.Target}"
-            });
+            };
+            violations.Add(new BeaconError { Message = message });
         }
 
         return violations.ToArray();

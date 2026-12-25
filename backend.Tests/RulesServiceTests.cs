@@ -27,8 +27,8 @@ public class RulesServiceTests
         var violations = RulesService.ValidateRuleRelationships(config);
 
         Assert.Single(violations);
-        Assert.Contains("Replicators", violations[0]);
-        Assert.Contains("TerraformingNebulae", violations[0]);
+        Assert.Contains("Replicators", violations[0].Message);
+        Assert.Contains("TerraformingNebulae", violations[0].Message);
     }
 
     [Fact]
@@ -40,8 +40,8 @@ public class RulesServiceTests
         var violations = RulesService.ValidateRuleRelationships(config);
 
         Assert.Single(violations);
-        Assert.Contains("SecurityForces", violations[0]);
-        Assert.Contains("BoardingShips", violations[0]);
+        Assert.Contains("SecurityForces", violations[0].Message);
+        Assert.Contains("BoardingShips", violations[0].Message);
     }
 
     [Fact]
@@ -53,7 +53,22 @@ public class RulesServiceTests
         var violations = RulesService.ValidateRuleRelationships(config);
 
         Assert.Single(violations);
-        Assert.Contains("InstantUpgrades", violations[0]);
+        Assert.Contains("InstantUpgrades", violations[0].Message);
+    }
+
+    [Fact]
+    public void ValidateRuleRelationships_UnsupportedRuleAndIncompatibleRules_ReturnsOneErrorPerBrokenRule()
+    {
+        var config = new RulesConfig();
+        config.InstantUpgrades.Value = true;
+        config.Replicators.Value = true;
+        config.TerraformingNebulae.Value = true;
+
+        var violations = RulesService.ValidateRuleRelationships(config);
+
+        Assert.Equal(
+            ["InstantUpgrades is not supported", "Replicators is incompatible with TerraformingNebulae"],
+            violations.Select(violation => violation.Message));
     }
 
     [Fact]

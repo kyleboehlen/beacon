@@ -326,9 +326,9 @@ Whole plan (checked on the last PR):
 - Retrying failed saves with `onError` → #119
 
 ## Session handoff
-- **Where:** PR A, branch `29-api-error-codes-a`, worktree `beacon-bravo`. Step 1 finished but not committed. The plan PR (#163) is merged.
-- **Done in step 1:** `BeaconError` moved, `ProjectStructure.md` and `backend-architecture.md` updated, generated types unchanged, all three containers green, verifier says ready for commit.
-- **Next action:** once step 1 is committed, start step 2 from the lookahead in `.scratch/plans/29/step-2/` (no blocking drift).
-- **Waiting on the user:** reviewing and committing step 1.
+- **Where:** PR A, branch `29-api-error-codes-a`, worktree `beacon-bravo`. Step 1 committed (`d04311b`). Step 2 finished but not committed. The plan PR (#163) is merged.
+- **Done in step 2:** `BeaconException` added, Create and Update return one error per broken rule, `backend-architecture.md` updated, all three containers green.
+- **Next action:** the verifier says step 2 is ready for commit. Once it's committed, start step 3 from the lookahead in `.scratch/plans/29/step-3/`.
+- **Waiting on the user:** reviewing and committing step 2.
 - **Plan changed since it merged:** step 6 (`no-store`) added to PR A; the old steps 6–8 are now 7–9.
 - **Running the stack:** started with plain compose, so `backend-dev` runs `dotnet watch`. When its log asks "Do you want to restart your app?", restart the `backend-dev` service.

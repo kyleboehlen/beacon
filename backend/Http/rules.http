@@ -302,6 +302,43 @@ Accept: application/json
     });
 %}
 
+### Rules - Update RulesConfig with several broken rules (one error each)
+PUT {{baseUrl}}/api/Rules/UpdateRulesConfig/{{createdRulesConfigId}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "rulesConfig": {
+    "id": "{{createdRulesConfigId}}",
+    "status": 0,
+    "createdAt": "2025-01-01T00:00:00Z",
+    "updatedAt": "2025-01-01T00:00:00Z",
+    "boardingShips": { "value": false },
+    "securityForces": { "value": true },
+    "replicators": { "value": true },
+    "terraformingNebulae": { "value": true }
+  }
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response has one error per broken rule", function() {
+        client.assert(response.body.success === false, "Success should be false for broken rules");
+        client.assert(response.body.errors.length === 2, "Two broken rules should give two errors");
+        client.assert(
+            response.body.errors[0].message === "Replicators is incompatible with TerraformingNebulae",
+            "First error should name only the incompatible rules"
+        );
+        client.assert(
+            response.body.errors[1].message === "SecurityForces requires BoardingShips to be enabled",
+            "Second error should name only the missing required rule"
+        );
+    });
+%}
+
 ### Rules - Create RulesConfig with an existing id in the body (server assigns a new id)
 POST {{baseUrl}}/api/Rules/CreateRulesConfig
 Content-Type: application/json
@@ -473,6 +510,43 @@ Accept: application/json
         client.assert(response.body.success === false, "Success should be false when required rule is missing");
         client.assert(Array.isArray(response.body.errors), "Response should have errors array");
         client.assert(response.body.errors.length > 0, "Errors should not be empty");
+    });
+%}
+
+### Rules - Create RulesConfig with several broken rules (one error each)
+POST {{baseUrl}}/api/Rules/CreateRulesConfig
+Content-Type: application/json
+Accept: application/json
+
+{
+  "rulesConfig": {
+    "id": "",
+    "status": 0,
+    "createdAt": "2025-01-01T00:00:00Z",
+    "updatedAt": "2025-01-01T00:00:00Z",
+    "boardingShips": { "value": false },
+    "securityForces": { "value": true },
+    "replicators": { "value": true },
+    "terraformingNebulae": { "value": true }
+  }
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response has one error per broken rule", function() {
+        client.assert(response.body.success === false, "Success should be false for broken rules");
+        client.assert(response.body.errors.length === 2, "Two broken rules should give two errors");
+        client.assert(
+            response.body.errors[0].message === "Replicators is incompatible with TerraformingNebulae",
+            "First error should name only the incompatible rules"
+        );
+        client.assert(
+            response.body.errors[1].message === "SecurityForces requires BoardingShips to be enabled",
+            "Second error should name only the missing required rule"
+        );
     });
 %}
 

@@ -36,13 +36,13 @@ public class RulesController(RulesService rulesService) : ControllerBase
                 Payload = new CreateRulesConfigResponse { RulesConfig = created }
             };
         }
-        catch (InvalidOperationException ex)
+        catch (BeaconException exception)
         {
             return new BeaconResponse<CreateRulesConfigResponse>
             {
                 Success = false,
                 Payload = null!,
-                Errors = [new BeaconError { Message = ex.Message }]
+                Errors = exception.Errors
             };
         }
     }
@@ -93,13 +93,13 @@ public class RulesController(RulesService rulesService) : ControllerBase
                 Payload = new UpdateRulesConfigResponse { RulesConfig = rulesConfig }
             };
         }
-        catch (InvalidOperationException ex)
+        catch (BeaconException exception)
         {
             return new BeaconResponse<UpdateRulesConfigResponse>
             {
                 Success = false,
                 Payload = null!,
-                Errors = [new BeaconError { Message = ex.Message }]
+                Errors = exception.Errors
             };
         }
     }
