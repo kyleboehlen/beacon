@@ -6,5 +6,6 @@ namespace Common.Models;
 [ExportTsInterface]
 public class BeaconError
 {
+    public required ErrorCode Code { get; set; }
     public required string Message { get; set; }
 }

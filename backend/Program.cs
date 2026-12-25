@@ -16,7 +16,7 @@ builder.Services.AddControllers()
         {
             var errors = context.ModelState.Values
                 .SelectMany(v => v.Errors)
-                .Select(e => new BeaconError { Message = e.ErrorMessage })
+                .Select(e => new BeaconError { Code = ErrorCode.InvalidRequest, Message = e.ErrorMessage })
                 .ToArray();
 
             var response = new BeaconResponse<object>

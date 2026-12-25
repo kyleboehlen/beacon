@@ -27,6 +27,7 @@ public class RulesServiceTests
         var violations = RulesService.ValidateRuleRelationships(config);
 
         Assert.Single(violations);
+        Assert.Equal(ErrorCode.RuleRelationshipViolated, violations[0].Code);
         Assert.Contains("Replicators", violations[0].Message);
         Assert.Contains("TerraformingNebulae", violations[0].Message);
     }
@@ -40,6 +41,7 @@ public class RulesServiceTests
         var violations = RulesService.ValidateRuleRelationships(config);
 
         Assert.Single(violations);
+        Assert.Equal(ErrorCode.RuleRelationshipViolated, violations[0].Code);
         Assert.Contains("SecurityForces", violations[0].Message);
         Assert.Contains("BoardingShips", violations[0].Message);
     }
@@ -53,6 +55,7 @@ public class RulesServiceTests
         var violations = RulesService.ValidateRuleRelationships(config);
 
         Assert.Single(violations);
+        Assert.Equal(ErrorCode.RuleNotSupported, violations[0].Code);
         Assert.Contains("InstantUpgrades", violations[0].Message);
     }
 

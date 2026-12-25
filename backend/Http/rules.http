@@ -220,6 +220,7 @@ Accept: application/json
 
     client.test("Response reports the rules config wasn't found", function() {
         client.assert(response.body.success === false, "Success should be false");
+        client.assert(response.body.errors[0].code === "RulesConfigNotFound", "Error code should be RulesConfigNotFound");
         client.assert(
             response.body.errors[0].message.indexOf("No rules config found with id 000000000000000000000000") !== -1,
             "Error should say no rules config was found"
@@ -250,6 +251,7 @@ Accept: application/json
 
     client.test("Response reports the rules config wasn't found, not the rule conflict", function() {
         client.assert(response.body.success === false, "Success should be false");
+        client.assert(response.body.errors[0].code === "RulesConfigNotFound", "Error code should be RulesConfigNotFound");
         client.assert(
             response.body.errors[0].message.indexOf("No rules config found with id 000000000000000000000000") !== -1,
             "An unknown id should get the not-found error, since there is nothing to update"
@@ -337,6 +339,11 @@ Accept: application/json
             "Second error should name only the missing required rule"
         );
     });
+
+    client.test("Each error has its code", function() {
+        client.assert(response.body.errors[0].code === "RuleRelationshipViolated", "First error code should be RuleRelationshipViolated");
+        client.assert(response.body.errors[1].code === "RuleRelationshipViolated", "Second error code should be RuleRelationshipViolated");
+    });
 %}
 
 ### Rules - Create RulesConfig with an existing id in the body (server assigns a new id)
@@ -423,6 +430,7 @@ Accept: application/json
         client.assert(response.body.success === false, "Success should be false for incompatible rules");
         client.assert(Array.isArray(response.body.errors), "Response should have errors array");
         client.assert(response.body.errors.length > 0, "Errors should not be empty");
+        client.assert(response.body.errors[0].code === "RuleRelationshipViolated", "Error code should be RuleRelationshipViolated");
     });
 %}
 
@@ -465,6 +473,7 @@ Accept: application/json
         client.assert(response.body.success === false, "Success should be false even when client sends empty ruleRelationships");
         client.assert(Array.isArray(response.body.errors), "Response should have errors array");
         client.assert(response.body.errors.length > 0, "Errors should not be empty");
+        client.assert(response.body.errors[0].code === "RuleRelationshipViolated", "Error code should be RuleRelationshipViolated");
         client.assert(
             response.body.errors[0].message.indexOf("Replicators is incompatible with TerraformingNebulae") !== -1,
             "Error should name the Replicators / TerraformingNebulae incompatibility"
@@ -510,6 +519,7 @@ Accept: application/json
         client.assert(response.body.success === false, "Success should be false when required rule is missing");
         client.assert(Array.isArray(response.body.errors), "Response should have errors array");
         client.assert(response.body.errors.length > 0, "Errors should not be empty");
+        client.assert(response.body.errors[0].code === "RuleRelationshipViolated", "Error code should be RuleRelationshipViolated");
     });
 %}
 
@@ -547,6 +557,56 @@ Accept: application/json
             response.body.errors[1].message === "SecurityForces requires BoardingShips to be enabled",
             "Second error should name only the missing required rule"
         );
+    });
+
+    client.test("Each error has its code", function() {
+        client.assert(response.body.errors[0].code === "RuleRelationshipViolated", "First error code should be RuleRelationshipViolated");
+        client.assert(response.body.errors[1].code === "RuleRelationshipViolated", "Second error code should be RuleRelationshipViolated");
+    });
+%}
+
+### Rules - Create RulesConfig with an unsupported rule (instantUpgrades on)
+POST {{baseUrl}}/api/Rules/CreateRulesConfig
+Content-Type: application/json
+Accept: application/json
+
+{
+  "rulesConfig": {
+    "id": "",
+    "status": 0,
+    "createdAt": "2025-01-01T00:00:00Z",
+    "updatedAt": "2025-01-01T00:00:00Z",
+    "instantUpgrades": { "value": true }
+  }
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response rejects the unsupported rule", function() {
+        client.assert(response.body.success === false, "Success should be false for an unsupported rule");
+        client.assert(response.body.errors.length === 1, "One unsupported rule should give one error");
+        client.assert(response.body.errors[0].code === "RuleNotSupported", "Error code should be RuleNotSupported");
+    });
+%}
+
+### Rules - Create RulesConfig without a rulesConfig (malformed request)
+POST {{baseUrl}}/api/Rules/CreateRulesConfig
+Content-Type: application/json
+Accept: application/json
+
+{}
+
+> {%
+    client.test("Request is rejected as malformed", function() {
+        client.assert(response.status === 400, "Response status is not 400");
+    });
+
+    client.test("Response has a coded error", function() {
+        client.assert(response.body.success === false, "Success should be false for a malformed request");
+        client.assert(response.body.errors[0].code === "InvalidRequest", "Error code should be InvalidRequest");
     });
 %}
 

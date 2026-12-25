@@ -148,6 +148,7 @@ Key patterns:
 - Always include `Accept: application/json`
 - For POST/PUT requests, include `Content-Type: application/json` and a request body matching the request DTO
 - Every test should at minimum assert: status code, `success` field, and `payload` structure
+- Tests for a rejected request also assert `errors[].code` (e.g. `response.body.errors[0].code === "RulesConfigNotFound"`), not only the message
 - For CRUD flows, chain tests using `client.global.set()` to store created IDs and use them in subsequent get/update/delete requests
 
 ## Troubleshooting

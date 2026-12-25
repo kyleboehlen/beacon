@@ -84,7 +84,14 @@ public class RulesController(RulesService rulesService) : ControllerBase
                 {
                     Success = false,
                     Payload = null!,
-                    Errors = [new BeaconError { Message = $"No rules config found with id {id}" }]
+                    Errors =
+                    [
+                        new BeaconError
+                        {
+                            Code = ErrorCode.RulesConfigNotFound,
+                            Message = $"No rules config found with id {id}"
+                        }
+                    ]
                 };
 
             return new BeaconResponse<UpdateRulesConfigResponse>

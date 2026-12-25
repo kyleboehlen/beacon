@@ -16,7 +16,7 @@ Every error the API returns in a `BeaconResponse` carries a machine-readable cod
 
 ## Decisions
 - **Keep `BeaconResponse<T>`; no `ProblemDetails`.** The issue text suggested `ProblemDetails`. Every endpoint, the generated types and `.agents/commands/backend-architecture.md` already use `BeaconResponse<T>`, and it can carry several errors at once. A second error shape would mainly help outside API consumers, which Beacon doesn't have. ADR: `docs/adr/0004-coded-errors-in-beacon-response.md` (0003 is taken by #137).
-- **Keep today's HTTP status convention, and write it down.** 200 means the backend processed the request; `success` says whether the answer was yes or no. Any other status means it was not processed: 400 for a malformed request, 500 for a crash. Same ADR.
+- **Keep today's HTTP status convention, and write it down.** 200 means the backend finished processing the request; `success` says whether the answer was yes or no. Any other status means it did not: 400 for a malformed request, 500 for a crash. A crash can happen after data was saved, so a 500 doesn't mean nothing changed. Same ADR.
 - **One `ErrorCode` enum, sent as names** (`"RulesConfigNotFound"`), not numbers. Names are readable in responses and logs, and reordering the enum can't change their meaning. Other enums stay numeric.
 - **`Code` is `required` on `BeaconError`**, so an error without a code doesn't compile.
 - **Codes are only added with an endpoint that returns them.** No speculative codes.
@@ -47,7 +47,7 @@ Every error the API returns in a `BeaconResponse` carries a machine-readable cod
 | `.agents/commands/http-tests.md` | Tests for a rejected request assert `errors[].code`, not only the message | 3 |
 | `docs/adr/0004-coded-errors-in-beacon-response.md` | Why every `/api` response is `no-store`: a rejection is a 200, so a cache can't tell it from a normal page | 6 |
 | `.agents/commands/backend-architecture.md` | "Response wrapping" rule: `/api` responses are `no-store`, set in one place in `Program.cs`, with a link to the ADR | 6 |
-| `frontend/src/entities/README.md` | API layer: failures return `false` and toast by default; an API function may accept and pass on `onError` | 8 |
+| `frontend/src/entities/README.md` | API layer: failures return `false` and toast by default; an API function may accept and pass on `onError`; an empty error list means the outcome is unknown, so only retry requests that are safe to repeat | 8 |
 | `.agents/skills/implementation-plan/SKILL.md`, `TEMPLATE.md` | Each step decides its error codes | 9 |
 
 ## Accessibility requirements
@@ -148,8 +148,7 @@ Smallest possible commits: one behavior or one refactor move per step.
 
 **Docs:** the ADR, `.agents/commands/backend-architecture.md`, `.agents/commands/http-tests.md`
 
-**Manual tests (user):**
-1. **Do:** in Rider, open `backend/Http/rules.http` and run the incompatible rules request against `dev` → **Expect:** status 200, `success: false`, and the error shows both `code: "RuleRelationshipViolated"` and a readable message
+**Manual tests (user):** N/A. The HTTP tests send the same requests and check the same things.
 
 **Suggested commit message:** `#29 Add an error code to every API error`
 
@@ -258,7 +257,7 @@ A 200 response whose body isn't JSON is handled the same way.
 **Files:** `frontend/src/shared/api/useBeaconApi.ts`, `frontend/src/shared/api/useBeaconApi.spec.ts`, `frontend/src/shared/models/index.ts`, `frontend/src/entities/README.md`
 
 - New optional last argument: `{ onError?: (errors: BeaconError[]) => void }`. The call still returns `false` on failure.
-- For a non-2xx response, read the `BeaconResponse` body so a 400's `InvalidRequest` reaches `onError`. If the body isn't ours (a crash), or there was no response at all, `onError` gets an empty list. So an empty list means the backend gave no answer, and a caller may want to retry.
+- For a non-2xx response, read the `BeaconResponse` body so a 400's `InvalidRequest` reaches `onError`. If the body isn't ours (a crash), or there was no response at all, `onError` gets an empty list. So an empty list means we don't know whether the request worked: the backend may have saved the data before it crashed or the response was lost. A caller may only retry a request that is safe to repeat. Creating a rules template isn't, because each call makes a new one. The README says this too.
 - Without `onError` nothing changes, including the generic toast for a 400.
 - `shared/models/index.ts` exports the `BeaconError` type and the `ErrorCode` enum. `ErrorCode` is a value, so it needs `export`, not `export type`.
 
@@ -323,12 +322,12 @@ Whole plan (checked on the last PR):
 
 ## Deferred
 - Game API save rejection codes → #119
-- Retrying failed saves with `onError` → #119
+- Retrying failed saves with `onError` → #119. It must first make saves safe to repeat: a save that looks failed may have worked, and retrying it could store the same thing twice
 
 ## Session handoff
-- **Where:** PR A, branch `29-api-error-codes-a`, worktree `beacon-bravo`. Step 1 committed (`d04311b`). Step 2 finished but not committed. The plan PR (#163) is merged.
-- **Done in step 2:** `BeaconException` added, Create and Update return one error per broken rule, `backend-architecture.md` updated, all three containers green.
-- **Next action:** the verifier says step 2 is ready for commit. Once it's committed, start step 3 from the lookahead in `.scratch/plans/29/step-3/`.
-- **Waiting on the user:** reviewing and committing step 2.
-- **Plan changed since it merged:** step 6 (`no-store`) added to PR A; the old steps 6–8 are now 7–9.
+- **Where:** PR A, branch `29-api-error-codes-a`, worktree `beacon-bravo`. Steps 1 (`d04311b`) and 2 (`72af185`) committed. Step 3 finished but not committed. The plan PR (#163) is merged.
+- **Done in step 3:** `ErrorCode` added and required on every `BeaconError`, ADR 0004 written, `backend-architecture.md` and `http-tests.md` updated. The generated `error-code.ts` must be regenerated in each checkout (gitignored).
+- **Next action:** the verifier says step 3 is ready for commit. Once it's committed, start step 4 from the lookahead in `.scratch/plans/29/step-4/`.
+- **Waiting on the user:** the step 3 commit.
+- **Plan changed since it merged:** step 6 (`no-store`) added to PR A; the old steps 6–8 are now 7–9. A failed call's outcome is unknown, so step 8 and "Deferred" now limit retries to requests that are safe to repeat.
 - **Running the stack:** started with plain compose, so `backend-dev` runs `dotnet watch`. When its log asks "Do you want to restart your app?", restart the `backend-dev` service.

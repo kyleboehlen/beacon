@@ -121,7 +121,11 @@ public class RulesService(IMongoDatabase database)
         foreach (var ruleKey in UnsupportedRules)
         {
             if (ruleValues.TryGetValue(ruleKey, out var value) && value)
-                violations.Add(new BeaconError { Message = $"{ruleKey} is not supported" });
+                violations.Add(new BeaconError
+                {
+                    Code = ErrorCode.RuleNotSupported,
+                    Message = $"{ruleKey} is not supported"
+                });
         }
 
         foreach (var relationship in config.RuleRelationships)
@@ -144,7 +148,7 @@ public class RulesService(IMongoDatabase database)
                 RulesConfig.RuleRelationType.Requires     => $"{relationship.Source} requires {relationship.Target} to be enabled",
                 _                                         => $"Rule relationship violation: {relationship.Source} -> {relationship.Target}"
             };
-            violations.Add(new BeaconError { Message = message });
+            violations.Add(new BeaconError { Code = ErrorCode.RuleRelationshipViolated, Message = message });
         }
 
         return violations.ToArray();
