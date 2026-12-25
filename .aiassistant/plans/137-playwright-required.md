@@ -370,7 +370,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Suggested commit message:** #137 Cover an incompatible rule pair in the wizard
 
 ### Step 14 — Rider run config (PR D)
-**Goal:** `.run/(Develop) Playwright.run.xml` runs the `playwright` service of the develop compose, with `(Setup) Compose env` as its before-launch step; the README Playwright line mentions it. The docs say the dev stack (`(Develop) Compose`) must already be running and ready: global setup calls the backend straight away. The backend is ready when `backend/Http/health-check.http` passes; on a cold-start failure, restart dev and run it again.
+**Goal:** `.run/(Develop) Playwright.run.xml` runs the `playwright` service of the develop compose, with `(Setup) Compose env` as its before-launch step; the README Playwright line mentions it. The docs say the dev stack (`(Develop) Compose`) must already be running and ready: global setup calls the backend straight away. The backend is ready when its health check (`GET /api/HealthCheck/HealthCheck?database=true`, as in `backend/Http/health-check.http`) returns `payload.database: true`; the check's `success` alone isn't enough, because it's true even while Mongo is unreachable. On a cold-start failure, restart dev and run it again.
 
 **Files:** `.run/(Develop) Playwright.run.xml` (new), `README.md`, `.agents/commands/playwright.md`
 
