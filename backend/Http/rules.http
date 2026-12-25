@@ -146,6 +146,24 @@ Accept: application/json
     });
 %}
 
+### Rules - Get RulesConfig that doesn't exist
+GET {{baseUrl}}/api/Rules/GetRulesConfig/000000000000000000000000
+Accept: application/json
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response says the rules config wasn't found", function() {
+        client.assert(response.body.success === false, "Success should be false for an unknown id");
+        client.assert(response.body.payload.rulesConfig === null, "Payload should have no rules config");
+        client.assert(Array.isArray(response.body.errors), "Response should have errors array");
+        client.assert(response.body.errors.length === 1, "An unknown id should give one error");
+        client.assert(response.body.errors[0].code === "RulesConfigNotFound", "Error code should be RulesConfigNotFound");
+    });
+%}
+
 ### Rules - Update RulesConfig
 PUT {{baseUrl}}/api/Rules/UpdateRulesConfig/{{createdRulesConfigId}}
 Content-Type: application/json
@@ -625,6 +643,24 @@ Accept: application/json
 
     client.test("Response confirms deletion", function() {
         client.assert(response.body.payload.deleted === true, "Deleted should be true");
+    });
+%}
+
+### Rules - Delete RulesConfig that doesn't exist
+DELETE {{baseUrl}}/api/Rules/DeleteRulesConfig/000000000000000000000000
+Accept: application/json
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response says the rules config wasn't found", function() {
+        client.assert(response.body.success === false, "Success should be false for an unknown id");
+        client.assert(response.body.payload.deleted === false, "Deleted should be false");
+        client.assert(Array.isArray(response.body.errors), "Response should have errors array");
+        client.assert(response.body.errors.length === 1, "An unknown id should give one error");
+        client.assert(response.body.errors[0].code === "RulesConfigNotFound", "Error code should be RulesConfigNotFound");
     });
 %}
 
