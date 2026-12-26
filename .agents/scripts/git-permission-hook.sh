@@ -97,8 +97,9 @@ if [[ "$mode" == "bash" ]]; then
       echo 'Blocked: never push to master; every change goes through a PR.' >&2
       exit 2
     fi
-    # A push also needs a ready stamp matching HEAD's tree. Deleting a remote branch pushes no code.
-    if ! grep -Eq '[[:space:]](--delete|-d)([[:space:]]|$)' <<<"$push_segments"; then
+    # A push also needs a ready stamp matching HEAD's tree.
+    # Deleting a remote branch (--delete, -d, or a refspec like :old-branch) pushes no code, so it needs no stamp.
+    if ! grep -Eq '[[:space:]](--delete|-d)([[:space:]]|$)|[[:space:]]:[^[:space:]]+' <<<"$push_segments"; then
       head_tree="$(git -C "${cwd:-.}" rev-parse 'HEAD^{tree}' 2>/dev/null)"
       if [[ ! -f "$ready_stamp" || "$(cat "$ready_stamp")" != "$head_tree" ]]; then
         echo 'Blocked: this code has no ready stamp. Run beacon-code-review against origin/master, triage its findings with the user, check beacon-vitest, beacon-xunit and beacon-http-test-dev are green, then run .agents/scripts/push-ready.sh. The push approval lasts only until the user'"'"'s next message.' >&2

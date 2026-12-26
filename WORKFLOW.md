@@ -22,8 +22,8 @@ source of truth. When a stage changes, change its own doc and this summary in th
    milestone. Questions only the user or the rulebook can answer go through `to-questionnaire`.
 3. **Writing the plan.** The user types `/implementation-plan <issue>` in the slot. See "Inside implementation-plan"
    below: architecture scan, grilling against the docs, then the plan file `.aiassistant/plans/<issue>-<slug>.md`. UI
-   work also goes through Impeccable (#169, once it lands). **The issue's first PR is the plan only**, on branch
-   `<issue>-<slug>-plan`; code PRs start after it merges.
+   work also goes through Impeccable (#169, once it lands). **The issue's first PR is the plan only**, on the first
+   branch in the plan's PRs table (see `implementation-plan`); code PRs start after it merges.
 4. **Executing the plan.** The user starts `execute-plan` with the plan path (`.agents/skills/execute-plan/`).
    See "Inside execute-plan" below for its loops. The plan is split into the smallest PRs; they are worked one at a
    time, each on its own branch from `origin/master` after the previous one merged.
