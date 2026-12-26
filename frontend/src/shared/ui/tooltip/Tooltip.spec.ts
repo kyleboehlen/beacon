@@ -1,0 +1,191 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DOMWrapper, mount } from '@vue/test-utils'
+import type { VueWrapper } from '@vue/test-utils'
+import { h, nextTick, ref } from 'vue'
+import Tooltip from './Tooltip.vue'
+
+describe('Tooltip', () => {
+  let wrapper: VueWrapper | undefined
+
+  const mountTooltip = (trigger: () => unknown = () => h('button', { type: 'button' }, 'Buy')) => {
+    wrapper = mount(Tooltip, {
+      attachTo: document.body,
+      slots: { default: trigger, content: () => 'Costs 5 CP' },
+    })
+    return wrapper
+  }
+
+  const findTrigger = () => new DOMWrapper(document.querySelector('button'))
+
+  const findPopup = () => new DOMWrapper(document.querySelector('[role="tooltip"]'))
+
+  const waitMilliseconds = async (milliseconds: number) => {
+    vi.advanceTimersByTime(milliseconds)
+    await nextTick()
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    wrapper?.unmount()
+    wrapper = undefined
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+  })
+
+  describe('Hover', () => {
+    it('opens when the pointer enters the trigger', async () => {
+      mountTooltip()
+      expect(findPopup().text()).toBe('Costs 5 CP')
+      expect(findPopup().isVisible()).toBe(false)
+
+      await findTrigger().trigger('pointerenter')
+
+      expect(findPopup().isVisible()).toBe(true)
+    })
+
+    it('closes 150 ms after the pointer leaves the trigger', async () => {
+      mountTooltip()
+      await findTrigger().trigger('pointerenter')
+      await findTrigger().trigger('pointerleave')
+
+      await waitMilliseconds(149)
+      expect(findPopup().isVisible()).toBe(true)
+
+      await waitMilliseconds(1)
+      expect(findPopup().isVisible()).toBe(false)
+    })
+
+    it('stays open when the pointer moves onto the popup within 150 ms', async () => {
+      mountTooltip()
+      await findTrigger().trigger('pointerenter')
+      await findTrigger().trigger('pointerleave')
+      await waitMilliseconds(149)
+
+      await findPopup().trigger('pointerenter')
+      await waitMilliseconds(1000)
+
+      expect(findPopup().isVisible()).toBe(true)
+    })
+
+    it('closes 150 ms after the pointer leaves the popup', async () => {
+      mountTooltip()
+      await findTrigger().trigger('pointerenter')
+      await findTrigger().trigger('pointerleave')
+      await findPopup().trigger('pointerenter')
+      await findPopup().trigger('pointerleave')
+
+      await waitMilliseconds(149)
+      expect(findPopup().isVisible()).toBe(true)
+
+      await waitMilliseconds(1)
+      expect(findPopup().isVisible()).toBe(false)
+    })
+  })
+
+  describe('Trigger', () => {
+    it('is told whether the tooltip is open', async () => {
+      wrapper = mount(Tooltip, {
+        attachTo: document.body,
+        slots: {
+          default: ({ isOpen }: { isOpen: boolean }) =>
+            h('button', { type: 'button' }, isOpen ? 'open' : 'closed'),
+          content: () => 'Costs 5 CP',
+        },
+      })
+      expect(findTrigger().text()).toBe('closed')
+
+      await findTrigger().trigger('pointerenter')
+
+      expect(findTrigger().text()).toBe('open')
+    })
+
+    it('keeps its own listeners', async () => {
+      const handlePointerEnter = vi.fn()
+      mountTooltip(() => h('button', { type: 'button', onPointerenter: handlePointerEnter }, 'Buy'))
+
+      await findTrigger().trigger('pointerenter')
+
+      expect(handlePointerEnter).toHaveBeenCalledOnce()
+      expect(findPopup().isVisible()).toBe(true)
+    })
+  })
+
+  describe('Accessibility', () => {
+    it('describes the trigger with the popup while closed', () => {
+      mountTooltip()
+
+      const description = document.getElementById(findTrigger().attributes('aria-describedby') ?? '')
+
+      expect(description?.textContent).toBe('Costs 5 CP')
+      expect(findPopup().isVisible()).toBe(false)
+    })
+
+    it('keeps a description the trigger already has', () => {
+      mountTooltip(() => h('button', { type: 'button', 'aria-describedby': 'existing-hint' }, 'Buy'))
+
+      const descriptionIds = findTrigger().attributes('aria-describedby')?.split(' ')
+
+      expect(descriptionIds).toEqual(['existing-hint', findPopup().attributes('id')])
+    })
+  })
+
+  describe('Unmounting', () => {
+    it('removes the popup', async () => {
+      mountTooltip()
+      await findTrigger().trigger('pointerenter')
+
+      wrapper?.unmount()
+      wrapper = undefined
+
+      expect(document.querySelector('[role="tooltip"]')).toBeNull()
+    })
+
+    it('closes when the trigger is removed while hovered', async () => {
+      const isTriggerShown = ref(true)
+      mountTooltip(() => (isTriggerShown.value ? h('button', { type: 'button' }, 'Buy') : []))
+      vi.spyOn(console, 'warn').mockImplementation(() => {})
+      await findTrigger().trigger('pointerenter')
+
+      isTriggerShown.value = false
+      await nextTick()
+      await nextTick()
+
+      expect(findPopup().isVisible()).toBe(false)
+    })
+  })
+
+  describe('Unusable trigger warning', () => {
+    const tooltipWarning = expect.stringContaining('[Tooltip]')
+
+    it.each([
+      ['is missing', () => []],
+      ['is only text', () => 'Buy'],
+      ['is more than one element', () => [h('button', 'Buy'), h('button', 'Sell')]],
+      ['cannot take focus', () => h('span', 'Buy')],
+      ['is disabled', () => h('button', { disabled: true }, 'Buy')],
+      ['has text beside it', () => ['Cost: ', h('button', 'Buy')]],
+    ])('warns when the trigger %s', (_reason, trigger) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+      mountTooltip(trigger)
+
+      expect(warn.mock.calls.map(([message]) => message)).toContainEqual(tooltipWarning)
+    })
+
+    it.each([
+      ['a button', () => h('button', { type: 'button' }, 'Buy')],
+      ['a roving tab', () => h('button', { type: 'button', role: 'tab', tabindex: '-1' }, 'Econ')],
+      ['a focusable span', () => h('span', { tabindex: '0' }, 'Level 2')],
+      ['whitespace beside the trigger', () => [' ', h('button', 'Buy'), '\n']],
+    ])('does not warn about %s', (_description, trigger) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+      mountTooltip(trigger)
+
+      expect(warn).not.toHaveBeenCalled()
+    })
+  })
+})

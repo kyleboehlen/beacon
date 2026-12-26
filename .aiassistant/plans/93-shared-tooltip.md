@@ -18,7 +18,7 @@ Any element in Beacon can be wrapped in one generic, accessible `Tooltip` that s
 ## Decisions
 - We write our own tooltip instead of wrapping Preline's: Preline's has no Escape, closes when the pointer leaves the trigger, closes on blur (so a link inside can't be reached) and can't combine hover with click. Preline itself stays installed.
 - Position with `@floating-ui/dom`. Preline already installs it (1.7.4), so listing it in `package.json` only makes it importable. We avoid Chrome-only popover and CSS anchor features so the app isn't tied to one browser.
-- `Tooltip` interface: the default slot is the trigger (exactly one element) and receives `{ isOpen }`; the `content` slot is the popup. Props: `interactive?: boolean` (default `false`) and `placement?: Placement` (default `'top'`, flips and shifts to stay on screen). Nothing else.
+- `Tooltip` interface: the default slot is the trigger (exactly one element) and receives `{ isOpen }`; the `content` slot is the popup. Props: `interactive?: boolean` (default `false`) and `preferredPlacement?: Placement` (default `'top'`, flips and shifts to stay on screen). Nothing else.
 - `Tooltip` adds no wrapper element. It attaches listeners and `aria-describedby` to the slotted trigger, keeping the trigger's own listeners and any `aria-describedby` it already has.
 - Open state: open while hovered, focused or pinned. Leaving with the pointer closes after 150 ms, cancelled by entering the popup. A click toggles the pin: the first pins, a second closes. The trigger's own click handler always still runs. Escape, or a second click, closes it even while still hovered or focused; it opens again on the next hover or focus.
 - The popup is always in the DOM and hidden with `display: none` when closed, so `aria-describedby` resolves before it opens and its links aren't tab stops.
@@ -306,3 +306,13 @@ Whole plan (checked on the last PR):
 
 ## Deferred
 - `TechLevelTree` accessibility, and whether it leaves Preline → #100. Tech tree findings made while executing this plan are added there as comments
+
+## Session handoff
+- **Where:** PR A, branch `93-shared-tooltip-a` in `beacon-charlie`. Step 1 (open on hover) is committed, and the user has reviewed it and passed its manual tests. Nothing is pushed yet
+- **Next action:** step 2 from the proposal in `.scratch/plans/93/step-2/` (nothing blocking). It predates the user's review of step 1, so check it against the current `Tooltip.vue` first
+- **Waiting on the user:** nothing
+- **Decisions since planning:**
+  - The `placement` prop is now `preferredPlacement`, because the popup moves when it doesn't fit
+  - A dev warning covers text beside the trigger, which isn't rendered
+  - Containers keep their old `node_modules` when rebuilt. After a dependency change, recreate the frontend services with `up -d --build -V --no-deps`; never install into the running `frontend-test`, because its type checker then writes `.js` files into `src`
+  - Step 3 needs a capture `keydown` listener on `document`, and step 4 `pointerdown` for outside clicks: `SideDrawer`'s focus trap intercepts the others

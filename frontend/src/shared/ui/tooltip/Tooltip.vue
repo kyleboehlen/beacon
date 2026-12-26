@@ -1,0 +1,225 @@
+<script setup lang="ts">
+/*
+ * Shows a popup next to whatever element is put in the default slot (the "trigger"):
+ *
+ *   <Tooltip>
+ *     <button>Attack</button>
+ *     <template #content>Rolls one die per ship</template>
+ *   </Tooltip>
+ *
+ * The trigger needs hover listeners, a ref to position against, and an `aria-describedby` so screen readers
+ * read the popup. A wrapper element can't carry these: focus lands on the trigger, so a description on a wrapper
+ * generally isn't read, and an extra element can break flex layouts and tab lists. A template can't add them to
+ * slotted content either, so `TooltipTrigger` below adds them in a render function.
+ */
+import {
+  cloneVNode,
+  Comment,
+  Fragment,
+  isVNode,
+  onMounted,
+  onUnmounted,
+  ref,
+  shallowRef,
+  Text,
+  useId,
+  watch,
+} from 'vue'
+import type { ComponentPublicInstance, CSSProperties, FunctionalComponent, VNode } from 'vue'
+import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom'
+import type { Placement } from '@floating-ui/dom'
+
+const props = withDefaults(
+  defineProps<{
+    // The popup moves elsewhere when it doesn't fit here
+    preferredPlacement?: Placement
+  }>(),
+  {
+    preferredPlacement: 'top',
+  },
+)
+
+defineSlots<{
+  // The trigger: exactly one focusable element, hover and click triggers the tooltip
+  default(props: { isOpen: boolean }): VNode[]
+  content(): VNode[]
+}>()
+
+// There needs to be a slight delay to move the cursor over to the tooltip to prevent it from
+// closing immediately, this is that delay and the gap between the trigger and the tooltip
+const closeDelayMilliseconds = 150
+const gapPixels = 8
+
+// Links the trigger's `aria-describedby` to the popup
+const popupId = `${useId()}-tooltip`
+const isOpen = ref(false)
+const triggerElement = shallowRef<Element | null>(null)
+const popupElement = shallowRef<HTMLElement | null>(null)
+const popupPosition = ref<CSSProperties>({ left: '0px', top: '0px' })
+// Only set in development, for the warning at the end of this script
+const hasDroppedText = ref(false)
+let closeTimer: ReturnType<typeof setTimeout> | undefined
+
+const cancelClose = () => clearTimeout(closeTimer)
+
+const open = () => {
+  cancelClose()
+  isOpen.value = true
+}
+
+const close = () => {
+  cancelClose()
+  isOpen.value = false
+}
+
+// Leaving the trigger or the popup closes after a delay, and entering either one calls `open`, which cancels it.
+// That lets the pointer travel onto the popup without it disappearing (WCAG 1.4.13, "hoverable").
+const scheduleClose = () => {
+  cancelClose()
+  closeTimer = setTimeout(close, closeDelayMilliseconds)
+}
+
+// A trigger that is removed or replaced never sends the pointerleave that would close the popup
+watch(triggerElement, close)
+onUnmounted(cancelClose)
+
+// Slot content is a list of vnodes (Vue's descriptions of what to render), not just the trigger. It can also hold
+// comments, whitespace, and fragments, which group the output of a `v-for` or a nested slot. This drops the
+// comments and text and looks inside the fragments, leaving only real elements and components.
+const findElementVNodes = (nodes: unknown[]): VNode[] =>
+  nodes.flatMap((node) => {
+    // Drop what can't be a trigger: plain values, comments (including a false `v-if`), and text or whitespace
+    if (!isVNode(node) || node.type === Comment || node.type === Text) return []
+    // Anything left that isn't a fragment is a real element or component, so keep it
+    if (node.type !== Fragment) return [node]
+    // Look inside the fragment, however deeply they're nested. Its children aren't always a list.
+    return Array.isArray(node.children) ? findElementVNodes(node.children) : []
+  })
+
+// Finds text other than whitespace, which is lost when only the trigger is rendered
+const containsText = (nodes: unknown[]): boolean =>
+  nodes.some((node) => {
+    if (!isVNode(node)) return typeof node === 'string' && node.trim() !== ''
+    if (node.type === Text) return String(node.children).trim() !== ''
+    return node.type === Fragment && Array.isArray(node.children) && containsText(node.children)
+  })
+
+// Vue calls this with the trigger once it's on the page, and with null when it's removed. When the trigger is a
+// component, Vue passes the component instance, whose DOM element is `$el`.
+const setTriggerElement = (trigger: Element | ComponentPublicInstance | null) => {
+  const element: unknown = trigger && '$el' in trigger ? trigger.$el : trigger
+  triggerElement.value = element instanceof Element ? element : null
+}
+
+// Renders the slotted trigger with the tooltip's props added, and no element of its own.
+const TooltipTrigger: FunctionalComponent = (_props, { slots }) => {
+  const content = slots.default?.() ?? []
+  const elements = findElementVNodes(content)
+  if (import.meta.env.DEV) hasDroppedText.value = elements.length === 1 && containsText(content)
+  // With no single trigger to attach to, render the content untouched. The dev warning below reports it.
+  if (elements.length !== 1) return content
+
+  const [trigger] = elements
+  // Cloning replaces an existing `aria-describedby`, so keep the trigger's own description alongside the popup's
+  const describedBy = [trigger.props?.['aria-describedby'], popupId].filter(Boolean).join(' ')
+  // Vnodes shouldn't be changed once created, so props are added to a copy. This copies only the description:
+  // the page still gets one element. Listeners are merged, so the trigger's own keep working.
+  return cloneVNode(
+    trigger,
+    {
+      ref: setTriggerElement,
+      'aria-describedby': describedBy,
+      onPointerenter: open,
+      onPointerleave: scheduleClose,
+    },
+    // Keeps the caller's own `ref` on the trigger as well as ours
+    true,
+  )
+}
+
+const updatePosition = async () => {
+  if (!triggerElement.value || !popupElement.value) return
+  const { x, y } = await computePosition(triggerElement.value, popupElement.value, {
+    placement: props.preferredPlacement,
+    // Matches the popup's `fixed` class, so x and y are measured from the viewport
+    strategy: 'fixed',
+    // Applied in order: leave a gap, switch sides if the popup doesn't fit, then slide it back on screen
+    middleware: [
+      offset(gapPixels),
+      // Falls back to above or below when neither side of the trigger is wide enough
+      flip({ fallbackAxisSideDirection: 'start' }),
+      shift({ padding: gapPixels }),
+    ],
+  })
+  popupPosition.value = { left: `${x}px`, top: `${y}px` }
+}
+
+// While the popup is open, `autoUpdate` positions it and repositions it on scroll, resize and layout changes. It
+// returns a function that stops this, which runs when the popup closes, anything watched changes, or we unmount.
+watch(
+  [isOpen, triggerElement, popupElement, () => props.preferredPlacement],
+  ([openNow, trigger, popup], _previous, onCleanup) => {
+    if (!openNow || !trigger || !popup) return
+    onCleanup(autoUpdate(trigger, popup, updatePosition))
+  },
+  // Waits for the DOM update, because a popup that is still hidden has no size to position with
+  { flush: 'post' },
+)
+
+const canTakeFocus = (element: Element) =>
+  element.matches('a[href], button, input, select, textarea, summary, [tabindex]') &&
+  !element.matches(':disabled')
+
+// A trigger that can't take focus hides the popup's content from keyboard users
+const warnAboutUnusableTrigger = (element: Element | null) => {
+  if (!element) {
+    console.warn('[Tooltip] The default slot must hold exactly one element to use as the trigger.')
+  } else if (!canTakeFocus(element)) {
+    console.warn('[Tooltip] The trigger must be able to take keyboard focus.', element)
+  }
+}
+
+const warnAboutDroppedText = (isDropped: boolean) => {
+  if (isDropped) {
+    console.warn('[Tooltip] Text beside the trigger is not shown. Move it outside the tooltip or into the trigger.')
+  }
+}
+
+// Starts after mount, because until then every trigger looks missing
+onMounted(() => {
+  if (import.meta.env.DEV) {
+    watch(triggerElement, warnAboutUnusableTrigger, { immediate: true, flush: 'post' })
+    watch(hasDroppedText, warnAboutDroppedText, { immediate: true, flush: 'post' })
+  }
+})
+</script>
+
+<template>
+  <TooltipTrigger>
+    <slot :is-open="isOpen" />
+  </TooltipTrigger>
+
+  <!-- Rendered in the body so no parent's `overflow` or stacking order can cut the popup off -->
+  <Teleport to="body">
+    <Transition
+      enter-active-class="transition-opacity duration-150 motion-reduce:transition-none"
+      enter-from-class="opacity-0"
+      leave-active-class="transition-opacity duration-150 motion-reduce:transition-none"
+      leave-to-class="opacity-0"
+    >
+      <!-- `v-show`, not `v-if`: the trigger's `aria-describedby` needs this element to exist while it's closed -->
+      <div
+        v-show="isOpen"
+        :id="popupId"
+        ref="popupElement"
+        role="tooltip"
+        class="fixed z-60 w-max max-w-[min(20rem,calc(100vw-1rem))] wrap-break-word rounded-lg border border-white/10 bg-neutral-900 px-3 py-2 text-sm text-white/80 shadow-xl"
+        :style="popupPosition"
+        @pointerenter="open"
+        @pointerleave="scheduleClose"
+      >
+        <slot name="content" />
+      </div>
+    </Transition>
+  </Teleport>
+</template>
