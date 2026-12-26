@@ -88,6 +88,6 @@ This guide is run by Kilo Code Reviews, on every PR opened and every push. If it
 
 1. Check the other open PRs first (`gh pr checks <number>`) and Kilo's status. If they are failing too, or Kilo shows maintenance, wait: a retry won't help.
 2. Otherwise re-trigger it with an empty commit, never an amend and force-push: `git commit --allow-empty -m "Kilo failed to review, take 2"`, then `take 3` and so on. `git log --oneline --grep="Kilo failed to review"` keeps the count.
-3. The user makes that commit and approves the push, as with any other: each push can cost review credits.
+3. Ask before each step, as with any other commit and push (see "Git" in `CLAUDE.md`): "Can I make this scoped commit?", then "Can I push this branch?". Each push can cost review credits. The ready stamp still holds, because an empty commit changes no files.
 
 If the check says it's out of credits, don't retry: tell the user and pause.

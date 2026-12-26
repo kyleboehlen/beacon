@@ -20,7 +20,7 @@ Phases are rough order, not strict gates; each ticket's blocked-by links are the
 
 ### 0 Rules and foundations
 Requirements baked into the repo first, then the rules catalog.
-1. Requirements work, each its own ticket: #137 Playwright required now (first test: rules wizard, #139), #158 ruletips (after #93, the shared tooltip), #24 logging, #29 API error codes.
+1. Requirements work, each its own ticket: #137 Playwright required now (first test: rules wizard, #139; its Playwright PR waits for #195, disabled controls stay focusable and announce they're unavailable), #158 ruletips (after #93, the shared tooltip), #24 logging, #29 API error codes.
 2. Rules config: #118, #121, #123, #148.
 3. Catalog: #147.
 4. Design quality with Impeccable: #168 set up Impeccable and record the design direction (improve the current starry console look, never change it; the star positions never move), then #170 audit the existing UI (one sub-issue per area, findings become fix tickets in the owning lane), then #169 build Impeccable into planning, executing and reviewing UI work. #170's econ panel audit (#189) runs before #116 is planned.
@@ -49,7 +49,7 @@ Epic #74. #116 layout (7.1–7.7), #100 tech tree audit before #115 tech step, t
 ## Lanes
 Each dev worktree slot (`docs/worktrees.md`) works its lane one ticket at a time, in order. A ticket branches from the latest `origin/master` only after the one before it has merged; a blocked-by link still wins over this order. Status lives on GitHub.
 
-- **alpha** (how we build): #137 Playwright required now, with #139 → #158 ruletips → #100 tech tree audit → #115 tech step rules → #58 tech purchase step
+- **alpha** (how we build): #137 Playwright required now, with #139 (PRs A–C) → #195 disabled controls stay focusable → #137 PR D → #158 ruletips → #100 tech tree audit → #115 tech step rules → #58 tech purchase step
 - **bravo** (backend, then saving games): #29 API error codes → #24 logging → #118 values-only rules request → #119 Game API → #128 device-key restore → #47 player setup → #48 standard PvP scenario
 - **charlie** (shared UI, catalogs, rules wizard): #93 shared tooltip → #147 catalog corrections → #123 Replicators relationships → #121 rules wizard fixes → #148 player order by bid → #122 locked rules view → #57 maintenance step → #60 ship purchases
 - **delta** (frontend stores, then the econ wizard): #114 store refactor → #116 econ wizard layout → #55 colony income → #59 space wreck → #56 minerals step → #54 wizard shell audit → #61 summary and full-round test

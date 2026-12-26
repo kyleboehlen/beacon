@@ -1,0 +1,308 @@
+# Plan: Shared accessible tooltip (#93)
+
+## Goal
+Any element in Beacon can be wrapped in one generic, accessible `Tooltip` that shows whatever content it is given. Three thin components are built on it: `InfoTooltip` (a built-in "i" button), `Ruletip` (rule notes plus a link to the rulebook page, around any element) and `InfoRuletip` (a `Ruletip` around the "i" button).
+
+## Links
+- Issue: [#93 Shared accessible tooltip](https://github.com/kyleboehlen/beacon/issues/93) (no parent)
+- Unblocks: [#158 Require ruletips](https://github.com/kyleboehlen/beacon/issues/158)
+- Related: [#100 Tech tree audit](https://github.com/kyleboehlen/beacon/issues/100)
+- Decisions: `.aiassistant/plans/questionnaires/mvp-clarification.md` (B20, Cross-cutting requirements)
+
+## Out of scope
+- `TechLevelTree` is its own component, not a tooltip. Its accessibility, and whether it leaves Preline → #100
+- Tooltips on `TabsNav` or the dashboard tabs. No tab has specced tooltip content, so only a Storybook story proves a tab can be wrapped
+- The splash page info panel (`features/info-panel`) stays as it is
+- Requiring ruletips → #158. Adding them to real screens → each screen's own ticket
+
+## Decisions
+- We write our own tooltip instead of wrapping Preline's: Preline's has no Escape, closes when the pointer leaves the trigger, closes on blur (so a link inside can't be reached) and can't combine hover with click. Preline itself stays installed.
+- Position with `@floating-ui/dom`. Preline already installs it (1.7.4), so listing it in `package.json` only makes it importable. We avoid Chrome-only popover and CSS anchor features so the app isn't tied to one browser.
+- `Tooltip` interface: the default slot is the trigger (exactly one element) and receives `{ isOpen }`; the `content` slot is the popup. Props: `interactive?: boolean` (default `false`) and `placement?: Placement` (default `'top'`, flips and shifts to stay on screen). Nothing else.
+- `Tooltip` adds no wrapper element. It attaches listeners and `aria-describedby` to the slotted trigger, keeping the trigger's own listeners and any `aria-describedby` it already has.
+- Open state: open while hovered, focused or pinned. Leaving with the pointer closes after 150 ms, cancelled by entering the popup. A click toggles the pin: the first pins, a second closes. The trigger's own click handler always still runs. Escape, or a second click, closes it even while still hovered or focused; it opens again on the next hover or focus.
+- The popup is always in the DOM and hidden with `display: none` when closed, so `aria-describedby` resolves before it opens and its links aren't tab stops.
+- Plain popups are teleported to `body`. Interactive popups render right after the trigger, so Tab order is natural and they stay inside a drawer's focus trap.
+- `aria-expanded` belongs to `InfoButton`, not `Tooltip`: on a wrapped "Buy" button it would describe the wrong thing.
+
+## Docs to update
+| Doc | Change | Step |
+|---|---|---|
+| `GLOSSARY.md` | Define **Ruletip**: an explanation of a rule-driven value or action that links to that rule in the rulebook. #158 also lists this; it is done here | 9 |
+
+No README governs `shared/ui`, and no architecture rule changes. No ADR: the choice is easy to reverse.
+
+## Accessibility requirements
+- **1.4.13 Content on Hover or Focus:** opens on hover and keyboard focus; Escape closes it without moving the pointer or focus; the pointer can move onto the popup; it stays until dismissed or left.
+- **Announced:** the trigger's `aria-describedby` points at the popup.
+- **Role:** plain popups have `role="tooltip"`; interactive ones have no tooltip role, because that role must not hold links.
+- **Keyboard:** Tab goes trigger → link → next control, Shift+Tab reverses it, with no trap. Escape inside the popup returns focus to the trigger and leaves the popup closed. Escape closes the tooltip before a drawer behind it.
+- **Trigger:** must be focusable. In development, warn when it is missing, is more than one element, or can't take focus (disabled controls included; `tabindex="-1"` counts as focusable, for roving tabs).
+- **`InfoButton`:** native button with `type="button"` (so it never submits a form it sits in), required label, `aria-expanded`, `aria-hidden` icon, visible focus ring, 44px touch target.
+- **Visual:** popup text meets 4.5:1, content reflows at 200% zoom, fades use `motion-reduce:transition-none`.
+
+## PRs
+Smallest possible PRs, in merge order. Each one merges to `master` on its own and leaves it green and shippable.
+
+| PR | Steps | Branch | Merges after | Review risk |
+|---|---|---|---|---|
+| A — `Tooltip` | 1–6 | `93-shared-tooltip-a` | — | Standard |
+| B — Info and rule versions | 7–10 | `93-shared-tooltip-b` | A | Standard |
+
+Both are standard: new shared UI only, with no saved game data, CP math, device keys or store coordination. Don't request CodeRabbit unless a review finds a blocking issue in a risk area and the user agrees.
+
+## Steps
+No step touches the backend or a user flow, so `beacon-xunit`, `beacon-http-test-dev` and `beacon-playwright` get no new tests. The existing title page Playwright test must still pass before each PR. Manual tests run in Storybook.
+
+### Step 1 — Open on hover (PR A)
+**Goal:** Wrapping an element in `Tooltip` shows its content, positioned beside it, while the pointer is over the element or the popup.
+
+**Files:** `frontend/src/shared/ui/tooltip/{Tooltip.vue,Tooltip.spec.ts,Tooltip.stories.ts,index.ts}`, `frontend/package.json`, `frontend/pnpm-lock.yaml` (`@floating-ui/dom` `^1.7.4`)
+
+**Seams (pre-agreed):**
+- `Tooltip` props, slots and rendered DOM — catches open/close behavior and ARIA; misses real positioning, because jsdom has no layout
+
+**Automated tests:**
+- `beacon-vitest`: opens on pointer enter; stays open when the pointer moves onto the popup within 150 ms; closes 150 ms after leaving both; trigger's `aria-describedby` resolves to the popup while closed and keeps an existing value; popup has `role="tooltip"`; unmounting removes the popup; warns about an unusable trigger
+- `beacon-xunit`: N/A
+- `beacon-http-test-dev`: N/A
+- `beacon-playwright`: N/A
+
+**Accessibility:** announced, role, trigger warning, contrast, reflow, reduced motion
+
+**Docs:** N/A
+
+**Manual tests (user):**
+1. **Do:** restart or rebuild the frontend containers so they install the listed dependency → **Expect:** vitest and Storybook start clean
+2. **Do:** hover the trigger, then move onto the popup, then away → **Expect:** it stays, then closes
+3. **Do:** hover triggers near each screen edge, and at 200% zoom → **Expect:** the popup stays on screen and readable
+
+**Suggested commit message:** #93 Add a shared Tooltip that opens on hover
+
+### Step 2 — Open on focus (PR A)
+**Goal:** Focusing the trigger opens the tooltip, and leaving it closes the tooltip.
+
+**Files:** `Tooltip.vue`, `Tooltip.spec.ts`
+
+**Seams (pre-agreed):**
+- `Tooltip` rendered DOM — catches focus and blur handling; misses what a screen reader says
+
+**Automated tests:**
+- `beacon-vitest`: opens on focus; closes on blur; stays open when the pointer leaves while the trigger is focused
+- `beacon-xunit`: N/A
+- `beacon-http-test-dev`: N/A
+- `beacon-playwright`: N/A
+
+**Accessibility:** 1.4.13 on focus
+
+**Docs:** N/A
+
+**Manual tests (user):**
+1. **Do:** Tab to the trigger with VoiceOver on → **Expect:** it opens, and the name and tooltip text are read
+
+**Suggested commit message:** #93 Open the Tooltip on keyboard focus
+
+### Step 3 — Close on Escape (PR A)
+**Goal:** Escape closes an open tooltip and nothing behind it.
+
+**Files:** `Tooltip.vue`, `Tooltip.spec.ts`
+
+**Seams (pre-agreed):**
+- `Tooltip` rendered DOM plus `keydown` on `document` — catches closing and event consumption; misses the real drawer, covered by hand
+
+**Automated tests:**
+- `beacon-vitest`: Escape closes it when opened by hover with focus elsewhere, and when opened by focus; focus doesn't move; the key doesn't reach a listener behind it while open; it does when closed; it reopens on the next hover
+- `beacon-xunit`: N/A
+- `beacon-http-test-dev`: N/A
+- `beacon-playwright`: N/A
+
+**Accessibility:** 1.4.13 dismissable
+
+**Docs:** N/A
+
+**Manual tests (user):**
+1. **Do:** in a story with a tooltip inside `SideDrawer`, press Escape twice → **Expect:** the tooltip closes first, then the drawer
+
+**Suggested commit message:** #93 Close the Tooltip on Escape
+
+### Step 4 — Click to keep open (PR A)
+**Goal:** Clicking or tapping the trigger pins the tooltip until a second click, a click elsewhere or Escape.
+
+**Files:** `Tooltip.vue`, `Tooltip.spec.ts`, `Tooltip.stories.ts`
+
+**Seams (pre-agreed):**
+- `Tooltip` rendered DOM — catches pin state; misses the event order of a real touch, covered by hand
+
+**Automated tests:**
+- `beacon-vitest`: the click that also focuses the trigger pins instead of closing; stays open after the pointer and focus leave; clicking outside closes; clicking inside doesn't; a second trigger click closes; the trigger's own click handler still runs
+- `beacon-xunit`: N/A
+- `beacon-http-test-dev`: N/A
+- `beacon-playwright`: N/A
+
+**Accessibility:** Enter and Space on a button pin it too
+
+**Docs:** N/A
+
+**Manual tests (user):**
+1. **Do:** click, move the mouse away, then click elsewhere → **Expect:** it stays, then closes
+2. **Do:** the same by touch → **Expect:** the same, with no flicker on the first tap
+
+**Suggested commit message:** #93 Keep the Tooltip open on click
+
+### Step 5 — Links inside the popup (PR A)
+**Goal:** With `interactive`, keyboard users can reach links inside the popup.
+
+**Files:** `Tooltip.vue`, `Tooltip.spec.ts`, `Tooltip.stories.ts`
+
+**Seams (pre-agreed):**
+- `Tooltip` rendered DOM — catches role, DOM order and focus moving in and out; misses real Tab presses, covered by hand
+
+**Automated tests:**
+- `beacon-vitest`: no tooltip role; popup follows the trigger in the DOM; stays open when focus moves into it; closes when focus leaves both; Escape inside returns focus to the trigger and stays closed; clicks inside the popup don't reach a clickable parent
+- `beacon-xunit`: N/A
+- `beacon-http-test-dev`: N/A
+- `beacon-playwright`: N/A
+
+**Accessibility:** role, keyboard order, focus return, no trap
+
+**Docs:** N/A
+
+**Manual tests (user):**
+1. **Do:** Tab through a story with a link, then Shift+Tab back → **Expect:** trigger, link, next control, and the reverse
+2. **Do:** repeat inside `SideDrawer` → **Expect:** the link is reachable and focus stays in the drawer
+
+**Suggested commit message:** #93 Support links inside the Tooltip
+
+### Step 6 — Prove a tab can be wrapped (PR A)
+**Goal:** A story shows a `Tooltip` around a `role="tab"` button. `TabsNav` doesn't change.
+
+**Files:** `Tooltip.stories.ts`, `Tooltip.spec.ts`
+
+**Seams (pre-agreed):**
+- `Tooltip` rendered DOM — catches extra elements between a tablist and its tabs; misses `TabsNav`, which would need its own change to use tooltips
+
+**Automated tests:**
+- `beacon-vitest`: a wrapped tab stays a direct child of its tablist, with no popup inside the tablist
+- `beacon-xunit`: N/A
+- `beacon-http-test-dev`: N/A
+- `beacon-playwright`: N/A
+
+**Accessibility:** tablist and tab structure stays valid
+
+**Docs:** N/A
+
+**Manual tests (user):**
+1. **Do:** hover, focus and click the tab in the story → **Expect:** the tooltip opens and the tab still selects
+
+**Suggested commit message:** #93 Add a story for a Tooltip on a tab
+
+### Step 7 — The "i" button (PR B)
+**Goal:** `InfoButton` is the one "i" button both info versions use.
+
+**Files:** `frontend/src/shared/ui/info-button/{InfoButton.vue,InfoButton.spec.ts,InfoButton.stories.ts,index.ts}`
+
+**Seams (pre-agreed):**
+- `InfoButton` props `label: string` and `expanded: boolean` — catches its name and state; misses the size of the touch target
+
+**Automated tests:**
+- `beacon-vitest`: accessible name; `aria-expanded` follows `expanded`; a click doesn't reach a clickable parent; clicking it inside a form doesn't submit the form
+- `beacon-xunit`: N/A
+- `beacon-http-test-dev`: N/A
+- `beacon-playwright`: N/A
+
+**Accessibility:** every `InfoButton` requirement. Extend the hit area past the small icon so it doesn't stretch lines of text
+
+**Docs:** N/A
+
+**Manual tests (user):**
+1. **Do:** Tab to it, then tap just outside the icon → **Expect:** a clear focus ring, and the tap registers
+
+**Suggested commit message:** #93 Add a shared InfoButton
+
+### Step 8 — `InfoTooltip` (PR B)
+**Goal:** `InfoTooltip` is a `Tooltip` around an `InfoButton`.
+
+**Files:** `frontend/src/shared/ui/info-tooltip/{InfoTooltip.vue,InfoTooltip.spec.ts,InfoTooltip.stories.ts,index.ts}`
+
+**Seams (pre-agreed):**
+- `InfoTooltip` props `label` and `interactive`, default slot as content — catches the wiring; misses `Tooltip` behavior, already tested
+
+**Automated tests:**
+- `beacon-vitest`: focusing the button shows the slot content; `aria-expanded` follows open and closed; `interactive` is passed on
+- `beacon-xunit`: N/A
+- `beacon-http-test-dev`: N/A
+- `beacon-playwright`: N/A
+
+**Accessibility:** label, `aria-expanded`, description
+
+**Docs:** N/A
+
+**Manual tests (user):**
+1. **Do:** use the story by mouse, keyboard and touch → **Expect:** it opens, pins and closes as `Tooltip` does
+
+**Suggested commit message:** #93 Add InfoTooltip
+
+### Step 9 — `Ruletip` (PR B)
+**Goal:** `Ruletip` wraps any element and shows rule notes with a link to the rulebook page.
+
+**Files:** `frontend/src/shared/ui/ruletip/{Ruletip.vue,Ruletip.spec.ts,Ruletip.stories.ts,index.ts}`, `GLOSSARY.md`
+
+**Seams (pre-agreed):**
+- `Ruletip` props `referenceNumber: string` and `page?: number`, default slot as trigger (passing `{ isOpen }` through), `notes` slot — catches content and link target; misses the PDF viewer, covered by hand
+
+**Automated tests:**
+- `beacon-vitest`: shows the notes; the link opens the given page in the bundled rulebook; the popup is interactive
+- `beacon-xunit`: N/A
+- `beacon-http-test-dev`: N/A
+- `beacon-playwright`: N/A
+
+**Accessibility:** the link says it opens the rulebook in a new tab (`RuleReferenceLink` already does), and its row is a 44px touch target
+
+**Docs:** `GLOSSARY.md`
+
+**Manual tests (user):**
+1. **Do:** open the link by mouse and by keyboard with the dev frontend's rulebook available → **Expect:** a new tab on the right page
+
+**Suggested commit message:** #93 Add Ruletip
+
+### Step 10 — `InfoRuletip` (PR B)
+**Goal:** `InfoRuletip` is a `Ruletip` around an `InfoButton`.
+
+**Files:** `frontend/src/shared/ui/ruletip/{InfoRuletip.vue,InfoRuletip.spec.ts,InfoRuletip.stories.ts,index.ts}`
+
+**Seams (pre-agreed):**
+- `InfoRuletip` props `label`, `referenceNumber` and `page?`, default slot as notes — catches the wiring; misses the behavior tested in earlier steps
+
+**Automated tests:**
+- `beacon-vitest`: focusing the button shows the notes and link; `aria-expanded` follows open and closed
+- `beacon-xunit`: N/A
+- `beacon-http-test-dev`: N/A
+- `beacon-playwright`: N/A
+
+**Accessibility:** label, `aria-expanded`, Tab from the button to the link
+
+**Docs:** N/A
+
+**Manual tests (user):**
+1. **Do:** Tab to the "i", Tab to the link, press Escape → **Expect:** focus returns to the "i" with the popup closed
+
+**Suggested commit message:** #93 Add InfoRuletip
+
+## Definition of done
+Per PR:
+- [ ] `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` all pass
+- [ ] `beacon-playwright` still passes
+- [ ] Storybook builds with every new story
+- [ ] Manual tests for the PR's steps done by the user
+- [ ] `beacon-code-review` against `origin/master` done; findings fixed, ticketed or waived
+- [ ] Automated PR review (`REVIEW.md`) triaged, or noted as unavailable
+- [ ] Only if a review finding escalates the PR: CodeRabbit review triaged
+
+Whole plan (checked on the last PR):
+- [ ] Every PR above merged
+- [ ] Accessibility requirements met (beacon-code-review Accessibility axis: no Critical findings)
+- [ ] Every doc in "Docs to update" changed, and beacon-code-review Docs axis is clean
+- [ ] `improve-codebase-architecture` end-of-plan scan done; findings fixed or ticketed
+
+## Deferred
+- `TechLevelTree` accessibility, and whether it leaves Preline → #100. Tech tree findings made while executing this plan are added there as comments
