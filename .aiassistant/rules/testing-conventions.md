@@ -74,14 +74,24 @@ Runs in the `beacon-playwright` container against the dev stack; see `.agents/co
 ### File Naming
 - `frontend/e2e/<page-or-flow>.spec.ts`, for example `title-page.spec.ts`
 
+### When a Flow Needs a Test
+- A step that adds or changes a user flow adds or updates a Playwright test in the same step
+- A user flow is a path a player completes through the UI that crosses panels or pages, or saves through the API. Behavior inside one component stays in vitest
+
 ### What to Test
 - **DO test:** A user flow end to end through the UI: navigation, form submission, what the user sees after an API call
-- **DO NOT test:** Store internals or API calls directly, behavior a vitest already covers, static text content
+- **DO NOT test:** Store internals or API calls directly (one exception, below), behavior a vitest already covers, static text content
 - Chromium only. Beacon targets Chrome, the one browser that supports its touchscreen consoles
 
 ### Patterns
-- Locate by role, label or text first (`getByRole`, `getByLabel`); use `getByTestId` only when no accessible locator exists
+- Locate by role, label or text first (`getByRole`, `getByLabel`); use `getByTestId` only when no accessible locator exists. A test that can't find an element by role is often an accessibility bug
 - One user flow per test; `page.goto('/...')` uses the base URL the container sets
+- Flows chain through Playwright setup projects. A stage that later flows build on is its own setup project and saves the browser state (`storageState`); a later flow lists that project in `dependencies` and starts from the saved state instead of walking the earlier UI again. No hand-built fixtures, and no single test that walks every flow
+- The one exception to "through the UI only": a test may call the backend directly to check which database its data landed in. Nothing else goes around the UI
+
+### When a Test Finds a Bug
+- A small fix becomes its own test-first step in the current plan, with its accessibility requirements written into the plan before it starts
+- Anything bigger becomes a ticket, and the test is declared with `test.fixme('<what fails> #<ticket>', async ({ page }) => { … })` instead of `test(…)`, so the suite stays green until the ticket lands
 
 ---
 

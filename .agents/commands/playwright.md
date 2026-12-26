@@ -39,10 +39,7 @@ The image tag (`mcr.microsoft.com/playwright:v1.56.1-noble` in `beacon-infra/doc
 
 ## Test Conventions
 
-Follow the Playwright section of `.aiassistant/rules/testing-conventions.md`. In short:
-- Specs live in `frontend/e2e/<page-or-flow>.spec.ts`. Use `page.goto('/...')`; the base URL comes from the container.
-- Locate elements by role, label or text (`getByRole`, `getByLabel`). Use `getByTestId` only when no accessible locator exists; a test that can't find an element by role is often an accessibility bug.
-- Test one user flow per test, through the UI only. Don't reach into stores or call the API directly.
+The Playwright section of `.aiassistant/rules/testing-conventions.md` is the one place Playwright test conventions are defined.
 
 ## Workflow
 

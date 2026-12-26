@@ -38,7 +38,7 @@ Every plan decides its Playwright tests per step. A plan is done only when `beac
 | `.agents/skills/implementation-plan/SKILL.md` | The grill's test line points to the table | 2 |
 | `.agents/skills/execute-plan/SKILL.md` | Preflight, the verifier brief and the per-PR Definition of done run every required container, playwright included | 3 |
 | `.aiassistant/rules/testing-conventions.md` | When a flow needs an e2e test; setup-project chaining; the `test.fixme` rule; the one exception to "UI only": a test may call the backend directly to check which database data landed in, while its actions and user-visible checks stay in the UI | 4 |
-| `.agents/commands/playwright.md` | Same rules as testing-conventions (step 4); the e2e database, flag, header and `backend-dev` dependency (step 9); global setup/teardown and saved state (steps 10–11); the run config (step 14) | 4, 9, 10, 11, 14 |
+| `.agents/commands/playwright.md` | Points to testing-conventions for the test rules instead of copying them (step 4); the e2e database, flag, header and `backend-dev` dependency (step 9); global setup/teardown and saved state (steps 10–11); the run config (step 14) | 4, 9, 10, 11, 14 |
 | `.agents/skills/implementation-plan/SKILL.md`, `TEMPLATE.md` and `.agents/skills/execute-plan/SKILL.md` | Every plan ships alone as its own first PR; execute-plan starts once it's on `master` | 6 |
 | `backend/ProjectStructure.md` | New top-level `E2e/` folder and why it isn't a feature | 7 |
 | `docs/adr/0003-e2e-database.md` | New ADR: per-request e2e database behind a flag, never in Production | 7 |
@@ -134,7 +134,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Suggested commit message:** #137 Run beacon-playwright in execute-plan preflight, verifier and Definition of done
 
 ### Step 4 — When a flow needs an e2e test (PR B)
-**Goal:** testing-conventions and playwright.md state the user-flow rule, setup-project chaining, the `test.fixme` rule, and the one exception to "test through the UI only": checking which database data landed in may call the backend directly.
+**Goal:** testing-conventions states, and playwright.md points to, the user-flow rule, setup-project chaining, the `test.fixme` rule, and the one exception to "test through the UI only": checking which database data landed in may call the backend directly.
 
 **Files:** `.aiassistant/rules/testing-conventions.md`, `.agents/commands/playwright.md`
 
@@ -410,9 +410,10 @@ Whole plan (checked on the last PR):
 - Preview Playwright runs → when wanted, through the flag
 
 ## Session handoff
-- **Current:** PR B, branch `137-playwright-required-b` (from `origin/master` after PR A, #166, merged). Steps 1–2 committed and manually tested; origin/master merged in after #206 (8afe0ce). Step 3 implemented, not committed
-- **Next action:** step 4 (when a flow needs an e2e test), once step 3 is committed and tested. Step 3's verifier: ready for commit, all four containers green; it flagged `WORKFLOW.md` lines 36, 59, 92, 117 ("three containers") for step 5
-- **Waiting on the user:** step 3's commit and manual test
+- **Current:** PR B, branch `137-playwright-required-b` (from `origin/master` after PR A, #166, merged). Steps 1–3 committed and manually tested; origin/master merged in after #206 (8afe0ce). Step 4 implemented, not committed
+- **Next action:** step 5 (the sweep), once step 4 is committed and tested. User decided (2026-12-26): the push gate requires Playwright too (execute-plan section 4, `push-ready.sh`, `CLAUDE.md` push rule all point to the DOCS-INDEX table), and the hook's no-stamp message may change to point to the table (Prime reruns the hook tests before the push). Step 4's verifier: ready for commit, all four containers green; its three wording fixes and the plan drift it found (Docs-to-update row, step 4 Goal) are applied. Step 3's verifier flagged `WORKFLOW.md` lines 36, 59, 92, 117 ("three containers") for step 5
+- **Waiting on the user:** step 4's commit and manual test
+- **Decision (step 4):** the Playwright rules are stated once, in `testing-conventions.md`; `playwright.md`'s Test Conventions section points there and no longer keeps its "In short" copy (one place plus pointers)
 - **Left for step 5 (step 3):** execute-plan section 4's push gate ("all three containers are green", before `push-ready.sh`) waits on the push-gate question below, so it changes with `push-ready.sh` and `CLAUDE.md`
 - **Step 5 scope grew with #206:** three-container lists also in `WORKFLOW.md`, `.agents/scripts/push-ready.sh:7`, `CLAUDE.md:12`, `.agents/scripts/git-permission-hook.sh:105` (the hook only with the user's say-so; Prime reruns its tests before the push). Open question for the user: should the push gate also require Playwright?
 - **Decision (step 2):** the implementation-plan grill's "all three test containers" (Steps bullet) is fixed here, not in step 5, since step 2 already edits that list
