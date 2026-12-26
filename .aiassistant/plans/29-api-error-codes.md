@@ -325,9 +325,9 @@ Whole plan (checked on the last PR):
 - Retrying failed saves with `onError` → #119. It must first make saves safe to repeat: a save that looks failed may have worked, and retrying it could store the same thing twice
 
 ## Session handoff
-- **Where:** PR A, branch `29-api-error-codes-a`, worktree `beacon-bravo`. Steps 1 (`d04311b`), 2 (`72af185`) and 3 (`a8db93b`) committed. Step 4 finished but not committed. The plan PR (#163) is merged.
-- **Done in step 4:** Get, Update and Delete share one `RulesConfigNotFound` error in `RulesController`.
-- **Next action:** once step 4 is verified and committed, start step 5 from the lookahead in `.scratch/plans/29/step-5/`.
-- **Waiting on the user:** the step 4 commit.
+- **Where:** PR A, branch `29-api-error-codes-a`, worktree `beacon-bravo`. Steps 1 (`d04311b`), 2 (`72af185`), 3 (`a8db93b`) and 4 (`314e7dc`) committed. Step 5 finished but not committed. The plan PR (#163) is merged.
+- **Done in step 5:** Get, Update and Delete return their not-found result for an id `ObjectId.TryParse` rejects.
+- **Next action:** once step 5 is verified and committed, start step 6 from the lookahead in `.scratch/plans/29/step-6/`.
+- **Waiting on the user:** the step 5 commit.
 - **Plan changed since it merged:** step 6 (`no-store`) added to PR A; the old steps 6–8 are now 7–9. A failed call's outcome is unknown, so step 8 and "Deferred" now limit retries to requests that are safe to repeat.
 - **Running the stack:** started with plain compose, so `backend-dev` runs `dotnet watch`. When its log asks "Do you want to restart your app?", restart the `backend-dev` service.

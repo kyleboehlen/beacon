@@ -3,6 +3,7 @@ namespace Features.Rules.Services;
 using System.Reflection;
 using Common.Models;
 using Features.Rules.Models;
+using MongoDB.Bson;
 using MongoDB.Driver;
 
 public class RulesService(IMongoDatabase database)
@@ -32,8 +33,12 @@ public class RulesService(IMongoDatabase database)
         return mergedRulesConfig;
     }
 
+    // Get, Update and Delete treat a badly formed id as not found: it can't match any config, and MongoDB's driver
+    // throws a FormatException if it is used in a query.
     public async Task<RulesConfig?> GetRulesConfigById(string id)
     {
+        if (!ObjectId.TryParse(id, out _)) return null;
+
         var fromDb = await _rulesConfigs.Find(storedRulesConfig => storedRulesConfig.Id == id).FirstOrDefaultAsync();
         if (fromDb == null) return null;
         return MergeWithDefaults(fromDb);
@@ -42,6 +47,8 @@ public class RulesService(IMongoDatabase database)
     // Returns the saved config, or null when no config has that id (including one deleted between the find and the replace).
     public async Task<RulesConfig?> UpdateRulesConfig(string id, RulesConfig rulesConfig)
     {
+        if (!ObjectId.TryParse(id, out _)) return null;
+
         // Not found comes before validation: with nothing to update, a rule conflict isn't the real error.
         var stored = await _rulesConfigs.Find(storedRulesConfig => storedRulesConfig.Id == id).FirstOrDefaultAsync();
         if (stored == null) return null;
@@ -63,6 +70,8 @@ public class RulesService(IMongoDatabase database)
 
     public async Task<bool> DeleteRulesConfig(string id)
     {
+        if (!ObjectId.TryParse(id, out _)) return false;
+
         var result = await _rulesConfigs.DeleteOneAsync(storedRulesConfig => storedRulesConfig.Id == id);
         return result.DeletedCount > 0;
     }
