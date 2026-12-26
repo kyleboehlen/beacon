@@ -30,9 +30,10 @@ Do not proceed until the user has selected a scope.
 - Non-interactive elements that behave interactively have `tabindex="0"` and keyboard handlers
 - Custom components handle Enter and Space for activation (`@keydown.enter`, `@keydown.space`)
 - Escape key closes modals/drawers (`@keydown.escape`, or a `@keydown` handler that checks the key)
-- Nested Escape: something that closes on Escape inside a modal or drawer (a tooltip, a menu) listens on `document` in
-  the capture phase and calls `stopPropagation()`; the modal or drawer listens on itself. One press then closes only
-  the innermost one (see SideDrawer)
+- Nested Escape: something that closes on Escape inside a modal or drawer (a tooltip, a menu) must listen on
+  `document` in the capture phase and call `stopPropagation()`; the modal or drawer listens on itself (see SideDrawer).
+  One press then closes only the innermost one. Preline's tooltip doesn't follow this (it listens in the bubble phase),
+  so inside a drawer its Escape closes the drawer instead
 - Arrow keys navigate within composite widgets (tabs, menus, tree views)
 - Skip links exist for bypassing repetitive navigation (`<a href="#main" class="sr-only focus:not-sr-only">`)
 - No keyboard traps — users can always Tab away

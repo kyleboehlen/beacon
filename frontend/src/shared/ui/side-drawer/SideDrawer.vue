@@ -47,9 +47,9 @@ const close = () => {
   emit('closed')
 }
 
-// Escape is handled here, on the dialog, rather than by focus-trap, so close() alone tears the drawer down. Something
-// inside the drawer that closes on Escape, such as a tooltip, stops the key on `document` in the capture phase, so it
-// never reaches the dialog and one press closes only that (see `.agents/commands/accessibility.md`).
+// Escape is handled here, on the dialog, rather than by focus-trap, so close() alone tears the drawer down. To close
+// first on Escape, something inside the drawer has to stop the key on `document` in the capture phase, before it
+// reaches the dialog (the "Nested Escape" rule in `.agents/commands/accessibility.md`).
 const handleKeydown = (event: KeyboardEvent) => {
   if (event.key !== 'Escape') return
   event.stopPropagation()

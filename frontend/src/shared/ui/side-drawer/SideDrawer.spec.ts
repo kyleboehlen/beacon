@@ -153,7 +153,8 @@ describe('SideDrawer', () => {
   })
 
   it('leaves the drawer open when something inside it handles Escape first', async () => {
-    // Stands in for the shared tooltip: it listens on `document` in the capture phase and stops the key there.
+    // Stands in for an inner component that follows the "Nested Escape" rule: it stops the key on `document` in the
+    // capture phase.
     const stopEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') event.stopPropagation()
     }
