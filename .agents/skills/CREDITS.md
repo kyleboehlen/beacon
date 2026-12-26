@@ -12,7 +12,7 @@ These skills are copied from [mattpocock/skills](https://github.com/mattpocock/s
 | `grill-with-docs` | `skills/engineering/grill-with-docs` | grills against `.agents/DOCS-INDEX.md`; settles docs-to-update and accessibility |
 | `domain-modeling` | `skills/engineering/domain-modeling` | architecture READMEs must be updated with every architectural decision |
 | `codebase-design` | `skills/engineering/codebase-design` | none |
-| `tdd` | `skills/engineering/tdd` | Beacon test containers; seams come from the plan; manual test lists; no commits |
+| `tdd` | `skills/engineering/tdd` | Beacon test containers; seams come from the plan; manual test lists; commits only with the codeword |
 | `improve-codebase-architecture` | `skills/engineering/improve-codebase-architecture` | READMEs treated like ADRs; start-of-plan and end-of-plan stages |
 | `beacon-code-review` | `skills/engineering/code-review` | renamed from `code-review` to avoid clashing with Claude Code's built-in; GitHub via `gh` instead of `setup-matt-pocock-skills`; plan files as spec; all docs in `.agents/DOCS-INDEX.md`; Docs and Accessibility axes |
 
