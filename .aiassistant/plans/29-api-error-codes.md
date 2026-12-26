@@ -203,7 +203,7 @@ Today `GetRulesConfig/abc` throws an unhandled `FormatException` (confirmed on t
 ### Step 6 — Tell caches not to store API responses (PR A)
 **Goal:** Every `/api` response is sent with `Cache-Control: no-store`.
 
-**Why:** This API answers "not found" and other rejections with HTTP 200, so a cache in front of the backend can't tell them from a normal page by their status. If it stored one, a player could keep being told that a rules template doesn't exist after it does, or see an old copy of saved data. Today the backend sends no `Cache-Control` header and there is no CDN in front of it, so nothing is broken. This is cheap insurance in case one is added.
+**Why:** This API answers "not found" and other rejections with HTTP 200, so a cache in front of the backend can't tell them from a normal page by their status. If it stored our responses, a player could keep being told that a rules template doesn't exist after it does, or see an old copy of saved data. Before this step the backend sent no `Cache-Control` header. This is cheap insurance, not a fix for a problem we have seen.
 
 **Files:** `backend/Program.cs`, `backend/Http/rules.http`, `docs/adr/0004-coded-errors-in-beacon-response.md`, `.agents/commands/backend-architecture.md`
 
@@ -325,9 +325,9 @@ Whole plan (checked on the last PR):
 - Retrying failed saves with `onError` → #119. It must first make saves safe to repeat: a save that looks failed may have worked, and retrying it could store the same thing twice
 
 ## Session handoff
-- **Where:** PR A, branch `29-api-error-codes-a`, worktree `beacon-bravo`. Steps 1 (`d04311b`), 2 (`72af185`), 3 (`a8db93b`) and 4 (`314e7dc`) committed. Step 5 finished but not committed. The plan PR (#163) is merged.
-- **Done in step 5:** Get, Update and Delete return their not-found result for an id `ObjectId.TryParse` rejects.
-- **Next action:** once step 5 is verified and committed, start step 6 from the lookahead in `.scratch/plans/29/step-6/`.
-- **Waiting on the user:** the step 5 commit.
+- **Where:** PR A, branch `29-api-error-codes-a`, worktree `beacon-bravo`. Steps 1 (`d04311b`), 2 (`72af185`), 3 (`a8db93b`), 4 (`314e7dc`) and 5 (`cef431f`) committed. Step 6, the last in PR A, finished but not committed. The plan PR (#163) is merged.
+- **Done in step 6:** one middleware in `Program.cs` sends `Cache-Control: no-store` on `/api` responses. A 500 loses the header, which is harmless (the ADR says why).
+- **Next action:** once step 6 is verified and committed, run `beacon-code-review` on the whole PR against `origin/master`, triage it with the user, then push and open PR A.
+- **Waiting on the user:** the step 6 commit.
 - **Plan changed since it merged:** step 6 (`no-store`) added to PR A; the old steps 6–8 are now 7–9. A failed call's outcome is unknown, so step 8 and "Deferred" now limit retries to requests that are safe to repeat.
 - **Running the stack:** started with plain compose, so `backend-dev` runs `dotnet watch`. When its log asks "Do you want to restart your app?", restart the `backend-dev` service.

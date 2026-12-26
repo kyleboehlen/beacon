@@ -53,6 +53,7 @@ Controller files must follow these patterns:
   - 200 means the backend finished processing the request, and `Success` says whether the answer was yes or no. Any other status means it did not: 400 for a malformed request, 500 for a crash
   - Every `Success = false` response has at least one `BeaconError` in `Errors`, each with an `ErrorCode` (`Common/Models/`)
   - Add an `ErrorCode` only in the same change as the endpoint that returns it
+  - `/api` responses are sent with `Cache-Control: no-store`, because a cache can't tell a 200 rejection from a normal page. One middleware in `Program.cs` sets it, so controllers don't
 - **Rejected requests**: Controllers catch only `BeaconException` and return its `Errors` in the `BeaconResponse<T>`. Never catch a general type such as `InvalidOperationException`: an unrelated bug could show its internal message to a player
 - **No business logic**: Controllers should delegate to services — no direct MongoDB calls, no complex logic
 

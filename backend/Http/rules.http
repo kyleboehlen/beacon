@@ -49,6 +49,10 @@ Accept: application/json
         client.assert(rulesConfig.hasOwnProperty("status"), "Missing 'status' field");
         client.assert(rulesConfig.status === 0, "Default status should be Draft (0)");
     });
+
+    client.test("Response tells caches not to store it", function() {
+        client.assert(response.headers.valueOf("Cache-Control") === "no-store", "Cache-Control should be no-store");
+    });
 %}
 
 ### Rules - Create RulesConfig
@@ -161,6 +165,10 @@ Accept: application/json
         client.assert(Array.isArray(response.body.errors), "Response should have errors array");
         client.assert(response.body.errors.length === 1, "An unknown id should give one error");
         client.assert(response.body.errors[0].code === "RulesConfigNotFound", "Error code should be RulesConfigNotFound");
+    });
+
+    client.test("Response tells caches not to store it", function() {
+        client.assert(response.headers.valueOf("Cache-Control") === "no-store", "Cache-Control should be no-store");
     });
 %}
 
@@ -672,6 +680,10 @@ Accept: application/json
     client.test("Response has a coded error", function() {
         client.assert(response.body.success === false, "Success should be false for a malformed request");
         client.assert(response.body.errors[0].code === "InvalidRequest", "Error code should be InvalidRequest");
+    });
+
+    client.test("Response tells caches not to store it", function() {
+        client.assert(response.headers.valueOf("Cache-Control") === "no-store", "Cache-Control should be no-store");
     });
 %}
 
