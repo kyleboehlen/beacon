@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Produce a plan file that `execute-plan` can run without guessing. Plans aim for the **smallest possible commits and PRs**: a plan is a sequence of small PRs, each made of small commits. Every decision a step needs (seams, tests, manual tests, accessibility, docs) is settled with the user here, so executing a step doesn't stop to re-decide it, and the per-step verifier (a fresh sub-agent with no conversation history) can check the step against the plan.
 
-Don't write code and don't commit. The user commits plan files.
+Don't write code. Commit the plan file only with the user's codeword (see "Git" in `CLAUDE.md`).
 
 ## Process
 
@@ -55,6 +55,6 @@ Write it so a sub-agent with no conversation history (the lookahead and the veri
 
 - Show the user the plan path and a summary of the steps.
 - Offer to link the plan from the issue (a `gh issue comment`). Post only after the user says yes.
-- Remind the user to commit the plan on the first PR's branch (the branch name from the plan's PRs table). If that branch already exists, for example because it was created when the slot was set up, switch to it (`git switch <branch>`). Otherwise create it from the latest `origin/master` (`git fetch origin && git switch -c <branch> origin/master`). Then run `execute-plan` with the plan path. Don't commit plans on `master`: a dev worktree slot can't check `master` out (`docs/worktrees.md`). Set board statuses on the BEACON board (project #2, see `execute-plan`'s "Ticket status" for the `gh project` commands): the planned issue → **Ready**; any issues created during planning → **Backlog**, added to the board if missing, each with a `Phase` (field on the board) and the `MVP` milestone when it is MVP work (post-MVP issues get the `Post-MVP` phase and no milestone). `execute-plan` moves the ticket to **In progress** when it starts.
+- The plan is committed alone on the first PR's branch (the branch name from the plan's PRs table). If that branch already exists, for example because it was created when the slot was set up, switch to it (`git switch <branch>`). Otherwise create it from the latest `origin/master` (`git fetch origin && git switch --no-track -c <branch> origin/master`). End your message with "Can I make this scoped commit?"; the user answers "make it so" or commits it themselves. Then run `execute-plan` with the plan path. Don't commit plans on `master`: a dev worktree slot can't check `master` out (`docs/worktrees.md`). Set board statuses on the BEACON board (project #2, see `execute-plan`'s "Ticket status" for the `gh project` commands): the planned issue → **Ready**; any issues created during planning → **Backlog**, added to the board if missing, each with a `Phase` (field on the board) and the `MVP` milestone when it is MVP work (post-MVP issues get the `Post-MVP` phase and no milestone). `execute-plan` moves the ticket to **In progress** when it starts.
 
 If anything you say doesn't land, the user may call `wait-what`.

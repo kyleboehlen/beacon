@@ -33,7 +33,7 @@ After each answer, before asking the next question:
 3. Write what you changed under `Follow-up:` (issue numbers, files).
 4. If the answer raises new questions, add them to the file in priority order rather than asking them inline.
 
-Suggest a commit after a batch of answers (the user commits; see `CLAUDE.md`). If the conversation gets long, stop at a question boundary: the file holds everything a fresh session needs to resume at the first unanswered question.
+Suggest a commit after a batch of answers, ending your message with "Can I make this scoped commit?" (see "Git" in `CLAUDE.md`). If the conversation gets long, stop at a question boundary: the file holds everything a fresh session needs to resume at the first unanswered question.
 
 <questionnaire-template>
 

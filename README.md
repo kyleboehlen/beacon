@@ -82,6 +82,8 @@ When contributing to the frontend:
 
 - Docker Desktop (or Docker in WSL)
 - JetBrains Rider/WebStorm (recommended)
+- `jq`, for the Claude Code hook in `.claude/settings.json` that gates commits and pushes (see "Git" in `CLAUDE.md`).
+  macOS ships it; elsewhere, install it with your package manager.
 
 ### Getting Started
 
