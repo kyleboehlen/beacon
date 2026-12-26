@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { ref } from 'vue'
 import { Badge } from '@/shared/ui/badge'
+import { BasicButton } from '@/shared/ui/basic-button'
+import { SideDrawer } from '@/shared/ui/side-drawer'
 import Tooltip from './Tooltip.vue'
 
 // The triggers are badges because they have no click action. `tabindex="0"` lets them take keyboard focus.
@@ -55,6 +58,34 @@ export const ScreenEdges: Story = {
             </template>
           </Tooltip>
         </div>
+      </div>
+    `,
+  }),
+}
+
+// Escape has to close the tooltip and leave the drawer open
+export const InsideSideDrawer: Story = {
+  render: () => ({
+    components: { Badge, BasicButton, SideDrawer, Tooltip },
+    setup() {
+      const drawer = ref<InstanceType<typeof SideDrawer>>()
+      return { drawer }
+    },
+    template: `
+      <div class="bg-black p-24 flex justify-center">
+        <BasicButton @click="drawer.open()">Open drawer</BasicButton>
+
+        <SideDrawer ref="drawer">
+          <template #header>
+            <h3 id="drawer-header" class="font-bold text-gray-800 dark:text-white">Fleet</h3>
+          </template>
+          <div class="bg-black p-12 flex justify-center">
+            <Tooltip>
+              <Badge variant="cyan" tabindex="0">In transit</Badge>
+              <template #content>Arrives next round.</template>
+            </Tooltip>
+          </div>
+        </SideDrawer>
       </div>
     `,
   }),

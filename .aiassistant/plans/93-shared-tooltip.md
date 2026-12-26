@@ -312,9 +312,9 @@ Whole plan (checked on the last PR):
 - `TechLevelTree` accessibility, and whether it leaves Preline → #100. Tech tree findings made while executing this plan are added there as comments
 
 ## Session handoff
-- **Where:** PR A, branch `93-shared-tooltip-a` in `beacon-charlie`. Step 1 (open on hover) is committed as `1d564a3`. Step 2 (open on keyboard focus) is committed as `f24ec27`. Its verifier passed before the `:focus-visible` change, which was then checked in Chromium and WebKit. The stories now wrap badges instead of buttons, following the rule of thumb. Nothing is pushed yet
-- **Next action:** step 3 from the proposal in `.scratch/plans/93/step-3/`, which predates the `:focus-visible` change. Its lookahead reports that `SideDrawer` never closes on Escape, even without a tooltip, so settle that with the user first: it affects the manual tests of steps 3 and 5
-- **Waiting on the user:** the commit for the story change, and step 2's VoiceOver test
+- **Where:** PR A, branch `93-shared-tooltip-a` in `beacon-charlie`. Step 1 (open on hover) is committed as `1d564a3`. Step 2 (open on keyboard focus) is committed as `f24ec27`. Its verifier passed before the `:focus-visible` change, which was then checked in Chromium and WebKit. The stories now wrap badges instead of buttons, following the rule of thumb (`d0b2733`). `origin/master` is merged in (`c723bd4`). Step 3 (close on Escape) is implemented and checked in Chromium and WebKit, but not committed. Nothing is pushed yet
+- **Next action:** once step 3 is committed, step 4 from the proposal in `.scratch/plans/93/step-4/`. Beacon prime decides who fixes [#208 SideDrawer ignores Escape and doesn't trap focus](https://github.com/kyleboehlen/beacon/issues/208) and when. Until #208 is merged and pulled in here, step 3's manual test can only show the tooltip closing, and step 5's drawer test can't pass
+- **Waiting on the user:** step 3's commit, and step 2's VoiceOver test
 - **Decisions since planning:**
   - The `placement` prop is now `preferredPlacement`, because the popup moves when it doesn't fit
   - A dev warning covers text beside the trigger, which isn't rendered

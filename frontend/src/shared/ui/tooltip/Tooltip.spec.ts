@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { DOMWrapper, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { h, nextTick, ref } from 'vue'
@@ -160,6 +160,76 @@ describe('Tooltip', () => {
       await blurTrigger()
 
       expect(findPopup().isVisible()).toBe(false)
+    })
+  })
+
+  describe('Escape', () => {
+    const pressKey = async (key: string) => {
+      const target = document.activeElement ?? document.body
+      target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+      await nextTick()
+    }
+
+    it('closes a hovered tooltip while focus is elsewhere', async () => {
+      const input = document.body.appendChild(document.createElement('input'))
+      onTestFinished(() => input.remove())
+      input.focus()
+      mountTooltip()
+      await findTrigger().trigger('pointerenter')
+      expect(findPopup().isVisible()).toBe(true)
+
+      await pressKey('Escape')
+
+      expect(findPopup().isVisible()).toBe(false)
+      expect(document.activeElement).toBe(input)
+    })
+
+    it('closes a focused tooltip without moving focus', async () => {
+      mountTooltip()
+      findTrigger().element.focus()
+      await nextTick()
+      expect(findPopup().isVisible()).toBe(true)
+
+      await pressKey('Escape')
+
+      expect(findPopup().isVisible()).toBe(false)
+      expect(document.activeElement).toBe(findTrigger().element)
+    })
+
+    it('stays open when another key is pressed', async () => {
+      mountTooltip()
+      await findTrigger().trigger('pointerenter')
+
+      await pressKey('Enter')
+
+      expect(findPopup().isVisible()).toBe(true)
+    })
+
+    it('opens again on the next hover', async () => {
+      mountTooltip()
+      await findTrigger().trigger('pointerenter')
+      await pressKey('Escape')
+      expect(findPopup().isVisible()).toBe(false)
+
+      await findTrigger().trigger('pointerleave')
+      await findTrigger().trigger('pointerenter')
+
+      expect(findPopup().isVisible()).toBe(true)
+    })
+
+    it('keeps the key from what is behind it only while open', async () => {
+      // Listens where SideDrawer's focus trap does, and like it from before the tooltip opens
+      const handleKeydownBehind = vi.fn()
+      document.addEventListener('keydown', handleKeydownBehind)
+      onTestFinished(() => document.removeEventListener('keydown', handleKeydownBehind))
+      mountTooltip()
+      await findTrigger().trigger('pointerenter')
+
+      await pressKey('Escape')
+      expect(handleKeydownBehind).not.toHaveBeenCalled()
+
+      await pressKey('Escape')
+      expect(handleKeydownBehind).toHaveBeenCalledOnce()
     })
   })
 

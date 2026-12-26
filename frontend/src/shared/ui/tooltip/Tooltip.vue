@@ -108,6 +108,23 @@ const handleBlur = () => {
   if (!isHovered) close()
 }
 
+// Closes the popup without moving the pointer or focus (WCAG 1.4.13, "dismissable"). Whatever is behind the
+// tooltip, such as a panel, may close on Escape too, so the key stops here and one press closes only the tooltip.
+const handleKeydown = (event: KeyboardEvent) => {
+  if (event.key !== 'Escape') return
+  event.stopPropagation()
+  close()
+}
+
+// Listens on `document`, because a hovered trigger usually isn't where focus is, and with `capture`, to get the key
+// before whatever is behind the tooltip does. It only listens while open, so a closed tooltip never takes the key.
+// The cleanup runs when the popup closes or we unmount.
+watch(isOpen, (openNow, _previous, onCleanup) => {
+  if (!openNow) return
+  document.addEventListener('keydown', handleKeydown, { capture: true })
+  onCleanup(() => document.removeEventListener('keydown', handleKeydown, { capture: true }))
+})
+
 // A trigger that is removed or replaced never sends the pointerleave or blur that would close the popup
 watch(triggerElement, close)
 onUnmounted(cancelClose)
