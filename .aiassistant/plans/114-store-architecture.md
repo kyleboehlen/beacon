@@ -100,7 +100,7 @@ No step changes the backend, so `beacon-xunit` and `beacon-http-test-dev` get no
 - `useEconStore` public interface — catches round numbering across commits; misses UI
 
 **Automated tests:**
-- `beacon-vitest`: `currentRound` is 1 at first and 2 after one commit; committed rounds and their tech upgrades carry the right round number; a leftover `round` in a draft restored from an older save doesn't override the stamped one.
+- `beacon-vitest`: `currentRound` is 1 at first and 2 after one commit; committed rounds and their tech upgrades carry the right round number.
 - `beacon-playwright`: N/A (step 6 reads the header)
 
 **Accessibility:** binding change only. **Docs:** N/A
@@ -316,3 +316,11 @@ Whole plan (checked on PR C):
 - Carry-over limit (forfeited CP) → #61; refits → #146
 - Overspending, and several levels of one tech per round → #115
 - Correction transactions → #120
+
+## Session handoff
+- **Where:** PR A, branch `114-a-remove-econ-facade` (not pushed), step 1. The plan PR (#165) is merged; step 1 is this branch's first commit.
+- **Done:** step 1 is implemented and the verifier says it's ready for commit. The branch is fast-forwarded to master f43f3e9 (PR #206), and all three test containers are green on MongoDB.Driver 3.14.2.
+- **Manual tests:** both passed (2026-12-25), and step 1's commit is approved.
+- **Next:** `beacon-code-review`, triage, the ready stamp, and the push and PR.
+- **Waiting on the user:** whether #207 (DevTools panel to load game states) goes before step 2; whether step 6 (Playwright) moves to its own PR; whether the verifier's three accessibility points go on #189 as a comment.
+- **Decided since planning:** no handling of old saved data anywhere (nothing is deployed). Kilo now runs a cheaper model, so compare its findings with `beacon-code-review` on every code PR.

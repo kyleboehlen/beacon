@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useGameStore } from '@/entities/_game'
+import { useEconStore } from '@/entities/econ'
 import { TechTreeChart } from '@/features/tech-tree'
 import { StepWizard } from '@/shared/ui/step-wizard'
 import { useToast } from '@/shared/lib/composables/useToast'
 
 const gameStore = useGameStore()
+const econStore = useEconStore()
 const toast = useToast()
 const isWizardOpen = ref(false)
 
@@ -15,8 +17,8 @@ const steps = [
   { id: 'summary', label: 'Summary' },
 ]
 
-const activeRound = computed(() => gameStore.econ.activeRound)
-const pendingUpgradeCount = computed(() => gameStore.econ.pendingUpgrades.size)
+const activeRound = computed(() => econStore.activeRound)
+const pendingUpgradeCount = computed(() => econStore.pendingUpgrades.size)
 
 const parseNonNegativeInt = (input: string) => {
   const parsed = Number.parseInt(input, 10)
@@ -25,33 +27,33 @@ const parseNonNegativeInt = (input: string) => {
 }
 
 const handleStartRound = () => {
-  gameStore.econ.createNewRound()
+  econStore.createNewRound()
   isWizardOpen.value = true
 }
 
 const handleCancelRound = () => {
-  gameStore.econ.createNewRound()
+  econStore.createNewRound()
   isWizardOpen.value = false
 }
 
 const handleMineralIncomeChange = (event: Event) => {
   const target = event.target as HTMLInputElement
-  gameStore.econ.setMineralIncome(parseNonNegativeInt(target.value))
+  econStore.setMineralIncome(parseNonNegativeInt(target.value))
 }
 
 const handleColonyIncomeChange = (event: Event) => {
   const target = event.target as HTMLInputElement
-  gameStore.econ.setColonyIncome(parseNonNegativeInt(target.value))
+  econStore.setColonyIncome(parseNonNegativeInt(target.value))
 }
 
 const handleBidChange = (event: Event) => {
   const target = event.target as HTMLInputElement
-  gameStore.econ.setBid(parseNonNegativeInt(target.value))
+  econStore.setBid(parseNonNegativeInt(target.value))
 }
 
 const handleCompleted = () => {
   try {
-    gameStore.econ.commitRound()
+    gameStore.commitEconRound()
     isWizardOpen.value = false
   } catch {
     toast.error('Failed to commit econ round. Please try again.')
