@@ -49,6 +49,10 @@ Accept: application/json
         client.assert(rulesConfig.hasOwnProperty("status"), "Missing 'status' field");
         client.assert(rulesConfig.status === 0, "Default status should be Draft (0)");
     });
+
+    client.test("Response tells caches not to store it", function() {
+        client.assert(response.headers.valueOf("Cache-Control") === "no-store", "Cache-Control should be no-store");
+    });
 %}
 
 ### Rules - Create RulesConfig
@@ -146,6 +150,46 @@ Accept: application/json
     });
 %}
 
+### Rules - Get RulesConfig that doesn't exist
+GET {{baseUrl}}/api/Rules/GetRulesConfig/000000000000000000000000
+Accept: application/json
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response says the rules config wasn't found", function() {
+        client.assert(response.body.success === false, "Success should be false for an unknown id");
+        client.assert(response.body.payload.rulesConfig === null, "Payload should have no rules config");
+        client.assert(Array.isArray(response.body.errors), "Response should have errors array");
+        client.assert(response.body.errors.length === 1, "An unknown id should give one error");
+        client.assert(response.body.errors[0].code === "RulesConfigNotFound", "Error code should be RulesConfigNotFound");
+    });
+
+    client.test("Response tells caches not to store it", function() {
+        client.assert(response.headers.valueOf("Cache-Control") === "no-store", "Cache-Control should be no-store");
+    });
+%}
+
+### Rules - Get RulesConfig with a badly formed id
+GET {{baseUrl}}/api/Rules/GetRulesConfig/abc
+Accept: application/json
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response says the rules config wasn't found", function() {
+        client.assert(response.body.success === false, "Success should be false for a badly formed id");
+        client.assert(response.body.payload.rulesConfig === null, "Payload should have no rules config");
+        client.assert(Array.isArray(response.body.errors), "Response should have errors array");
+        client.assert(response.body.errors.length === 1, "A badly formed id should give one error");
+        client.assert(response.body.errors[0].code === "RulesConfigNotFound", "Error code should be RulesConfigNotFound");
+    });
+%}
+
 ### Rules - Update RulesConfig
 PUT {{baseUrl}}/api/Rules/UpdateRulesConfig/{{createdRulesConfigId}}
 Content-Type: application/json
@@ -220,9 +264,10 @@ Accept: application/json
 
     client.test("Response reports the rules config wasn't found", function() {
         client.assert(response.body.success === false, "Success should be false");
+        client.assert(response.body.errors[0].code === "RulesConfigNotFound", "Error code should be RulesConfigNotFound");
         client.assert(
-            response.body.errors[0].message.indexOf("No rules config found with id 000000000000000000000000") !== -1,
-            "Error should say no rules config was found"
+            response.body.errors[0].message.indexOf("No rules template found with id 000000000000000000000000") !== -1,
+            "Error should say no rules template was found"
         );
     });
 %}
@@ -250,10 +295,40 @@ Accept: application/json
 
     client.test("Response reports the rules config wasn't found, not the rule conflict", function() {
         client.assert(response.body.success === false, "Success should be false");
+        client.assert(response.body.errors[0].code === "RulesConfigNotFound", "Error code should be RulesConfigNotFound");
         client.assert(
-            response.body.errors[0].message.indexOf("No rules config found with id 000000000000000000000000") !== -1,
+            response.body.errors[0].message.indexOf("No rules template found with id 000000000000000000000000") !== -1,
             "An unknown id should get the not-found error, since there is nothing to update"
         );
+    });
+%}
+
+### Rules - Update RulesConfig with a badly formed id
+PUT {{baseUrl}}/api/Rules/UpdateRulesConfig/abc
+Content-Type: application/json
+Accept: application/json
+
+{
+  "rulesConfig": {
+    "id": "000000000000000000000000",
+    "status": 0,
+    "createdAt": "2025-01-01T00:00:00Z",
+    "updatedAt": "2025-01-01T00:00:00Z",
+    "fighters": { "value": true }
+  }
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response says the rules config wasn't found", function() {
+        client.assert(response.body.success === false, "Success should be false for a badly formed id");
+        client.assert(response.body.payload === null, "Payload should be null");
+        client.assert(Array.isArray(response.body.errors), "Response should have errors array");
+        client.assert(response.body.errors.length === 1, "A badly formed id should give one error");
+        client.assert(response.body.errors[0].code === "RulesConfigNotFound", "Error code should be RulesConfigNotFound");
     });
 %}
 
@@ -299,6 +374,49 @@ Accept: application/json
         var rulesConfig = response.body.payload.rulesConfig;
         client.assert(rulesConfig.id === client.global.get("createdRulesConfigId"), "id should be the route id, not the body id");
         client.assert(rulesConfig.cloaking.value === true, "cloaking should be true after update (the previous Update set it false, so this proves the write hit the route id)");
+    });
+%}
+
+### Rules - Update RulesConfig with several broken rules (one error each)
+PUT {{baseUrl}}/api/Rules/UpdateRulesConfig/{{createdRulesConfigId}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "rulesConfig": {
+    "id": "{{createdRulesConfigId}}",
+    "status": 0,
+    "createdAt": "2025-01-01T00:00:00Z",
+    "updatedAt": "2025-01-01T00:00:00Z",
+    "boardingShips": { "value": false },
+    "securityForces": { "value": true },
+    "replicators": { "value": true },
+    "terraformingNebulae": { "value": true }
+  }
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response has one error per broken rule", function() {
+        client.assert(response.body.success === false, "Success should be false for broken rules");
+        client.assert(response.body.payload === null, "Payload should be null");
+        client.assert(response.body.errors.length === 2, "Two broken rules should give two errors");
+        client.assert(
+            response.body.errors[0].message === "Replicators is incompatible with TerraformingNebulae",
+            "First error should name only the incompatible rules"
+        );
+        client.assert(
+            response.body.errors[1].message === "SecurityForces requires BoardingShips to be enabled",
+            "Second error should name only the missing required rule"
+        );
+    });
+
+    client.test("Each error has its code", function() {
+        client.assert(response.body.errors[0].code === "RuleRelationshipViolated", "First error code should be RuleRelationshipViolated");
+        client.assert(response.body.errors[1].code === "RuleRelationshipViolated", "Second error code should be RuleRelationshipViolated");
     });
 %}
 
@@ -386,6 +504,7 @@ Accept: application/json
         client.assert(response.body.success === false, "Success should be false for incompatible rules");
         client.assert(Array.isArray(response.body.errors), "Response should have errors array");
         client.assert(response.body.errors.length > 0, "Errors should not be empty");
+        client.assert(response.body.errors[0].code === "RuleRelationshipViolated", "Error code should be RuleRelationshipViolated");
     });
 %}
 
@@ -428,6 +547,7 @@ Accept: application/json
         client.assert(response.body.success === false, "Success should be false even when client sends empty ruleRelationships");
         client.assert(Array.isArray(response.body.errors), "Response should have errors array");
         client.assert(response.body.errors.length > 0, "Errors should not be empty");
+        client.assert(response.body.errors[0].code === "RuleRelationshipViolated", "Error code should be RuleRelationshipViolated");
         client.assert(
             response.body.errors[0].message.indexOf("Replicators is incompatible with TerraformingNebulae") !== -1,
             "Error should name the Replicators / TerraformingNebulae incompatibility"
@@ -473,6 +593,101 @@ Accept: application/json
         client.assert(response.body.success === false, "Success should be false when required rule is missing");
         client.assert(Array.isArray(response.body.errors), "Response should have errors array");
         client.assert(response.body.errors.length > 0, "Errors should not be empty");
+        client.assert(response.body.errors[0].code === "RuleRelationshipViolated", "Error code should be RuleRelationshipViolated");
+    });
+%}
+
+### Rules - Create RulesConfig with several broken rules (one error each)
+POST {{baseUrl}}/api/Rules/CreateRulesConfig
+Content-Type: application/json
+Accept: application/json
+
+{
+  "rulesConfig": {
+    "id": "",
+    "status": 0,
+    "createdAt": "2025-01-01T00:00:00Z",
+    "updatedAt": "2025-01-01T00:00:00Z",
+    "boardingShips": { "value": false },
+    "securityForces": { "value": true },
+    "replicators": { "value": true },
+    "terraformingNebulae": { "value": true }
+  }
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response has one error per broken rule", function() {
+        client.assert(response.body.success === false, "Success should be false for broken rules");
+        client.assert(response.body.payload === null, "Payload should be null");
+        client.assert(response.body.errors.length === 2, "Two broken rules should give two errors");
+        client.assert(
+            response.body.errors[0].message === "Replicators is incompatible with TerraformingNebulae",
+            "First error should name only the incompatible rules"
+        );
+        client.assert(
+            response.body.errors[1].message === "SecurityForces requires BoardingShips to be enabled",
+            "Second error should name only the missing required rule"
+        );
+    });
+
+    client.test("Each error has its code", function() {
+        client.assert(response.body.errors[0].code === "RuleRelationshipViolated", "First error code should be RuleRelationshipViolated");
+        client.assert(response.body.errors[1].code === "RuleRelationshipViolated", "Second error code should be RuleRelationshipViolated");
+    });
+%}
+
+### Rules - Create RulesConfig with an unsupported rule (instantUpgrades on)
+POST {{baseUrl}}/api/Rules/CreateRulesConfig
+Content-Type: application/json
+Accept: application/json
+
+{
+  "rulesConfig": {
+    "id": "",
+    "status": 0,
+    "createdAt": "2025-01-01T00:00:00Z",
+    "updatedAt": "2025-01-01T00:00:00Z",
+    "instantUpgrades": { "value": true }
+  }
+}
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response rejects the unsupported rule", function() {
+        client.assert(response.body.success === false, "Success should be false for an unsupported rule");
+        client.assert(response.body.payload === null, "Payload should be null");
+        client.assert(response.body.errors.length === 1, "One unsupported rule should give one error");
+        client.assert(response.body.errors[0].code === "RuleNotSupported", "Error code should be RuleNotSupported");
+    });
+%}
+
+### Rules - Create RulesConfig without a rulesConfig (malformed request)
+POST {{baseUrl}}/api/Rules/CreateRulesConfig
+Content-Type: application/json
+Accept: application/json
+
+{}
+
+> {%
+    client.test("Request is rejected as malformed", function() {
+        client.assert(response.status === 400, "Response status is not 400");
+    });
+
+    client.test("Response has a coded error", function() {
+        client.assert(response.body.success === false, "Success should be false for a malformed request");
+        client.assert(response.body.payload === null, "Payload should be null");
+        client.assert(response.body.errors[0].code === "InvalidRequest", "Error code should be InvalidRequest");
+    });
+
+    client.test("Response tells caches not to store it", function() {
+        client.assert(response.headers.valueOf("Cache-Control") === "no-store", "Cache-Control should be no-store");
     });
 %}
 
@@ -491,6 +706,42 @@ Accept: application/json
 
     client.test("Response confirms deletion", function() {
         client.assert(response.body.payload.deleted === true, "Deleted should be true");
+    });
+%}
+
+### Rules - Delete RulesConfig that doesn't exist
+DELETE {{baseUrl}}/api/Rules/DeleteRulesConfig/000000000000000000000000
+Accept: application/json
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response says the rules config wasn't found", function() {
+        client.assert(response.body.success === false, "Success should be false for an unknown id");
+        client.assert(response.body.payload.deleted === false, "Deleted should be false");
+        client.assert(Array.isArray(response.body.errors), "Response should have errors array");
+        client.assert(response.body.errors.length === 1, "An unknown id should give one error");
+        client.assert(response.body.errors[0].code === "RulesConfigNotFound", "Error code should be RulesConfigNotFound");
+    });
+%}
+
+### Rules - Delete RulesConfig with a badly formed id
+DELETE {{baseUrl}}/api/Rules/DeleteRulesConfig/abc
+Accept: application/json
+
+> {%
+    client.test("Request executed successfully", function() {
+        client.assert(response.status === 200, "Response status is not 200");
+    });
+
+    client.test("Response says the rules config wasn't found", function() {
+        client.assert(response.body.success === false, "Success should be false for a badly formed id");
+        client.assert(response.body.payload.deleted === false, "Deleted should be false");
+        client.assert(Array.isArray(response.body.errors), "Response should have errors array");
+        client.assert(response.body.errors.length === 1, "A badly formed id should give one error");
+        client.assert(response.body.errors[0].code === "RulesConfigNotFound", "Error code should be RulesConfigNotFound");
     });
 %}
 
