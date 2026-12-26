@@ -410,8 +410,10 @@ Whole plan (checked on the last PR):
 - Preview Playwright runs → when wanted, through the flag
 
 ## Session handoff
-- **Current:** PR B, branch `137-playwright-required-b` (from `origin/master` after PR A, #166, merged). Step 1 committed
-- **Next action:** step 2 (plan template and implementation-plan)
-- **Waiting on the user:** step 1's manual test
+- **Current:** PR B, branch `137-playwright-required-b` (from `origin/master` after PR A, #166, merged). Step 1 committed and manually tested; origin/master merged in after #206 (8afe0ce). Step 2 implemented, not committed
+- **Next action:** step 3 (execute-plan runs Playwright), once step 2 is committed and tested. Step 2's verifier: ready for commit, all four containers green
+- **Waiting on the user:** step 2's commit and manual test
+- **Step 5 scope grew with #206:** three-container lists also in `WORKFLOW.md`, `.agents/scripts/push-ready.sh:7`, `CLAUDE.md:12`, `.agents/scripts/git-permission-hook.sh:105` (the hook only with the user's say-so; Prime reruns its tests before the push). Open question for the user: should the push gate also require Playwright?
+- **Decision (step 2):** the implementation-plan grill's "all three test containers" (Steps bullet) is fixed here, not in step 5, since step 2 already edits that list
 - **Decision (step 1):** what a green run looks like is defined only in the DOCS-INDEX Test strategies table; the four `.agents/commands/` test docs point there instead of repeating it (user: one place plus pointers beats fighting drift)
 - **Decisions since the plan:** the slot's stack is started by this session (`.agents/scripts/worktree.sh env`, then `docker compose -f beacon-infra/docker-compose-develop.yml up -d`; Playwright via `up playwright`), per #197. Baseline before step 1: vitest 286/286, 0 type errors; xunit 17/17; http 15/15; playwright 1 passed

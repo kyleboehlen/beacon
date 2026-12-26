@@ -45,11 +45,11 @@ Smallest possible commits: one behavior or one refactor move per step.
 **Seams (pre-agreed):**
 - `<interface>` — catches <...>; misses <...>
 
-**Automated tests:**
+**Automated tests** (one line per container in `.agents/DOCS-INDEX.md`, Test strategies):
 - `beacon-vitest`: <behaviors to test>
 - `beacon-xunit`: <behaviors to test, or N/A>
 - `beacon-http-test-dev`: <endpoints to test, or N/A>
-- `beacon-playwright`: <user flows to test end to end, or N/A>
+- `beacon-playwright`: <each user flow this step changes, and the e2e test that covers it, or N/A (no user flow changes)>
 
 **Accessibility:** <requirements this step must meet, or N/A (no `.vue` changes)>
 
@@ -64,7 +64,7 @@ Smallest possible commits: one behavior or one refactor move per step.
 
 ## Definition of done
 Per PR:
-- [ ] `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` all pass
+- [ ] Every test container marked required in `.agents/DOCS-INDEX.md` (Test strategies) passes
 - [ ] Manual tests for the PR's steps done by the user
 - [ ] `beacon-code-review` against `origin/master` done; findings fixed, ticketed or waived
 - [ ] Automated PR review (`REVIEW.md`) triaged
