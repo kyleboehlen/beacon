@@ -85,6 +85,84 @@ describe('Tooltip', () => {
     })
   })
 
+  // Calls focus() and blur() on the element, because trigger('focus') doesn't move focus
+  describe('Focus', () => {
+    const focusTrigger = async () => {
+      findTrigger().element.focus()
+      await nextTick()
+    }
+
+    const blurTrigger = async () => {
+      findTrigger().element.blur()
+      await nextTick()
+    }
+
+    it('opens when the trigger takes focus', async () => {
+      mountTooltip()
+
+      await focusTrigger()
+
+      expect(findPopup().isVisible()).toBe(true)
+    })
+
+    it('closes when the trigger loses focus', async () => {
+      mountTooltip()
+      await focusTrigger()
+      expect(findPopup().isVisible()).toBe(true)
+
+      await blurTrigger()
+
+      expect(findPopup().isVisible()).toBe(false)
+    })
+
+    it('closes when the pointer leaves a trigger that was focused by a click', async () => {
+      mountTooltip()
+      // jsdom counts all focus as keyboard focus, where a browser tells a mouse click apart
+      vi.spyOn(findTrigger().element, 'matches').mockImplementation((selector) => selector !== ':focus-visible')
+      await findTrigger().trigger('pointerenter')
+      await focusTrigger()
+
+      await findTrigger().trigger('pointerleave')
+      await waitMilliseconds(150)
+
+      expect(findPopup().isVisible()).toBe(false)
+    })
+
+    it('stays open when the pointer leaves while the trigger is focused', async () => {
+      mountTooltip()
+      await findTrigger().trigger('pointerenter')
+      await focusTrigger()
+
+      await findTrigger().trigger('pointerleave')
+      await waitMilliseconds(1000)
+
+      expect(findPopup().isVisible()).toBe(true)
+    })
+
+    it('stays open when the trigger loses focus while hovered', async () => {
+      mountTooltip()
+      await findTrigger().trigger('pointerenter')
+      await focusTrigger()
+
+      await blurTrigger()
+
+      expect(findPopup().isVisible()).toBe(true)
+    })
+
+    it('closes on blur when focus arrived just after the pointer left', async () => {
+      mountTooltip()
+      await findTrigger().trigger('pointerenter')
+      await findTrigger().trigger('pointerleave')
+      await focusTrigger()
+      await waitMilliseconds(1000)
+      expect(findPopup().isVisible()).toBe(true)
+
+      await blurTrigger()
+
+      expect(findPopup().isVisible()).toBe(false)
+    })
+  })
+
   describe('Trigger', () => {
     it('is told whether the tooltip is open', async () => {
       wrapper = mount(Tooltip, {

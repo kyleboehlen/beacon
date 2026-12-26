@@ -3,11 +3,16 @@
  * Shows a popup next to whatever element is put in the default slot (the "trigger"):
  *
  *   <Tooltip>
- *     <button>Attack</button>
- *     <template #content>Rolls one die per ship</template>
+ *     <button aria-disabled="true">Intel</button>
+ *     <template #content>Not available yet</template>
  *   </Tooltip>
  *
- * The trigger needs hover listeners, a ref to position against, and an `aria-describedby` so screen readers
+ * Rule of thumb: don't wrap anything that has its own click action, such as a "Buy" button. There's no hover on a
+ * touch screen, so tapping it for the explanation would also buy. Put the tooltip on an info button beside it instead.
+ * A disabled control is fine to wrap, because clicking it does nothing. Disable it with `aria-disabled`: a native
+ * `disabled` button can't take focus, so keyboard users would never see the popup.
+ *
+ * The trigger needs hover and focus listeners, a ref to position against, and an `aria-describedby` so screen readers
  * read the popup. A wrapper element can't carry these: focus lands on the trigger, so a description on a wrapper
  * generally isn't read, and an extra element can break flex layouts and tab lists. A template can't add them to
  * slotted content either, so `TooltipTrigger` below adds them in a render function.
@@ -40,7 +45,7 @@ const props = withDefaults(
 )
 
 defineSlots<{
-  // The trigger: exactly one focusable element, hover and click triggers the tooltip
+  // The trigger: exactly one focusable element, hover and keyboard focus trigger the tooltip
   default(props: { isOpen: boolean }): VNode[]
   content(): VNode[]
 }>()
@@ -58,28 +63,52 @@ const popupElement = shallowRef<HTMLElement | null>(null)
 const popupPosition = ref<CSSProperties>({ left: '0px', top: '0px' })
 // Only set in development, for the warning at the end of this script
 const hasDroppedText = ref(false)
+// Tracked separately, so the popup closes only once the trigger is neither hovered nor focused
+let isHovered = false
+let isFocused = false
 let closeTimer: ReturnType<typeof setTimeout> | undefined
 
 const cancelClose = () => clearTimeout(closeTimer)
 
-const open = () => {
-  cancelClose()
-  isOpen.value = true
-}
-
 const close = () => {
   cancelClose()
+  isHovered = false
+  isFocused = false
   isOpen.value = false
 }
 
-// Leaving the trigger or the popup closes after a delay, and entering either one calls `open`, which cancels it.
-// That lets the pointer travel onto the popup without it disappearing (WCAG 1.4.13, "hoverable").
-const scheduleClose = () => {
+const handlePointerEnter = () => {
   cancelClose()
-  closeTimer = setTimeout(close, closeDelayMilliseconds)
+  isHovered = true
+  isOpen.value = true
 }
 
-// A trigger that is removed or replaced never sends the pointerleave that would close the popup
+// Leaving the trigger or the popup only counts after a delay, and entering either one cancels it. That lets the
+// pointer travel onto the popup without it disappearing (WCAG 1.4.13, "hoverable").
+const handlePointerLeave = () => {
+  cancelClose()
+  closeTimer = setTimeout(() => {
+    isHovered = false
+    if (!isFocused) close()
+  }, closeDelayMilliseconds)
+}
+
+// A mouse click focuses a button too, and must not hold the popup open after the pointer leaves. `:focus-visible`
+// is the browser's own test for focus that should be shown, such as focus from the keyboard.
+const handleFocus = () => {
+  if (!triggerElement.value?.matches(':focus-visible')) return
+  // Leaves a running close timer alone: it still has to record that the pointer left
+  isFocused = true
+  isOpen.value = true
+}
+
+// Closes without a delay, so tabbing between triggers doesn't leave the last popup lingering
+const handleBlur = () => {
+  isFocused = false
+  if (!isHovered) close()
+}
+
+// A trigger that is removed or replaced never sends the pointerleave or blur that would close the popup
 watch(triggerElement, close)
 onUnmounted(cancelClose)
 
@@ -129,8 +158,10 @@ const TooltipTrigger: FunctionalComponent = (_props, { slots }) => {
     {
       ref: setTriggerElement,
       'aria-describedby': describedBy,
-      onPointerenter: open,
-      onPointerleave: scheduleClose,
+      onPointerenter: handlePointerEnter,
+      onPointerleave: handlePointerLeave,
+      onFocus: handleFocus,
+      onBlur: handleBlur,
     },
     // Keeps the caller's own `ref` on the trigger as well as ours
     true,
@@ -215,8 +246,8 @@ onMounted(() => {
         role="tooltip"
         class="fixed z-60 w-max max-w-[min(20rem,calc(100vw-1rem))] wrap-break-word rounded-lg border border-white/10 bg-neutral-900 px-3 py-2 text-sm text-white/80 shadow-xl"
         :style="popupPosition"
-        @pointerenter="open"
-        @pointerleave="scheduleClose"
+        @pointerenter="handlePointerEnter"
+        @pointerleave="handlePointerLeave"
       >
         <slot name="content" />
       </div>
