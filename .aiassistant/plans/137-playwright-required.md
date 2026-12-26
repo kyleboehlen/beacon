@@ -410,9 +410,10 @@ Whole plan (checked on the last PR):
 - Preview Playwright runs → when wanted, through the flag
 
 ## Session handoff
-- **Current:** PR B, branch `137-playwright-required-b` (from `origin/master` after PR A, #166, merged). Step 1 committed and manually tested; origin/master merged in after #206 (8afe0ce). Step 2 implemented, not committed
-- **Next action:** step 3 (execute-plan runs Playwright), once step 2 is committed and tested. Step 2's verifier: ready for commit, all four containers green
-- **Waiting on the user:** step 2's commit and manual test
+- **Current:** PR B, branch `137-playwright-required-b` (from `origin/master` after PR A, #166, merged). Steps 1–2 committed and manually tested; origin/master merged in after #206 (8afe0ce). Step 3 implemented, not committed
+- **Next action:** step 4 (when a flow needs an e2e test), once step 3 is committed and tested. Step 3's verifier: ready for commit, all four containers green; it flagged `WORKFLOW.md` lines 36, 59, 92, 117 ("three containers") for step 5
+- **Waiting on the user:** step 3's commit and manual test
+- **Left for step 5 (step 3):** execute-plan section 4's push gate ("all three containers are green", before `push-ready.sh`) waits on the push-gate question below, so it changes with `push-ready.sh` and `CLAUDE.md`
 - **Step 5 scope grew with #206:** three-container lists also in `WORKFLOW.md`, `.agents/scripts/push-ready.sh:7`, `CLAUDE.md:12`, `.agents/scripts/git-permission-hook.sh:105` (the hook only with the user's say-so; Prime reruns its tests before the push). Open question for the user: should the push gate also require Playwright?
 - **Decision (step 2):** the implementation-plan grill's "all three test containers" (Steps bullet) is fixed here, not in step 5, since step 2 already edits that list
 - **Decision (step 1):** what a green run looks like is defined only in the DOCS-INDEX Test strategies table; the four `.agents/commands/` test docs point there instead of repeating it (user: one place plus pointers beats fighting drift)
