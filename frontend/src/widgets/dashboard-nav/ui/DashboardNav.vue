@@ -103,6 +103,7 @@ const handleDrawerClosed = () => {
       class="flex-shrink-0 h-full w-12 mx-2 mr-6 flex items-center justify-center text-gray-400 hover:text-white transition-colors focus:outline-hidden focus-visible:[filter:drop-shadow(0_0_8px_white)]"
       type="button"
       aria-label="Menu"
+      aria-haspopup="dialog"
       :aria-expanded="isDrawerOpen"
       @click="openDrawer"
     >

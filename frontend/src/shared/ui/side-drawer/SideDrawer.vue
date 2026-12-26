@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, onUnmounted, nextTick } from 'vue'
+import { ref, watch, onUnmounted } from 'vue'
 import { createFocusTrap } from 'focus-trap'
 import type { FocusTrap } from 'focus-trap'
 
@@ -31,46 +31,57 @@ const open = () => {
   emit('opened')
 }
 
+const releaseFocusTrap = () => {
+  focusTrap?.deactivate()
+  focusTrap = null
+}
+
 const close = () => {
+  if (!isOpen.value) return
   isOpen.value = false
   // Restore background scrolling when drawer is closed
   document.body.style.overflow = ''
+  // Released before focus moves, or the trap would pull focus back into the closing drawer.
+  releaseFocusTrap()
   triggerElement.value?.focus()
   emit('closed')
 }
 
-watch(isOpen, (newValue) => {
-  // Drawer is opening
-  if (newValue && drawerRef.value) {
-    // Wait for animations to start before focusing
-    nextTick(() => {
-      // Focus the drawer for accessibility
-      drawerRef.value?.focus()
-      // Create a focus trap to prevent tabbing out of the drawer
-      // Let focus-trap handle Escape key to close the drawer
-      focusTrap = createFocusTrap(drawerRef.value!, {
-        initialFocus: drawerRef.value!,
-        escapeDeactivates: true,
-        onDeactivate: () => {
-          close()
-        },
+// Escape is handled here, on the dialog, rather than by focus-trap, so close() alone tears the drawer down. Something
+// inside the drawer that closes on Escape, such as a tooltip, stops the key on `document` in the capture phase, so it
+// never reaches the dialog and one press closes only that (see `.agents/commands/accessibility.md`).
+const handleKeydown = (event: KeyboardEvent) => {
+  if (event.key !== 'Escape') return
+  event.stopPropagation()
+  close()
+}
+
+// Runs after the drawer renders (`flush: 'post'`), so `drawerRef` exists when the focus trap is created.
+// close() releases the trap.
+watch(
+  isOpen,
+  (openNow) => {
+    if (openNow && drawerRef.value) {
+      focusTrap = createFocusTrap(drawerRef.value, {
+        initialFocus: drawerRef.value,
+        // A drawer with nothing focusable inside still has the dialog itself to hold focus.
+        fallbackFocus: drawerRef.value,
+        escapeDeactivates: false,
+        // The backdrop is outside the trap; its click has to reach it so it can close the drawer.
+        allowOutsideClick: true,
+        // close() returns focus to whatever opened the drawer.
+        returnFocusOnDeactivate: false,
       })
       focusTrap.activate()
-    })
-  } else {
-    // Remove the focus trap when drawer is closed
-    if (focusTrap) {
-      focusTrap.deactivate()
-      focusTrap = null
     }
-  }
-})
+  },
+  { flush: 'post' },
+)
 
 onUnmounted(() => {
-  // Clean up any lingering focus traps or event listeners
-  if (focusTrap) {
-    focusTrap.deactivate()
-  }
+  // Clean up any lingering focus trap, and give focus back if the drawer goes away while open
+  releaseFocusTrap()
+  if (isOpen.value) triggerElement.value?.focus()
   // Restore background scrolling
   document.body.style.overflow = ''
 })
@@ -80,13 +91,13 @@ defineExpose({ open, close })
 
 <template>
   <Teleport to="body">
-    <div role="status" aria-live="polite" aria-atomic="true" class="sr-only">
-      {{ isOpen ? 'Drawer opened' : '' }}
-    </div>
-
     <Transition name="drawer">
       <div v-if="isOpen" class="fixed inset-0 z-50 flex justify-end">
-        <div class="absolute inset-0 bg-gray-900/50 dark:bg-black/60" @click="close" />
+        <div
+          data-testid="side-drawer-backdrop"
+          class="absolute inset-0 bg-gray-900/50 dark:bg-black/60"
+          @click="close"
+        />
 
         <div
           ref="drawerRef"
@@ -94,7 +105,8 @@ defineExpose({ open, close })
           aria-modal="true"
           :aria-labelledby="props.headerId"
           tabindex="-1"
-          class="relative w-1/3 h-full bg-white dark:bg-neutral-800 border-l border-gray-100 dark:border-neutral-700 shadow-md flex flex-col"
+          @keydown="handleKeydown"
+          class="relative w-full sm:w-2/3 lg:w-1/3 h-full bg-white dark:bg-neutral-800 border-l border-gray-100 dark:border-neutral-700 shadow-md flex flex-col"
         >
           <div
             class="flex justify-between items-center py-3 px-4 border-b border-gray-100 dark:border-neutral-700"

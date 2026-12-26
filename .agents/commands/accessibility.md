@@ -29,7 +29,10 @@ Do not proceed until the user has selected a scope.
 - Logical tab order follows visual reading order — no unexpected jumps
 - Non-interactive elements that behave interactively have `tabindex="0"` and keyboard handlers
 - Custom components handle Enter and Space for activation (`@keydown.enter`, `@keydown.space`)
-- Escape key closes modals/drawers (`@keydown.escape`)
+- Escape key closes modals/drawers (`@keydown.escape`, or a `@keydown` handler that checks the key)
+- Nested Escape: something that closes on Escape inside a modal or drawer (a tooltip, a menu) listens on `document` in
+  the capture phase and calls `stopPropagation()`; the modal or drawer listens on itself. One press then closes only
+  the innermost one (see SideDrawer)
 - Arrow keys navigate within composite widgets (tabs, menus, tree views)
 - Skip links exist for bypassing repetitive navigation (`<a href="#main" class="sr-only focus:not-sr-only">`)
 - No keyboard traps — users can always Tab away
@@ -83,7 +86,8 @@ Look at existing components for reference patterns:
 
 - **StepWizard** (`frontend/src/shared/ui/step-wizard/`): `role="tablist"`, `role="tab"`, `aria-selected`, keyboard navigation, focus-visible
 - **BasicButton** (`frontend/src/shared/ui/basic-button/`): semantic `<button>`, disabled state handling
-- **SideDrawer** (`frontend/src/shared/ui/side-drawer/`): focus trap, escape key, aria-expanded
+- **SideDrawer** (`frontend/src/shared/ui/side-drawer/`): dialog semantics, focus trap, Escape (nested Escape above),
+  focus return to the opener; the opener (`DashboardNav`) carries `aria-haspopup="dialog"` and `aria-expanded`
 - **BooleanRule** (`frontend/src/features/rules-wizard/ui/components/`): `role="switch"`, aria-checked, aria-label
 - **SystemStatus** (`frontend/src/shared/ui/system-status/`): `role="status"`, aria-live
 
