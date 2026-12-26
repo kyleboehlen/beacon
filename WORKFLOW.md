@@ -106,10 +106,13 @@ The plan's `## Session handoff` section is kept current, so a new session can re
 - **The codeword is "make it so"** (or "mis"). Each one approves exactly one commit or one push. A hook
   (`.claude/settings.json`, `.agents/scripts/git-permission-hook.sh`) blocks any other `git commit` or `git push`.
 - **Asked:** whenever a commit or push is waiting, the session's message ends with the question on its own line:
-  "Can I make this scoped commit?", or "Can I push this branch?" ("…and open the PR?" when there's none). A reply of
-  just "make it so" approves exactly that.
+  "Can I make this scoped commit?", or "Can I push this branch?" ("…and open the PR?" when there's none). A reply that
+  ends with "make it so" approves exactly that.
 - **Unasked:** "commit, make it so", "push, make it so", "mis commit" or "mis push" approves that action directly.
-- **Push:** also needs a **ready stamp**. Without it the hook blocks the push and keeps the approval for later.
+- **Push:** also needs a **ready stamp**. Without it the hook blocks the push; the approval lasts only until the
+  user's next message, so the push is asked for again once the stamp is made. Push from the branch being pushed: the
+  stamp is checked against the checked-out code. The hook also blocks a push to `master`, more than one commit or push
+  in one command, and any command that touches its approval or stamp files.
 - **The ready stamp:** after `beacon-code-review` has been triaged with the user and all three test containers are
   green, the session runs `.agents/scripts/push-ready.sh`. It refuses if there are uncommitted changes, and records
   the hash of the committed code in the checkout's own git folder.

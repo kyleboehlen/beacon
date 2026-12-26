@@ -68,6 +68,6 @@ Automated tests don't see everything a player sees. At the end of the work, hand
 
 Write each one as: **Do** (exact steps) → **Expect** (what should happen). The user runs these; you don't mark them passed.
 
-## Beacon: no commits
+## Beacon: commits only with the codeword
 
 Never run `git commit` without the user's codeword (see "Git" in `CLAUDE.md`). When a slice or a step is green, stop and report: what changed, which containers are green, the manual test list, and a suggested commit message without attribution trailers. End with "Can I make this scoped commit?" on its own line, then wait for the user's "make it so" or their own commit.
