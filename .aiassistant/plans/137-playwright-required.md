@@ -67,7 +67,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 ### Step 1 — The required-containers table (PR B)
 **Goal:** the DOCS-INDEX Test strategies table lists all four test containers with "Required for done: yes" and how to read each one as green, and `AGENTS.md`'s done rule points to it.
 
-**Files:** `.agents/DOCS-INDEX.md`, `AGENTS.md`
+**Files:** `.agents/DOCS-INDEX.md`, `AGENTS.md`, and `.agents/commands/vitest.md`, `xunit.md`, `http-tests.md` and `playwright.md` (each points to the table for what green looks like instead of defining it)
 
 **Seams (pre-agreed):**
 - The DOCS-INDEX table as the single list — catches future drift; misses skills that still hardcode names (step 5 sweeps for them)
@@ -408,3 +408,10 @@ Whole plan (checked on the last PR):
 
 ## Deferred
 - Preview Playwright runs → when wanted, through the flag
+
+## Session handoff
+- **Current:** PR B, branch `137-playwright-required-b` (from `origin/master` after PR A, #166, merged). Step 1 committed
+- **Next action:** step 2 (plan template and implementation-plan)
+- **Waiting on the user:** step 1's manual test
+- **Decision (step 1):** what a green run looks like is defined only in the DOCS-INDEX Test strategies table; the four `.agents/commands/` test docs point there instead of repeating it (user: one place plus pointers beats fighting drift)
+- **Decisions since the plan:** the slot's stack is started by this session (`.agents/scripts/worktree.sh env`, then `docker compose -f beacon-infra/docker-compose-develop.yml up -d`; Playwright via `up playwright`), per #197. Baseline before step 1: vitest 286/286, 0 type errors; xunit 17/17; http 15/15; playwright 1 passed

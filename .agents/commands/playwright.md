@@ -18,7 +18,7 @@ Read the results:
 docker compose -f beacon-infra/docker-compose-develop.yml --profile e2e logs --no-log-prefix --tail 100 playwright
 ```
 
-A green run ends with `N passed` and the container exits 0:
+What a green run looks like is defined once, in the Test strategies table of `.agents/DOCS-INDEX.md`. To read the container's exit code:
 
 ```bash
 docker compose -f beacon-infra/docker-compose-develop.yml --profile e2e ps -a playwright --format '{{.ExitCode}}'

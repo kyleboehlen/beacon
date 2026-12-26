@@ -24,9 +24,7 @@ Container will automatically pick up test changes.
 
 Wait a few seconds for tests to execute, then read logs again without `-f` to capture the output.
 
-A green run needs both:
-- Vitest: `Tests  N passed (N)` with no failures
-- vue-tsc: the latest `Found 0 errors. Watching for file changes.` (search with `docker compose -f beacon-infra/docker-compose-develop.yml logs --no-log-prefix frontend-test | grep -E "Found [0-9]+ error"`)
+What a green run looks like is defined once, in the Test strategies table of `.agents/DOCS-INDEX.md`. To find the latest vue-tsc result: `docker compose -f beacon-infra/docker-compose-develop.yml logs --no-log-prefix frontend-test | grep -E "Found [0-9]+ error"`
 
 ## Troubleshooting
 
