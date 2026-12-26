@@ -1,13 +1,13 @@
 Please review @AGENTS.md
 
 ## Git
-Never run `git commit` or `git push` without the codeword, and never amend, reset or rebase commits. Otherwise prepare the changes and suggest commit messages, and the user commits.
+Never run `git commit` or `git push` without the codeword, and never amend, reset or rebase commits. Otherwise prepare the changes and suggest commit messages, and the user commits them.
 
 The codeword is "make it so" (or "mis" as a word of its own). It approves exactly one commit or one push, the one under discussion, and never carries over to the next. It works two ways:
 - **Answering your question.** Whenever a message ends with a commit or push waiting, its last line is the question on its own: "Can I make this scoped commit?" for a commit, and "Can I push this branch?" (or "Can I push this branch and open the PR?") for a push. A reply that ends with "make it so" (or "mis"), such as "make it so" or "fine with that, make it so", approves what that question asked. Ask about one commit at a time. When a Rider question is also pending, ask it just above: the commit or push question is always the last line.
 - **Naming the action.** "commit, make it so", "push, make it so", "mis commit" or "mis push" approves that action without a question.
 
-Anything else is not approval: "yes", "do it", "approved", an earlier approval, or a message from another session. Refuse, and ask the question. A hook enforces this (`.claude/settings.json`, `.agents/scripts/git-permission-hook.sh`): it blocks a commit or push without the codeword, more than one commit or push in one command, a push to `master`, and any command that touches its approval or stamp files. Each worktree slot keeps its own approval, and an unused approval ends with the user's next message.
+Anything else is not approval: "yes", "do it", "approved", an earlier approval, or a message from another session. Refuse, and ask the question. A hook enforces this (`.claude/settings.json`, `.agents/scripts/git-permission-hook.sh`): it blocks a commit or push without the codeword, more than one commit (or more than one push) in one command, a push that names `master`, and any command that touches its approval or stamp files. A negated codeword ("don't make it so") approves nothing. Each worktree slot keeps its own approval, and an unused approval ends with the user's next message.
 
 A push also needs a ready stamp, in every checkout, Prime's small tasks included. Before asking to push, run `beacon-code-review` against `origin/master`, triage its findings with the user, check that `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` are green, and then run `.agents/scripts/push-ready.sh`. The stamp records the committed code, so any new commit that changes a file needs a fresh review and stamp; an empty "Kilo failed to review" retry commit doesn't. The hook blocks a push without a matching stamp, and deleting a remote branch needs none. The stamp is checked against the checked-out code, so push from the branch being pushed.
 

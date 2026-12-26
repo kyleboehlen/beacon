@@ -1,6 +1,6 @@
 ---
 name: execute-plan
-description: Execute a plan written by implementation-plan, one step at a time. You implement each step test-first in the main thread while a lookahead sub-agent prepares the next step, then a fresh verifier sub-agent reviews the step and checks the containers; the user runs manual tests and commits between steps. Ends with an architecture scan, code review, PR and review triage (CodeRabbit on high-risk PRs only). Use when the user wants to execute or implement a plan file.
+description: Execute a plan written by implementation-plan, one step at a time. You implement each step test-first in the main thread while a lookahead sub-agent prepares the next step, then a fresh verifier sub-agent reviews the step and checks the containers; the user runs manual tests and approves each step's commit. Ends with an architecture scan, code review, PR and review triage (CodeRabbit on high-risk PRs only). Use when the user wants to execute or implement a plan file.
 disable-model-invocation: true
 ---
 
@@ -74,7 +74,7 @@ Before step 1, run a **lookahead** sub-agent (see below) for step 1. Time may ha
 
 Plans are split into the smallest possible PRs (the plan's PRs table). Work one PR at a time, in merge order:
 
-1. Wait until the previous PR is merged; Beacon doesn't stack PRs. Then create the PR's branch yourself from the latest `origin/master` (`git fetch origin && git switch -c <branch> origin/master`), using the branch name in the plan's PRs table. Never `git switch master`: in a dev worktree slot (`docs/worktrees.md`) `master` is checked out in the main checkout, and git refuses to check it out twice. If the first PR's branch already exists because the plan was committed on it, switch to it instead.
+1. Wait until the previous PR is merged; Beacon doesn't stack PRs. Then create the PR's branch yourself from the latest `origin/master` (`git fetch origin && git switch --no-track -c <branch> origin/master`), using the branch name in the plan's PRs table. Never `git switch master`: in a dev worktree slot (`docs/worktrees.md`) `master` is checked out in the main checkout, and git refuses to check it out twice. If the first PR's branch already exists because the plan was committed on it, switch to it instead.
 2. Run the step loop (section 2.1) for that PR's steps only.
 3. Run the PR review (section 3) and pull request (section 4) for that PR.
 4. Move to the next PR only after the user says this one is merged.

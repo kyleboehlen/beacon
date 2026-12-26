@@ -3,9 +3,9 @@
 # codeword "make it so" (or "mis"), either naming the action ("commit, make it so", "mis push") or alone in answer to
 # Claude's question "Can I make this scoped commit?" / "Can I push this branch?". See "Git" in CLAUDE.md.
 #   prompt mode (UserPromptSubmit): clears unused approvals, then sets one for each action the message approves.
-#   bash mode (PreToolUse, Bash): blocks a commit or push with no approval, more than one commit or push in one
-#   command, a push to master, a push whose code has no ready stamp (push-ready.sh), and any command that touches the
-#   approval or stamp files; otherwise uses the approval up.
+#   bash mode (PreToolUse, Bash): blocks a commit or push with no approval, more than one commit (or more than one
+#   push) in one command, a push that names master, a push whose code has no ready stamp (push-ready.sh), and any
+#   command that touches the approval or stamp files; otherwise uses the approval up.
 # Approvals live in this checkout's own git folder, so each dev worktree slot has its own.
 set -u
 
@@ -20,10 +20,13 @@ ready_stamp="$git_dir/claude-push-ready"
 
 if [[ "$mode" == "prompt" ]]; then
   rm -f "$commit_token" "$push_token"
-  prompt="$(jq -r '.prompt // empty' <<<"$input" | tr '[:upper:]' '[:lower:]' | tr -s '[:space:]' ' ')"
-  # "make it so", or "mis" as a word of its own (so "mist" or "mis-click" don't count).
+  # Lower case, curly apostrophes made straight, runs of whitespace made one space.
+  prompt="$(jq -r '.prompt // empty' <<<"$input" | sed "s/’/'/g" | tr '[:upper:]' '[:lower:]' | tr -s '[:space:]' ' ')"
+  # "make it so", or "mis" as a word of its own (so "mist" or "mis-click" don't count), and not negated.
   codeword='(^|[^a-z0-9-])(make it so|mis)([^a-z0-9-]|$)'
+  negated_codeword="(don'?t|do not|not|never) (make it so|mis)([^a-z0-9-]|$)"
   [[ "$prompt" =~ $codeword ]] || exit 0
+  [[ "$prompt" =~ $negated_codeword ]] && exit 0
 
   # Named in the message, as whole words and not negated: "commit, make it so", "mis push".
   commit_word='(^|[^a-z])commits?([^a-z]|$)'
@@ -66,7 +69,7 @@ if [[ "$mode" == "bash" ]]; then
   fi
 
   git_verb='(^|[;&|({[:space:]])git(([[:space:]]+-[Cc][[:space:]]+[^[:space:]]+)|([[:space:]]+--?[A-Za-z-]+(=[^[:space:]]+)?))*[[:space:]]+'
-  commit_count="$(grep -Eo "${git_verb}commit([[:space:]]|$)" <<<"$command" | wc -l | tr -d ' ')"
+  commit_count="$(grep -Eo "${git_verb}commit([[:space:];&|)]|$)" <<<"$command" | wc -l | tr -d ' ')"
   # Each push with its own arguments, up to the next ; & or |.
   push_segments="$(grep -Eo "${git_verb}push([[:space:]][^;&|]*)?" <<<"$command")"
   push_count="$(grep -c . <<<"$push_segments")"
@@ -89,7 +92,8 @@ if [[ "$mode" == "bash" ]]; then
   fi
 
   if $needs_push; then
-    if grep -Eq '(^|[[:space:]:/])master([[:space:]]|$)' <<<"$push_segments"; then
+    # "master" as a refspec: plain, quoted, forced (+master), as HEAD:master, or as refs/heads/master.
+    if grep -Eq "(^|[[:space:]:+\"'])(refs/heads/)?master([[:space:]\"')]|$)" <<<"$push_segments"; then
       echo 'Blocked: never push to master; every change goes through a PR.' >&2
       exit 2
     fi

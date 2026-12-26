@@ -32,8 +32,9 @@ source of truth. When a stage changes, change its own doc and this summary in th
 6. **Review cycles, before each PR.** On the plan's last PR, an architecture scan of everything the plan changed
    (`improve-codebase-architecture`). Then `beacon-code-review` against `origin/master`: Standards, Spec, Docs and
    Accessibility, each in its own sub-agent, aimed at what spans steps. Every finding is triaged with the user (fix
-   now, new issue, or waived); fixes go test-first with a pause for the user's commit. Then the plan's definition of
-   done, item by item, with all three test containers green. UI changes also get `/polish` (#169, once it lands).
+   now, new issue, or waived); fixes go test-first, each batch ending with "Can I make this scoped commit?". Then the
+   plan's definition of done, item by item, with all three test containers green. UI changes also get `/polish`
+   (#169, once it lands).
 7. **Ready stamp, push and PR.** The session stamps the reviewed code (see "Commits, pushes and the ready stamp"),
    then ends its message with "Can I push this branch and open the PR?". The PR opens with `Part of #<issue>`, or
    `Closes #<issue>` on the plan's last PR, and the ticket moves to **In Testing**.
@@ -111,8 +112,8 @@ The plan's `## Session handoff` section is kept current, so a new session can re
 - **Unasked:** "commit, make it so", "push, make it so", "mis commit" or "mis push" approves that action directly.
 - **Push:** also needs a **ready stamp**. Without it the hook blocks the push; the approval lasts only until the
   user's next message, so the push is asked for again once the stamp is made. Push from the branch being pushed: the
-  stamp is checked against the checked-out code. The hook also blocks a push to `master`, more than one commit or push
-  in one command, and any command that touches its approval or stamp files.
+  stamp is checked against the checked-out code. The hook also blocks a push that names `master`, more than one commit
+  (or more than one push) in one command, and any command that touches its approval or stamp files.
 - **The ready stamp:** after `beacon-code-review` has been triaged with the user and all three test containers are
   green, the session runs `.agents/scripts/push-ready.sh`. It refuses if there are uncommitted changes, and records
   the hash of the committed code in the checkout's own git folder.
