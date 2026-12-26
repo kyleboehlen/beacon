@@ -104,6 +104,7 @@ All test files are in `backend/Http/`:
 | `run-all.http` | Runs all test files in sequence |
 | `health-check.http` | Health check endpoint tests |
 | `rules.http` | Rules CRUD endpoint tests (hydrate, create, get, update, delete) |
+| `econ.http` | Econ endpoint tests |
 
 ## Environment Configuration
 
@@ -115,7 +116,7 @@ Environments are defined in `backend/Http/http-client.env.json`:
 | `docker-dev` | `http://backend-dev:8080` |
 | `preview` | `http://localhost:5003` |
 | `docker-preview` | `http://backend-preview:8080` |
-| `production` | `https://beaconconsole.net` |
+| `production` | `https://backend.beaconconsole.net` |
 
 The Docker container uses the `docker-dev` environment.
 

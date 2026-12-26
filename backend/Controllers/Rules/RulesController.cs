@@ -121,6 +121,6 @@ public class RulesController(RulesService rulesService) : ControllerBase
     private static BeaconError RulesConfigNotFound(string id) => new()
     {
         Code = ErrorCode.RulesConfigNotFound,
-        Message = $"No rules config found with id {id}"
+        Message = $"No rules template found with id {id}"
     };
 }

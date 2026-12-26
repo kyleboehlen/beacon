@@ -266,8 +266,8 @@ Accept: application/json
         client.assert(response.body.success === false, "Success should be false");
         client.assert(response.body.errors[0].code === "RulesConfigNotFound", "Error code should be RulesConfigNotFound");
         client.assert(
-            response.body.errors[0].message.indexOf("No rules config found with id 000000000000000000000000") !== -1,
-            "Error should say no rules config was found"
+            response.body.errors[0].message.indexOf("No rules template found with id 000000000000000000000000") !== -1,
+            "Error should say no rules template was found"
         );
     });
 %}
@@ -297,7 +297,7 @@ Accept: application/json
         client.assert(response.body.success === false, "Success should be false");
         client.assert(response.body.errors[0].code === "RulesConfigNotFound", "Error code should be RulesConfigNotFound");
         client.assert(
-            response.body.errors[0].message.indexOf("No rules config found with id 000000000000000000000000") !== -1,
+            response.body.errors[0].message.indexOf("No rules template found with id 000000000000000000000000") !== -1,
             "An unknown id should get the not-found error, since there is nothing to update"
         );
     });
@@ -402,6 +402,7 @@ Accept: application/json
 
     client.test("Response has one error per broken rule", function() {
         client.assert(response.body.success === false, "Success should be false for broken rules");
+        client.assert(response.body.payload === null, "Payload should be null");
         client.assert(response.body.errors.length === 2, "Two broken rules should give two errors");
         client.assert(
             response.body.errors[0].message === "Replicators is incompatible with TerraformingNebulae",
@@ -621,6 +622,7 @@ Accept: application/json
 
     client.test("Response has one error per broken rule", function() {
         client.assert(response.body.success === false, "Success should be false for broken rules");
+        client.assert(response.body.payload === null, "Payload should be null");
         client.assert(response.body.errors.length === 2, "Two broken rules should give two errors");
         client.assert(
             response.body.errors[0].message === "Replicators is incompatible with TerraformingNebulae",
@@ -660,6 +662,7 @@ Accept: application/json
 
     client.test("Response rejects the unsupported rule", function() {
         client.assert(response.body.success === false, "Success should be false for an unsupported rule");
+        client.assert(response.body.payload === null, "Payload should be null");
         client.assert(response.body.errors.length === 1, "One unsupported rule should give one error");
         client.assert(response.body.errors[0].code === "RuleNotSupported", "Error code should be RuleNotSupported");
     });
@@ -679,6 +682,7 @@ Accept: application/json
 
     client.test("Response has a coded error", function() {
         client.assert(response.body.success === false, "Success should be false for a malformed request");
+        client.assert(response.body.payload === null, "Payload should be null");
         client.assert(response.body.errors[0].code === "InvalidRequest", "Error code should be InvalidRequest");
     });
 

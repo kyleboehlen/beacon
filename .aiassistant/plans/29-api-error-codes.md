@@ -325,9 +325,9 @@ Whole plan (checked on the last PR):
 - Retrying failed saves with `onError` → #119. It must first make saves safe to repeat: a save that looks failed may have worked, and retrying it could store the same thing twice
 
 ## Session handoff
-- **Where:** PR A, branch `29-api-error-codes-a`, worktree `beacon-bravo`. Steps 1 (`d04311b`), 2 (`72af185`), 3 (`a8db93b`), 4 (`314e7dc`) and 5 (`cef431f`) committed. Step 6, the last in PR A, finished but not committed. The plan PR (#163) is merged.
-- **Done in step 6:** one middleware in `Program.cs` sends `Cache-Control: no-store` on `/api` responses. A 500 loses the header, which is harmless (the ADR says why).
-- **Next action:** once step 6 is verified and committed, run `beacon-code-review` on the whole PR against `origin/master`, triage it with the user, then push and open PR A.
-- **Waiting on the user:** the step 6 commit.
+- **Where:** PR A, branch `29-api-error-codes-a`, worktree `beacon-bravo`. Steps 1 (`d04311b`), 2 (`72af185`), 3 (`a8db93b`), 4 (`314e7dc`), 5 (`cef431f`) and 6 (`b44d05e`) committed, so PR A's steps are all done. `origin/master` is merged in (`c8cbf02`). The plan PR (#163) is merged.
+- **PR review:** `beacon-code-review` found no bugs. Its small findings (docs, test checks, names, the not-found message) are fixed in the commit after the merge. The user decided to leave the repeated catch blocks, id checks and "several broken rules" tests as they are: a shared helper for the catch blocks is harder to read.
+- **Next action:** push and open PR A if it isn't open yet (run `.agents/scripts/push-ready.sh` before asking to push), move the ticket to In Testing, then triage Kilo's review with the user. PR B starts after PR A merges.
+- **Waiting on the user:** approval to push, then the review triage and the merge.
 - **Plan changed since it merged:** step 6 (`no-store`) added to PR A; the old steps 6–8 are now 7–9. A failed call's outcome is unknown, so step 8 and "Deferred" now limit retries to requests that are safe to repeat.
 - **Running the stack:** started with plain compose, so `backend-dev` runs `dotnet watch`. When its log asks "Do you want to restart your app?", restart the `backend-dev` service.

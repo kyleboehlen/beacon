@@ -81,7 +81,7 @@ Services in `Features/{Feature}/Services/` must follow:
   - **Exception**: Traditional constructors are acceptable when fields need to be computed from injected dependencies (e.g., building an `SmtpClient` from `IConfiguration` values). In these cases, use the standard `_fieldName` convention for private readonly fields.
 - **Single responsibility**: Each service handles business logic for one feature
 - **No HTTP concerns**: Services should not reference `HttpContext`, return `IActionResult`, or use controller-specific types
-- **Rejecting a request**: Services reject a request by throwing `BeaconException` (`Common/Models/`) with one `BeaconError` per reason (e.g. one per broken rule), never one joined message. When nothing has the requested id, a service may return `null` or `false` instead, and the controller returns the not-found error
+- **Rejecting a request**: Services reject a request by throwing `BeaconException` (`Common/Models/`) with one `BeaconError` per reason (e.g. one per broken rule), never one joined message. When nothing has the requested id, a service may return `null` or `false` instead, and the controller returns the not-found error. An id in the wrong format counts as not found, not as a 400: check it with `ObjectId.TryParse` before querying, because MongoDB's driver throws on it
 - **Registered in DI**: Services must be registered in `Program.cs`
 
 ### 5. Model Conventions (Major)
@@ -95,7 +95,7 @@ Domain models in `Features/{Feature}/Models/` must follow:
 ### 6. Separation of Concerns (Critical)
 The API layer (`Controllers/`) and business layer (`Features/`) must be properly separated:
 
-- **Controllers** may reference: their own DTOs, feature services, `BeaconResponse<T>`
+- **Controllers** may reference: their own DTOs, feature services, `BeaconResponse<T>`, `Common/Models/`
 - **Services** may reference: their own models, other services, MongoDB driver, cross-cutting services, `Common/Models/`
 - **Models** may reference: MongoDB attributes, other domain models within the same feature, `Common/Models/`
 

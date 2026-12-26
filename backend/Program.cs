@@ -15,8 +15,8 @@ builder.Services.AddControllers()
         options.InvalidModelStateResponseFactory = context =>
         {
             var errors = context.ModelState.Values
-                .SelectMany(v => v.Errors)
-                .Select(e => new BeaconError { Code = ErrorCode.InvalidRequest, Message = e.ErrorMessage })
+                .SelectMany(entry => entry.Errors)
+                .Select(error => new BeaconError { Code = ErrorCode.InvalidRequest, Message = error.ErrorMessage })
                 .ToArray();
 
             var response = new BeaconResponse<object>
