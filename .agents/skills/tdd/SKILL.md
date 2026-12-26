@@ -70,4 +70,4 @@ Write each one as: **Do** (exact steps) → **Expect** (what should happen). The
 
 ## Beacon: no commits
 
-Never run `git commit` (see `CLAUDE.md`). When a slice or a step is green, stop and report: what changed, which containers are green, the manual test list, and a suggested commit message without attribution trailers. Then wait for the user to commit.
+Never run `git commit` without the user's codeword (see "Git" in `CLAUDE.md`). When a slice or a step is green, stop and report: what changed, which containers are green, the manual test list, and a suggested commit message without attribution trailers. End with "Can I make this scoped commit?" on its own line, then wait for the user's "make it so" or their own commit.

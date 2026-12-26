@@ -13,7 +13,7 @@ disable-model-invocation: true
 
 Every sub-agent starts with a fresh context window and gets everything it needs in its prompt, including: never modify repo files outside `.scratch/`, and never run git commands that change state. The lookahead writes its proposals under `.scratch/plans/<issue>/` by whatever means is quickest (shell, scripts or Write). Those are scratch proposals the user doesn't review there, so they shouldn't produce IDE diffs. The verifier writes nothing.
 
-**You** make every real change to repo files with the Edit/Write tools (never python, sed, shell redirection or scripts), so the user sees each change exactly once, as an IDE diff. Never commit unless the user explicitly asks (see `CLAUDE.md`). Never merge.
+**You** make every real change to repo files with the Edit/Write tools (never python, sed, shell redirection or scripts), so the user sees each change exactly once, as an IDE diff. Commit or push only with the user's codeword, "make it so" (see "Git" in `CLAUDE.md`). Never merge.
 
 **Session handoff.** One long session is fine (auto-compaction keeps it going), but a session can die or be handed off, so the plan file carries a `## Session handoff` section at the end. After anything that changes where the work stands (a step committed, a test turned red or green, the user approving, deciding or rejecting something, a rebuild or manual test requested), overwrite that section with Edit:
 - the current PR, its branch and the step in progress, with the last committed step and its commit
@@ -136,8 +136,9 @@ Present, then **stop and wait**:
 - **Manual tests**: the Do → Expect list for the user to run now
 - The lookahead's `drift.md` for step N+1, blocking items first
 - The plan's suggested commit message for step N (no attribution trailers)
+- As the message's last line, on its own: "Can I make this scoped commit?"
 
-Continue only when the user says the step is committed and reports manual test results.
+If the user answers "make it so" (or "mis"), make that one commit. Continue only when step N is committed (by you or the user) and the user has reported manual test results.
 
 - A failed manual test becomes a new red test where a container can catch it. You fix it, the verifier runs again, then you pause again.
 - Confirm with `git status` that step N's changes are committed before continuing.
@@ -152,7 +153,7 @@ Continue only when the user says the step is committed and reports manual test r
 
 ## 4. Pull request (every PR)
 
-1. Ask the user to push (or ask for permission to push).
+1. Once the PR review above is done and all three containers are green for the code as committed, run `.agents/scripts/push-ready.sh` to stamp it (see "Git" in `CLAUDE.md`; the hook blocks a push without the stamp). Then end your message with "Can I push this branch?" on its own line ("Can I push this branch and open the PR?" when it has no PR yet); "make it so" approves it. After fixes from a review (steps 4 and 5 below), review and stamp again before the next push.
 2. If the branch has no PR, offer to open one with `gh pr create`: title, link to the issue and plan, summary of steps, and the manual tests run. Use `Part of #<issue>` on every PR except the plan's last one, which says `Closes #<issue>`. No attribution lines. Then update the ticket status (see "Ticket status").
 3. Wait for the automated PR review (`REVIEW.md`; it runs on its own when the PR opens and on each push). Read its comments and check (`gh pr view <number> --comments`, `gh pr checks <number>` and `gh api repos/kyleboehlen/beacon/pulls/<number>/comments`). Don't poll in a tight loop. If it didn't run (for example the check says it's out of credits), tell the user and pause. If its check failed without leaving a review, follow "When a review fails" in `REVIEW.md`: check whether other PRs are failing too, and if not, suggest the empty retry commit for the user to make and push.
 4. **Triage first. Don't fix anything yet.** Present a table of every review comment: file:line, its point, and your recommendation (**fix**, **won't fix** with a reason, **question**, or **already handled**). The user decides each one.
