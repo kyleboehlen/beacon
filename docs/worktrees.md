@@ -66,8 +66,8 @@ never switches to it. The `execute-plan` and `implementation-plan` skills branch
   so main's containers are untouched. The Commit window shows only that worktree's changes.
 - **Starting the stack without Rider:** from the slot's root, run `.agents/scripts/worktree.sh env`, then
   `docker compose -f beacon-infra/docker-compose-develop.yml up -d`. Run `env` first: without the slot's
-  `beacon-infra/.env`, compose uses main's project name and ports and collides with main's stack. The `execute-plan`
-  skill does this itself when the stack is down.
+  `beacon-infra/.env`, every compose command fails with "run .agents/scripts/worktree.sh env" (ADR 0002). The
+  `execute-plan` skill does this itself when the stack is down.
 - **Browser:** use the slot's ports from the table, for example http://localhost:5273 for alpha's frontend. Hot reload
   works on the remapped port.
 - **Containers:** names carry the slot's prefix (`beacon-alpha-vitest`, ...). From inside the slot, compose commands
