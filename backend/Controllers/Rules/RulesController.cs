@@ -1,3 +1,4 @@
+using Common.Models;
 using Controllers.Rules.Requests;
 using Controllers.Rules.Responses;
 using Features.Rules.Services;
@@ -35,13 +36,13 @@ public class RulesController(RulesService rulesService) : ControllerBase
                 Payload = new CreateRulesConfigResponse { RulesConfig = created }
             };
         }
-        catch (InvalidOperationException ex)
+        catch (BeaconException exception)
         {
             return new BeaconResponse<CreateRulesConfigResponse>
             {
                 Success = false,
                 Payload = null!,
-                Errors = [new BeaconError { Message = ex.Message }]
+                Errors = exception.Errors
             };
         }
     }
@@ -57,7 +58,8 @@ public class RulesController(RulesService rulesService) : ControllerBase
             return new BeaconResponse<GetRulesConfigResponse>()
             {
                 Success = false,
-                Payload = new GetRulesConfigResponse { RulesConfig = null! }
+                Payload = new GetRulesConfigResponse { RulesConfig = null! },
+                Errors = [RulesConfigNotFound(id)]
             };
         }
 
@@ -83,7 +85,7 @@ public class RulesController(RulesService rulesService) : ControllerBase
                 {
                     Success = false,
                     Payload = null!,
-                    Errors = [new BeaconError { Message = $"No rules config found with id {id}" }]
+                    Errors = [RulesConfigNotFound(id)]
                 };
 
             return new BeaconResponse<UpdateRulesConfigResponse>
@@ -92,13 +94,13 @@ public class RulesController(RulesService rulesService) : ControllerBase
                 Payload = new UpdateRulesConfigResponse { RulesConfig = rulesConfig }
             };
         }
-        catch (InvalidOperationException ex)
+        catch (BeaconException exception)
         {
             return new BeaconResponse<UpdateRulesConfigResponse>
             {
                 Success = false,
                 Payload = null!,
-                Errors = [new BeaconError { Message = ex.Message }]
+                Errors = exception.Errors
             };
         }
     }
@@ -111,7 +113,14 @@ public class RulesController(RulesService rulesService) : ControllerBase
         return new BeaconResponse<DeleteRulesConfigResponse>()
         {
             Success = deleted,
-            Payload = new DeleteRulesConfigResponse { Deleted = deleted }
+            Payload = new DeleteRulesConfigResponse { Deleted = deleted },
+            Errors = deleted ? null : [RulesConfigNotFound(id)]
         };
     }
+
+    private static BeaconError RulesConfigNotFound(string id) => new()
+    {
+        Code = ErrorCode.RulesConfigNotFound,
+        Message = $"No rules template found with id {id}"
+    };
 }
