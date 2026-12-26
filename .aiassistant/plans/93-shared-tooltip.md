@@ -312,9 +312,9 @@ Whole plan (checked on the last PR):
 - `TechLevelTree` accessibility, and whether it leaves Preline → #100. Tech tree findings made while executing this plan are added there as comments
 
 ## Session handoff
-- **Where:** PR A, branch `93-shared-tooltip-a` in `beacon-charlie`. Step 1 (open on hover) is committed as `1d564a3`. Step 2 (open on keyboard focus) is written and green. Its verifier passed before the `:focus-visible` change, which was then checked in Chromium and WebKit. Nothing is pushed yet
-- **Next action:** once step 2 is committed, step 3 from the proposal in `.scratch/plans/93/step-3/`, which predates the `:focus-visible` change. Its lookahead reports that `SideDrawer` never closes on Escape, even without a tooltip, so settle that with the user first: it affects the manual tests of steps 3 and 5
-- **Waiting on the user:** step 2's review, VoiceOver test and commit
+- **Where:** PR A, branch `93-shared-tooltip-a` in `beacon-charlie`. Step 1 (open on hover) is committed as `1d564a3`. Step 2 (open on keyboard focus) is committed as `f24ec27`. Its verifier passed before the `:focus-visible` change, which was then checked in Chromium and WebKit. The stories now wrap badges instead of buttons, following the rule of thumb. Nothing is pushed yet
+- **Next action:** step 3 from the proposal in `.scratch/plans/93/step-3/`, which predates the `:focus-visible` change. Its lookahead reports that `SideDrawer` never closes on Escape, even without a tooltip, so settle that with the user first: it affects the manual tests of steps 3 and 5
+- **Waiting on the user:** the commit for the story change, and step 2's VoiceOver test
 - **Decisions since planning:**
   - The `placement` prop is now `preferredPlacement`, because the popup moves when it doesn't fit
   - A dev warning covers text beside the trigger, which isn't rendered
