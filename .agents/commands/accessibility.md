@@ -89,7 +89,7 @@ Look at existing components for reference patterns:
 - **BasicButton** (`frontend/src/shared/ui/basic-button/`): semantic `<button>`, disabled state handling
 - **SideDrawer** (`frontend/src/shared/ui/side-drawer/`): dialog semantics, focus trap, Escape (nested Escape above), a
   visible close button for touch and screen reader users, focus return to the opener; the opener (`DashboardNav`)
-  carries `aria-haspopup="dialog"`, `aria-controls` and `aria-expanded`
+  carries `aria-haspopup="dialog"`, `aria-expanded`, and `aria-controls` only while the drawer exists
 - **BooleanRule** (`frontend/src/features/rules-wizard/ui/components/`): `role="switch"`, aria-checked, aria-label
 - **SystemStatus** (`frontend/src/shared/ui/system-status/`): `role="status"`, aria-live
 

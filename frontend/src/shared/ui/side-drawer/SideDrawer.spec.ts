@@ -223,6 +223,15 @@ describe('SideDrawer', () => {
       expect(wrapper.emitted('closed')).toHaveLength(1)
     })
 
+    it('puts the drawer id it is given on the dialog', async () => {
+      wrapper = mount(SideDrawer, { attachTo: document.body, props: { drawerId: 'menu-drawer' } })
+
+      wrapper.vm.open()
+      await wrapper.vm.$nextTick()
+
+      expect(findDialog()?.getAttribute('id')).toBe('menu-drawer')
+    })
+
     it('uses the close label it is given', async () => {
       wrapper = mount(SideDrawer, { attachTo: document.body, props: { closeLabel: 'Close menu' } })
 

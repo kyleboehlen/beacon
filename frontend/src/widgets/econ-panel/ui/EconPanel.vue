@@ -87,7 +87,7 @@ const handleCompleted = () => {
 
       <StepWizard :steps="steps" class="mt-6 flex-1 min-h-0" @completed="handleCompleted">
         <template #income>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="grid grid-cols-3 gap-4">
             <label class="flex flex-col gap-2">
               <span class="text-sm text-white/70">Mineral Income</span>
               <input

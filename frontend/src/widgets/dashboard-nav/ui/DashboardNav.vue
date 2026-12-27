@@ -25,6 +25,12 @@ const tabs = [
   { key: 'battle', label: 'Battle', disabled: () => !gameStore.hasRules },
 ]
 
+// The opener, the drawer and its heading refer to each other by these ids.
+enum MenuDrawerId {
+  Drawer = 'menu-drawer',
+  Header = 'menu-drawer-header',
+}
+
 const drawerRef = ref<InstanceType<typeof SideDrawer> | null>(null)
 const isDrawerOpen = ref(false)
 
@@ -103,7 +109,7 @@ const handleDrawerClosed = () => {
       type="button"
       aria-label="Menu"
       aria-haspopup="dialog"
-      aria-controls="menu-drawer"
+      :aria-controls="isDrawerOpen ? MenuDrawerId.Drawer : undefined"
       :aria-expanded="isDrawerOpen"
       @click="openDrawer"
     >
@@ -113,14 +119,14 @@ const handleDrawerClosed = () => {
 
   <SideDrawer
     ref="drawerRef"
-    header-id="menu-drawer-header"
-    drawer-id="menu-drawer"
+    :header-id="MenuDrawerId.Header"
+    :drawer-id="MenuDrawerId.Drawer"
     close-label="Close menu"
     @opened="handleDrawerOpened"
     @closed="handleDrawerClosed"
   >
     <template #header>
-      <h2 id="menu-drawer-header" class="font-bold text-gray-800 dark:text-white">Menu</h2>
+      <h2 :id="MenuDrawerId.Header" class="font-bold text-gray-800 dark:text-white">Menu</h2>
     </template>
 
     <DashboardSideDrawerContent />

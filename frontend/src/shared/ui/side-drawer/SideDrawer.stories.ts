@@ -42,7 +42,7 @@ export const Default: Story = {
   }),
 }
 
-// The opener points at the drawer with aria-controls, and the close button gets a specific name.
+// While the drawer is open, the opener points at it with aria-controls; the close button gets a specific name.
 export const NamedDrawer: Story = {
   render: () => ({
     components: { SideDrawer },
@@ -56,7 +56,7 @@ export const NamedDrawer: Story = {
         <button
           @click="drawer.open()"
           aria-haspopup="dialog"
-          aria-controls="settings-drawer"
+          :aria-controls="isOpen ? 'settings-drawer' : undefined"
           :aria-expanded="isOpen"
           class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
         >
