@@ -66,14 +66,14 @@ Every branch: `git fetch origin && git switch --no-track -c <branch> origin/mast
 
 **Files:** `frontend/src/shared/ui/starry-background/StarryBackground.spec.ts`
 
-Read the component source with `import source from './StarryBackground.vue?raw'` (fall back to `node:fs` if the Vue plugin rejects it). From each `.starsN::before` rule, take the layer number, its size and every `<x>vw <y>vh` pair, in file order. Also take everything that places a whole layer: `position`, `top`, `left`, `inset`, `transform`, `translate`, `scale`, `rotate` and `margin` in the `.starsN::before` rules and the shared `.starsN` rule, and any of those that move inside the `twinkle` keyframes. Assert:
+Read the component source with `import source from './StarryBackground.vue?raw'` (fall back to `node:fs` if the Vue plugin rejects it). From each `.starsN::before` rule, take the layer number, its size and every `<x>vw <y>vh` pair, in file order. Also take everything that places a whole layer: `position`, `top`, `left`, `inset`, `transform`, `translate`, `scale`, `rotate` and `margin` in the `.starsN::before` rules, the shared `.starsN` rule and the `.stars` wrapper rule, and any of those that move inside the `twinkle` keyframes. Assert:
 - 15 layers and 198 stars, so a failure is readable;
 - a SHA-256 digest of the ordered list, placement rules included, equals a constant in the test. Use a constant, not a snapshot, which `vitest -u` would silently accept.
 
 The test's name or comment says the positions represent a real place and must not change. Don't edit `StarryBackground.vue`.
 
 **Seams (pre-agreed):**
-- The component's source text — catches any change to a star's position, size or layer, and a whole layer being shifted; misses CSS in other files that moves, hides or covers the stars
+- The component's source text — catches any change to a star's position, size or layer, and a layer or the whole sky being shifted; misses CSS in other files that moves, hides or covers the stars
 - The mounted component — catches a missing `starsN` element for a layer
 
 **Automated tests:**
@@ -159,7 +159,7 @@ Add one "Beacon" section directly after the frontmatter:
 **Seams (pre-agreed):**
 - A fresh Claude session running `/impeccable` — catches a skill that doesn't load or ignores the section
 
-**Automated tests:** N/A in every container (Markdown only, nothing that runs changes)
+**Automated tests:** N/A in every container (Markdown and one gitignore line, nothing that runs changes)
 
 **Accessibility:** the section names the accessibility doc as the winner
 
@@ -223,7 +223,7 @@ The section says:
 **Seams (pre-agreed):**
 - A trial with two harmless options for one component, one of them using a Tailwind class found nowhere else in `frontend/src` — catches a story that doesn't show up, missing styling, or files git would commit; misses how useful the options are, which the user judges
 
-**Automated tests:** N/A in every container (the trial stories are temporary); `beacon-vitest` stays green with the trial stories present and after they are deleted
+**Automated tests:** N/A in every container (the trial stories are temporary, and the trial and build checks prove the `@source` line); `beacon-vitest` stays green with the trial stories present and after they are deleted
 
 **Accessibility:** the section requires WCAG 2.1 AA for every option
 
