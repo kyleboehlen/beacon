@@ -16,8 +16,8 @@ source of truth. When a stage changes, change its own doc and this summary in th
 
 1. **Worktree.** The slot exists (`.agents/scripts/worktree.sh init <slot>`, asked for first) and its stack is up:
    `worktree.sh env`, then `docker compose -f beacon-infra/docker-compose-develop.yml up -d` (`docs/worktrees.md`).
-   Every ticket branches from the latest `origin/master` with `git switch --no-track -c <branch> origin/master`, only
-   after the lane's previous ticket has merged. No stacked PRs.
+   Every ticket branches from the latest `origin/master` (the commands are in "Git" in `CLAUDE.md`), only after the
+   lane's previous ticket has merged. No stacked PRs.
 2. **Ticket scoping.** The ticket is on the BEACON board (project #2) with a Phase and, for MVP work, the `MVP`
    milestone. Questions only the user or the rulebook can answer go through `to-questionnaire`.
 3. **Writing the plan.** The user types `/implementation-plan <issue>` in the slot. See "Inside implementation-plan"
@@ -74,10 +74,10 @@ source of truth. When a stage changes, change its own doc and this summary in th
 
 ## Inside execute-plan
 
-**Preflight**, once: the plan has seams, automated tests and (for UI) accessibility requirements, or it goes back to
-`implementation-plan`; the working tree is clean; the stack is up (started by the session if it's down) and
-every test container marked required in `.agents/DOCS-INDEX.md` (Test strategies) is green. A red baseline stops the
-run. The ticket moves to **In progress**.
+**Preflight**, once: the plan is on `master` (its plan-only PR merged) and has seams, automated tests and (for UI)
+accessibility requirements, or it goes back to `implementation-plan`; the working tree is clean; the stack is up
+(started by the session if it's down) and every test container marked required in `.agents/DOCS-INDEX.md` (Test
+strategies) is green. A red baseline stops the run. The ticket moves to **In progress**.
 
 **The step loop**, for each step of the current PR:
 

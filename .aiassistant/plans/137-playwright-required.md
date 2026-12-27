@@ -180,9 +180,9 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Suggested commit message:** #137 Remove the remaining three-container done lists
 
 ### Step 6 — Plans get their own first PR (PR B)
-**Goal:** `implementation-plan`'s hand-off commits the plan by itself on the first PR's branch (`<issue>-<slug>-a`, a plan-only PR, review risk standard), and the template's PRs table always starts with that plan PR; `execute-plan` starts only once the plan is on `master` and works from the next PR. Both skills create branches with `git switch --no-track -c <branch> origin/master` and push the first time with `git push -u origin <branch>` (implementation-plan's step 5 hand-off and execute-plan's PR loop step 1), so a branch never pushes to `master`, matching `CLAUDE.md`. Later PRs then show only the code and edits to the merged plan, and the automated review (and CodeRabbit, on a high-risk plan) reviews the plan before any code is written.
+**Goal:** `implementation-plan`'s hand-off commits the plan by itself on the first PR's branch (`<issue>-<slug>-a`, a plan-only PR, review risk standard), and the template's PRs table always starts with that plan PR; `execute-plan` starts only once the plan is on `master` and works from the next PR. Both skills create and first push branches with the commands in "Git" in `CLAUDE.md` (implementation-plan's step 5 hand-off and execute-plan's PR loop step 1), pointing there instead of copying them, so a branch never pushes to `master`. Later PRs then show only the code and edits to the merged plan, and the automated review reviews the plan before any code is written. The plan PR leaves the issue in Ready.
 
-**Files:** `.agents/skills/implementation-plan/SKILL.md`, `.agents/skills/implementation-plan/TEMPLATE.md`, `.agents/skills/execute-plan/SKILL.md`
+**Files:** `.agents/skills/implementation-plan/SKILL.md`, `.agents/skills/implementation-plan/TEMPLATE.md`, `.agents/skills/execute-plan/SKILL.md`, plus `WORKFLOW.md` and `docs/worktrees.md`, whose copies of the branch commands now point to `CLAUDE.md`
 
 **Seams (pre-agreed):**
 - The skill text at hand-off, the template's PRs table and execute-plan's preflight and resume — catches a plan committed with its first code PR; misses plans written before this rule (they keep their layout)
@@ -195,11 +195,10 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 
 **Accessibility:** N/A (no `.vue` changes)
 
-**Docs:** the three files above
+**Docs:** the files above
 
 **Manual tests (user):**
-1. **Do:** read the hand-off, the template's PRs table and execute-plan's preflight → **Expect:** a new plan ships alone as PR A, and execute-plan won't start until it's on `master`
-2. **Do:** read implementation-plan's step 5 hand-off and execute-plan's PR loop step 1 → **Expect:** each contains both `git switch --no-track -c <branch> origin/master` and `git push -u origin <branch>`, and `grep -rn "switch -c" .agents/skills` finds no hit without `--no-track`
+N/A (docs only; the user reviews the diff)
 
 **Suggested commit message:** #137 Ship every implementation plan as its own first PR
 
@@ -410,10 +409,11 @@ Whole plan (checked on the last PR):
 - Preview Playwright runs → when wanted, through the flag
 
 ## Session handoff
-- **Current:** PR B, branch `137-playwright-required-b` (from `origin/master` after PR A, #166, merged). Steps 1–4 committed; origin/master merged in after #206 (8afe0ce). Step 5 implemented, not committed
-- **Next action:** step 6 (plans get their own first PR; the `--no-track` branch line is already on master via #206, so only the plan-only first PR rule is left), once step 5 is committed. Step 5's verifier: ready for commit, all four containers green; its wrap and "Playwright included" nits fixed
-- **Waiting on the user:** step 5's commit. Docs-only steps have no manual test (user: reading the diffs is the review)
-- **Before the push:** message Prime once step 5 is committed; it reruns the hook's tests (in its scratchpad, they check only exit codes, not message text) against beacon-alpha's hook and sends the results
+- **Current:** PR B, branch `137-playwright-required-b` (from `origin/master` after PR A, #166, merged). Steps 1–5 committed (step 5: 662c8aa); origin/master merged in after #206 (8afe0ce). Step 6 implemented, not committed
+- **Next action:** the pause for step 6's commit. Step 6's verifier found two blocking contradictions, both fixed: the plan PR now leaves the issue in Ready (execute-plan's ticket table), and the hand-off no longer promises CodeRabbit on a plan PR (PR A is always standard risk). Also fixed: the hand-off names the pre-push review and which PR steps apply, WORKFLOW's preflight summary has the on-master check, wrap. After step 6: PR B's end-of-PR review (beacon-code-review against origin/master, triage, DoD, ready stamp, push, open PR with `Part of #137`)
+- **Waiting on the user:** step 6's commit. Docs-only steps have no manual test (user: reading the diffs is the review)
+- **Hook tests:** Prime reran its 8 hook tests against 662c8aa: every approve/block decision matches master; only the master-push block's wording differs, as intended
+- **Decision (step 6):** the skills, `WORKFLOW.md` and `docs/worktrees.md` point to "Git" in `CLAUDE.md` for the branch and first-push commands instead of copying them (user: one spot, everything else points there)
 - **Decision (step 5, user 2026-12-26):** the push gate requires every required container, Playwright included: execute-plan section 4, `WORKFLOW.md` and `CLAUDE.md`'s push rule point to the DOCS-INDEX table. The hook's header and every "Blocked:" message, and `push-ready.sh`'s header, don't restate any commit or push rule: each says what was blocked and points to "Git" in `CLAUDE.md` (user: a message that must be hand-updated to match CLAUDE.md is drift)
 - **Decision (step 4):** the Playwright rules are stated once, in `testing-conventions.md`; `playwright.md`'s Test Conventions section points there and no longer keeps its "In short" copy (one place plus pointers)
 - **Decision (step 2):** the implementation-plan grill's "all three test containers" (Steps bullet) is fixed here, not in step 5, since step 2 already edits that list

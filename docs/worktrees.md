@@ -52,10 +52,9 @@ Fetches `origin` and creates `../beacon-<slot>` from the latest `origin/master`,
 It refuses if the folder already exists, the slot isn't in the table, or any of the slot's host ports is already in
 use.
 
-Then create a branch in the slot from the latest `origin/master`
-(`git fetch origin && git switch --no-track -c <branch> origin/master`), and push it the first time with
-`git push -u origin <branch>`. Without `--no-track` the branch's upstream is `origin/master`, so Rider's push goes to
-master (a plain `git push` refuses). A branch can only be checked out in one worktree at a
+Then run `git fetch origin`, create a branch in the slot from `origin/master` and push it the first time, with the
+commands in "Git" in `CLAUDE.md`. Without `--no-track` the branch's upstream is `origin/master`, so Rider's push goes
+to master (a plain `git push` refuses). A branch can only be checked out in one worktree at a
 time, so work on each branch in exactly one checkout. That includes `master`: it stays checked out in main, so a slot
 never switches to it. The `execute-plan` and `implementation-plan` skills branch from `origin/master` for this reason.
 

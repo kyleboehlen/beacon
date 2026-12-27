@@ -27,17 +27,18 @@ Copy this structure into `.aiassistant/plans/<issue>-<short-slug>.md`. Keep ever
 <WCAG 2.1 AA requirements from `.agents/commands/accessibility.md`, per UI element. Required whenever any step touches a `.vue` file.>
 
 ## PRs
-Smallest possible PRs, in merge order. Each one merges to `master` on its own and leaves it green and shippable.
+Smallest possible PRs, in merge order. Each one merges to `master` on its own and leaves it green and shippable. PR A is always this plan alone (`implementation-plan`, "Hand off").
 
 | PR | Steps | Branch | Merges after | Review risk |
 |---|---|---|---|---|
-| A — <name> | 1–2 | `<issue>-<slug>-a` | — | standard |
-| B — <name> | 3 | `<issue>-<slug>-b` | A | high: <which `implementation-plan` risk area> |
+| A — plan | plan only | `<issue>-<slug>-a` | — | standard |
+| B — <name> | 1–2 | `<issue>-<slug>-b` | A | standard |
+| C — <name> | 3 | `<issue>-<slug>-c` | B | high: <which `implementation-plan` risk area> |
 
 ## Steps
 Smallest possible commits: one behavior or one refactor move per step.
 
-### Step 1 — <name> (PR A)
+### Step 1 — <name> (PR B)
 **Goal:** <one sentence>
 
 **Files:** <expected files to create or change>

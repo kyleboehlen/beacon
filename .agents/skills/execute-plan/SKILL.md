@@ -29,7 +29,7 @@ The plan path (`.aiassistant/plans/<issue>-*.md`). If the user didn't give one, 
 
 ## 0. Preflight
 
-1. Read the plan and `.agents/DOCS-INDEX.md`. If any step is missing seams, automated tests, or (for UI steps) accessibility requirements, stop. Send the user back to `implementation-plan` instead of guessing.
+1. Read the plan and `.agents/DOCS-INDEX.md`. If any step is missing seams, automated tests, or (for UI steps) accessibility requirements, stop. Send the user back to `implementation-plan` instead of guessing. The plan must already be on `master`, its plan-only PR merged: if `git fetch origin && git cat-file -e origin/master:<plan path>` fails, stop and finish `implementation-plan`'s hand-off first.
 2. The working tree should be clean. If it isn't, ask the user to commit or stash first.
 3. Every test container marked required in `.agents/DOCS-INDEX.md` (Test strategies) is green, with `beacon-backend-dev` up. In a dev worktree slot the user doesn't start the stack from Rider, so if this checkout's stack is down, start it yourself from the checkout root: `.agents/scripts/worktree.sh env`, then `docker compose -f beacon-infra/docker-compose-develop.yml up -d` (see "Starting the stack without Rider" in `docs/worktrees.md`). Wait for the test containers' first run to finish before reading them. `beacon-http-test-dev` often runs before `beacon-backend-dev` is ready and fails every request with "Connection refused": wait for "Now listening on" in the `backend-dev` log, then rerun it with `docker compose -f beacon-infra/docker-compose-develop.yml restart http-test` (`http-tests.md` Steps 1 and 2). Don't rerun it with `up http-test`: that can recreate `backend-dev` and fail the same way. `beacon-playwright` isn't part of `up -d` (it's in the `e2e` profile and runs once): run it after `backend-dev` is ready (`playwright.md`). Read each container with the command doc the table names. If a container still won't start, or is red before any change, stop and tell the user. Don't start on a red baseline. **One exception:** when the plan exists to fix those exact failures and lists them (for example, #117's failing `rules.http` requests). Confirm the red results match the plan's list exactly; any other failure still stops the run.
 4. Move the ticket to **In Progress** (see "Ticket status" below).
@@ -51,7 +51,7 @@ The board is **BEACON** (project #2 for `kyleboehlen`). Its Status options are B
 | When | Move to |
 |---|---|
 | Preflight passes, before the first step | **In progress**: the plan's issue, and its parent issue if the parent isn't already In progress |
-| A PR for the issue is opened | **In Testing** (manual tests and review triage happen here) |
+| A code PR for the issue is opened (the plan-only PR A leaves the issue in **Ready**) | **In Testing** (manual tests and review triage happen here) |
 | Work resumes on the next PR of a multi-PR plan | Back to **In progress** |
 | The last PR merges | **Done**: the PR body says `Closes #<issue>`, so GitHub closes the issue. Check that the board moved it; if not, move it. |
 
@@ -72,9 +72,9 @@ Before step 1, run a **lookahead** sub-agent (see below) for step 1. Time may ha
 
 ## 2. PR loop
 
-Plans are split into the smallest possible PRs (the plan's PRs table). Work one PR at a time, in merge order:
+Plans are split into the smallest possible PRs (the plan's PRs table). PR A, the plan itself, has already merged (preflight checks it), so start from the next PR. Work one PR at a time, in merge order:
 
-1. Wait until the previous PR is merged; Beacon doesn't stack PRs. Then create the PR's branch yourself from the latest `origin/master` (`git fetch origin && git switch --no-track -c <branch> origin/master`), using the branch name in the plan's PRs table. Never `git switch master`: in a dev worktree slot (`docs/worktrees.md`) `master` is checked out in the main checkout, and git refuses to check it out twice. If the first PR's branch already exists because the plan was committed on it, switch to it instead.
+1. Wait until the previous PR is merged; Beacon doesn't stack PRs. Then run `git fetch origin` and create the PR's branch yourself from `origin/master` as "Git" in `CLAUDE.md` says, using the branch name in the plan's PRs table. Never `git switch master`: in a dev worktree slot (`docs/worktrees.md`) `master` is checked out in the main checkout, and git refuses to check it out twice.
 2. Run the step loop (section 2.1) for that PR's steps only.
 3. Run the PR review (section 3) and pull request (section 4) for that PR.
 4. Move to the next PR only after the user says this one is merged.
