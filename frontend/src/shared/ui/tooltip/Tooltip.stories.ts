@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 import { Badge } from '@/shared/ui/badge'
 import { BasicButton } from '@/shared/ui/basic-button'
+import { RuleReferenceLink } from '@/shared/ui/rule-reference-link'
 import { SideDrawer } from '@/shared/ui/side-drawer'
 import Tooltip from './Tooltip.vue'
 
@@ -84,10 +85,31 @@ export const StaysOpenOnClick: Story = {
   }),
 }
 
-// Escape has to close the tooltip and leave the drawer open
+// Tab goes from the first badge to the link in its popup, then to the second badge
+export const Interactive: Story = {
+  render: () => ({
+    components: { Badge, RuleReferenceLink, Tooltip },
+    template: `
+      <div class="bg-black p-24 flex justify-center gap-6">
+        <Tooltip interactive>
+          <Badge variant="cyan" tabindex="0">MS Pipelines</Badge>
+          <template #content>
+            See rule <RuleReferenceLink reference-number="13.0" :page="15" />.
+          </template>
+        </Tooltip>
+        <Tooltip>
+          <Badge tabindex="0">Next control</Badge>
+          <template #content>This one has no link.</template>
+        </Tooltip>
+      </div>
+    `,
+  }),
+}
+
+// Escape has to close the tooltip and leave the drawer open. Tab has to reach the link and stay in the drawer.
 export const InsideSideDrawer: Story = {
   render: () => ({
-    components: { Badge, BasicButton, SideDrawer, Tooltip },
+    components: { Badge, BasicButton, RuleReferenceLink, SideDrawer, Tooltip },
     setup() {
       const drawer = ref<InstanceType<typeof SideDrawer>>()
       return { drawer }
@@ -100,10 +122,16 @@ export const InsideSideDrawer: Story = {
           <template #header>
             <h3 id="drawer-header" class="font-bold text-gray-800 dark:text-white">Fleet</h3>
           </template>
-          <div class="bg-black p-12 flex justify-center">
+          <div class="bg-black p-12 flex flex-wrap justify-center gap-6">
             <Tooltip>
               <Badge variant="cyan" tabindex="0">In transit</Badge>
               <template #content>Arrives next round.</template>
+            </Tooltip>
+            <Tooltip interactive>
+              <Badge tabindex="0">MS Pipelines</Badge>
+              <template #content>
+                See rule <RuleReferenceLink reference-number="13.0" :page="15" />.
+              </template>
             </Tooltip>
           </div>
         </SideDrawer>

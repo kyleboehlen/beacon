@@ -15,6 +15,9 @@
  * A tap only opens the popup for a moment. Add `stays-open-on-click` when touch users have to be able to read it: a
  * click or tap then keeps it open until a second one, a press elsewhere or Escape.
  *
+ * Add `interactive` when the popup holds a link or anything else that takes focus. It is then rendered right after the
+ * trigger, so Tab goes from the trigger into the popup and on to the next control.
+ *
  * The trigger needs hover and focus listeners, a ref to position against, and an `aria-describedby` so screen readers
  * read the popup. A wrapper element can't carry these: focus lands on the trigger, so a description on a wrapper
  * generally isn't read, and an extra element can break flex layouts and tab lists. A template can't add them to
@@ -43,10 +46,13 @@ const props = withDefaults(
     preferredPlacement?: Placement
     // Clicking or tapping the trigger keeps the popup open after the pointer and focus leave
     staysOpenOnClick?: boolean
+    // The popup holds links or other controls, so the keyboard has to be able to reach them
+    interactive?: boolean
   }>(),
   {
     preferredPlacement: 'top',
     staysOpenOnClick: false,
+    interactive: false,
   },
 )
 
@@ -102,17 +108,25 @@ const handlePointerLeave = () => {
   }, closeDelayMilliseconds)
 }
 
-// A mouse click focuses a button too, and must not hold the popup open after the pointer leaves. `:focus-visible`
-// is the browser's own test for focus that should be shown, such as focus from the keyboard.
-const handleFocus = () => {
-  if (!triggerElement.value?.matches(':focus-visible')) return
+// Focus on the trigger or on a link inside the popup holds it open. A mouse click moves focus too, and must not hold
+// the popup open after the pointer leaves. `:focus-visible` is the browser's own test for focus that should be shown,
+// such as focus from the keyboard.
+const handleFocus = (event: FocusEvent) => {
   // Leaves a running close timer alone: it still has to record that the pointer left
-  isFocused = true
-  isOpen.value = true
+  isFocused = event.target instanceof Element && event.target.matches(':focus-visible')
+  if (isFocused) isOpen.value = true
 }
 
 // Closes without a delay, so tabbing between triggers doesn't leave the last popup lingering
-const handleBlur = () => {
+const handleBlur = (event: FocusEvent) => {
+  // Focus is moving between the trigger and the popup, so `handleFocus` runs next and decides. Something focusable
+  // inside the trigger doesn't count, because we only hear focus on the trigger itself.
+  const nextFocused = event.relatedTarget instanceof Node ? event.relatedTarget : null
+  if (nextFocused && nextFocused === triggerElement.value) return
+  if (nextFocused && popupElement.value?.contains(nextFocused)) return
+  // The whole window lost focus, for example because a link opened a new tab. Hiding the link now would lose the
+  // user's place, because the browser gives focus back to it when they return.
+  if (document.activeElement === event.target) return
   isFocused = false
   if (!isHovered && !isPinned) close()
 }
@@ -129,6 +143,8 @@ const handleClick = () => {
   isOpen.value = true
 }
 
+const stopPropagation = (event: Event) => event.stopPropagation()
+
 // Closes a pinned popup when anything but the trigger or the popup is pressed. Without a pin, hover and focus decide.
 const handlePointerDown = (event: PointerEvent) => {
   if (!isPinned || !(event.target instanceof Node)) return
@@ -141,6 +157,11 @@ const handlePointerDown = (event: PointerEvent) => {
 const handleKeydown = (event: KeyboardEvent) => {
   if (event.key !== 'Escape') return
   event.stopPropagation()
+  // Hiding a focused link would lose the user's place, so focus inside the popup goes back to the trigger
+  if (popupElement.value?.contains(document.activeElement) && triggerElement.value instanceof HTMLElement) {
+    triggerElement.value.focus()
+  }
+  // Comes last, because focusing the trigger opens the popup
   close()
 }
 
@@ -282,24 +303,34 @@ onMounted(() => {
     <slot :is-open="isOpen" />
   </TooltipTrigger>
 
-  <!-- Rendered in the body so no parent's `overflow` or stacking order can cut the popup off -->
-  <Teleport to="body">
+  <!--
+    Rendered in the body so no parent's `overflow` or stacking order can cut the popup off. An interactive popup stays
+    here instead, right after the trigger: that keeps Tab order natural and its links inside a drawer's focus trap.
+  -->
+  <Teleport to="body" :disabled="interactive">
     <Transition
       enter-active-class="transition-opacity duration-150 motion-reduce:transition-none"
       enter-from-class="opacity-0"
       leave-active-class="transition-opacity duration-150 motion-reduce:transition-none"
       leave-to-class="opacity-0"
     >
-      <!-- `v-show`, not `v-if`: the trigger's `aria-describedby` needs this element to exist while it's closed -->
+      <!--
+        `v-show`, not `v-if`: the trigger's `aria-describedby` needs this element to exist while it's closed.
+        The tooltip role must not hold links, so an interactive popup goes without it. It can also sit inside something
+        clickable, such as a table row, and a click on its link must not click that too.
+      -->
       <div
         v-show="isOpen"
         :id="popupId"
         ref="popupElement"
-        role="tooltip"
+        :role="interactive ? undefined : 'tooltip'"
         class="fixed z-60 w-max max-w-[min(20rem,calc(100vw-1rem))] wrap-break-word rounded-lg border border-white/10 bg-neutral-900 px-3 py-2 text-sm text-white/80 shadow-xl"
         :style="popupPosition"
         @pointerenter="handlePointerEnter"
         @pointerleave="handlePointerLeave"
+        @focusin="handleFocus"
+        @focusout="handleBlur"
+        v-on="interactive ? { click: stopPropagation } : {}"
       >
         <slot name="content" />
       </div>

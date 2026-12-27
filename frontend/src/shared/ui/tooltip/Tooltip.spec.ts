@@ -150,6 +150,29 @@ describe('Tooltip', () => {
       expect(findPopup().isVisible()).toBe(true)
     })
 
+    it('closes when focus moves to something inside the trigger', async () => {
+      mountTooltip(() => h('div', { tabindex: '0' }, h('button', { type: 'button' }, 'Buy')))
+      const outerTrigger = findTrigger().element.parentElement
+      outerTrigger?.focus()
+      await nextTick()
+      expect(findPopup().isVisible()).toBe(true)
+
+      await focusTrigger()
+
+      expect(findPopup().isVisible()).toBe(false)
+    })
+
+    it('stays open when the whole window loses focus', async () => {
+      mountTooltip()
+      await focusTrigger()
+
+      // The trigger stays the document's active element
+      await findTrigger().trigger('blur')
+
+      expect(document.activeElement).toBe(findTrigger().element)
+      expect(findPopup().isVisible()).toBe(true)
+    })
+
     it('closes on blur when focus arrived just after the pointer left', async () => {
       mountTooltip()
       await findTrigger().trigger('pointerenter')
@@ -368,6 +391,147 @@ describe('Tooltip', () => {
       await nextTick()
 
       expect(findPopup().isVisible()).toBe(false)
+    })
+  })
+
+  describe('Interactive', () => {
+    const mountInteractive = (handleParentClick = () => {}) => {
+      wrapper = mount(
+        () =>
+          h('div', { onClick: handleParentClick }, [
+            h(
+              Tooltip,
+              { interactive: true },
+              {
+                default: () => h('button', { type: 'button' }, 'In transit'),
+                content: () => h('a', { href: '#rule' }, 'Rule 5.1'),
+              },
+            ),
+            h('input'),
+          ]),
+        { attachTo: document.body },
+      )
+    }
+
+    // An interactive popup has no role to find it by
+    const findInteractivePopup = () =>
+      new DOMWrapper(document.getElementById(findTrigger().attributes('aria-describedby') ?? ''))
+
+    const findLink = () => new DOMWrapper(document.querySelector('a'))
+
+    const focusElement = async (element: HTMLElement | null) => {
+      element?.focus()
+      await nextTick()
+    }
+
+    const focusLink = async () => {
+      await focusElement(findTrigger().element)
+      await focusElement(findLink().element)
+    }
+
+    it('has no tooltip role, which must not hold links', () => {
+      mountInteractive()
+
+      expect(findInteractivePopup().text()).toBe('Rule 5.1')
+      expect(findPopup().exists()).toBe(false)
+    })
+
+    it('sits between the trigger and the next control, so Tab reaches it next', () => {
+      mountInteractive()
+
+      const focusableElements = [...document.querySelectorAll('button, a, input')]
+
+      expect(focusableElements.map(({ tagName }) => tagName)).toEqual(['BUTTON', 'A', 'INPUT'])
+    })
+
+    it('stays open when focus moves into the popup and back', async () => {
+      mountInteractive()
+
+      await focusLink()
+      expect(findInteractivePopup().isVisible()).toBe(true)
+
+      await focusElement(findTrigger().element)
+      expect(findInteractivePopup().isVisible()).toBe(true)
+    })
+
+    it('stays open between the trigger losing focus and a link inside taking it', async () => {
+      mountInteractive()
+      await focusElement(findTrigger().element)
+
+      // A browser lets Vue render between the two events, while nothing has focus. jsdom's focus() doesn't.
+      vi.spyOn(document, 'activeElement', 'get').mockReturnValue(document.body)
+      findTrigger().element.dispatchEvent(new FocusEvent('blur', { relatedTarget: findLink().element }))
+      await nextTick()
+
+      expect(findInteractivePopup().isVisible()).toBe(true)
+    })
+
+    it('closes when focus leaves the popup for another control', async () => {
+      mountInteractive()
+      await focusLink()
+      expect(findInteractivePopup().isVisible()).toBe(true)
+
+      await focusElement(document.querySelector('input'))
+
+      expect(findInteractivePopup().isVisible()).toBe(false)
+    })
+
+    it('stays open when the pointer leaves while a link inside is focused', async () => {
+      mountInteractive()
+      await findTrigger().trigger('pointerenter')
+      await focusElement(findLink().element)
+
+      await findTrigger().trigger('pointerleave')
+      await waitMilliseconds(1000)
+
+      expect(findInteractivePopup().isVisible()).toBe(true)
+    })
+
+    it('closes when the pointer leaves after a mouse click focused a link inside', async () => {
+      mountInteractive()
+      // jsdom counts all focus as keyboard focus, where a browser tells a mouse click apart
+      vi.spyOn(findLink().element, 'matches').mockImplementation((selector) => selector !== ':focus-visible')
+      await findTrigger().trigger('pointerenter')
+      await focusElement(findLink().element)
+      expect(findInteractivePopup().isVisible()).toBe(true)
+
+      await findInteractivePopup().trigger('pointerleave')
+      await waitMilliseconds(150)
+
+      expect(findInteractivePopup().isVisible()).toBe(false)
+    })
+
+    it('stays open when a link inside opens a new tab', async () => {
+      mountInteractive()
+      await focusLink()
+
+      // The window loses focus, but the link stays the document's active element
+      await findLink().trigger('focusout')
+
+      expect(document.activeElement).toBe(findLink().element)
+      expect(findInteractivePopup().isVisible()).toBe(true)
+    })
+
+    it('returns focus to the trigger and stays closed on Escape inside the popup', async () => {
+      mountInteractive()
+      await focusLink()
+      expect(findInteractivePopup().isVisible()).toBe(true)
+
+      await findLink().trigger('keydown', { key: 'Escape' })
+      await waitMilliseconds(1000)
+
+      expect(document.activeElement).toBe(findTrigger().element)
+      expect(findInteractivePopup().isVisible()).toBe(false)
+    })
+
+    it('keeps clicks inside the popup from a clickable parent', async () => {
+      const handleParentClick = vi.fn()
+      mountInteractive(handleParentClick)
+      await findTrigger().trigger('pointerenter')
+
+      await findLink().trigger('click')
+
+      expect(handleParentClick).not.toHaveBeenCalled()
     })
   })
 
