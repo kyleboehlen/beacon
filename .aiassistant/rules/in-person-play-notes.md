@@ -17,8 +17,9 @@ apply: always
 - Beacon runs on landscape screens at least **1024×600** (touchscreen consoles, tablets, laptops). `ScreenSizeGuard`
   (`frontend/src/shared/ui/screen-size-guard`, mounted in `App.vue`) covers the app with a "Screen Size Not Supported"
   message on anything narrower, shorter, or in portrait.
-- No mobile or portrait layouts: don't design for, test at, or flag layouts below 1024×600. Tailwind's `sm:`, `md:`
-  and `lg:` always apply, so their unprefixed fallbacks never show: write the desktop value unprefixed.
+- No mobile or portrait layouts: don't design for, test at, or flag layouts below 1024×600. Write the desktop
+  value unprefixed and don't use `sm:`, `md:` or `lg:`. They apply at the default font size, but Tailwind's breakpoints
+  are in rem, so a larger Chrome font size can switch them off and bring back the unprefixed value.
 - Browser zoom shrinks the viewport, so zooming far enough brings up the guard. That's a known exception to WCAG 1.4.10
   Reflow. Larger text is covered instead by Chrome's font-size setting, which keeps the viewport: text resizes to 200%
   that way without loss of content (WCAG 1.4.4).
