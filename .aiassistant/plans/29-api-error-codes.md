@@ -234,7 +234,7 @@ One small middleware before `app.UseCors()` sets the header on requests under `/
 A 200 response whose body isn't JSON is handled the same way.
 
 **Seams (pre-agreed):**
-- `useBeaconApi().beaconApiCall` with `fetch` mocked (vitest) — catches what callers and the player get for each kind of response; misses the real network (the manual test covers it)
+- `useBeaconApi().beaconApiCall` with `fetch` mocked (vitest) — catches what callers and the player get for each kind of response; misses the real network (a one-off browser check covered it, see below)
 
 **Automated tests:**
 - `beacon-vitest`: first pin today's behavior: success returns the payload; `success: false` toasts each error and returns `false`; a 400 or 500 shows the generic toast and returns `false`. Then red first: a rejected `fetch` shows the generic toast and returns `false`
@@ -246,8 +246,7 @@ A 200 response whose body isn't JSON is handled the same way.
 
 **Docs:** N/A (step 8 updates the README for the finished behavior)
 
-**Manual tests (user):**
-1. **Do:** stop `backend-dev`, then open the rules wizard → **Expect:** an error toast, and no uncaught error in the browser console. The wizard's own "Failed to load rules configuration" toast also shows, as it does today for a failed call
+**Manual tests (user):** N/A. The executing session opened the rules wizard in Chromium with the backend stopped, unreachable, and answering with HTML. Each time the generic toast showed, next to the wizard's own "Failed to load rules configuration" toast, and there was no uncaught error.
 
 **Suggested commit message:** `#29 Treat an unreachable backend as a failed API call`
 
@@ -325,9 +324,10 @@ Whole plan (checked on the last PR):
 - Retrying failed saves with `onError` → #119. It must first make saves safe to repeat: a save that looks failed may have worked, and retrying it could store the same thing twice
 
 ## Session handoff
-- **Where:** PR A, branch `29-api-error-codes-a`, worktree `beacon-bravo`. Steps 1 (`d04311b`), 2 (`72af185`), 3 (`a8db93b`), 4 (`314e7dc`), 5 (`cef431f`) and 6 (`b44d05e`) committed, so PR A's steps are all done. `origin/master` is merged in (`c8cbf02`). The plan PR (#163) is merged.
-- **PR review:** `beacon-code-review` found no bugs. Its small findings (docs, test checks, names, the not-found message) are fixed in the commit after the merge. The user decided to leave the repeated catch blocks, id checks and "several broken rules" tests as they are: a shared helper for the catch blocks is harder to read.
-- **Next action:** push and open PR A if it isn't open yet (run `.agents/scripts/push-ready.sh` before asking to push), move the ticket to In Testing, then triage Kilo's review with the user. PR B starts after PR A merges.
-- **Waiting on the user:** approval to push, then the review triage and the merge.
+- **Where:** PR B, branch `29-api-error-codes-b`, worktree `beacon-bravo`. The plan PR (#163) and PR A (#209, steps 1–6) are merged. Step 7 finished but not committed.
+- **Done in step 7:** `beaconApiCall` catches a failed `fetch` and a 200 that isn't JSON, shows the generic toast and returns `false`.
+- **Next action:** once step 7 is committed, start step 8 from the lookahead in `.scratch/plans/29/step-8/`.
+- **Waiting on the user:** the step 7 commit.
+- **Decided in PR A's review:** the repeated catch blocks and id checks stay as they are. A shared helper for the catch blocks is harder to read.
 - **Plan changed since it merged:** step 6 (`no-store`) added to PR A; the old steps 6–8 are now 7–9. A failed call's outcome is unknown, so step 8 and "Deferred" now limit retries to requests that are safe to repeat.
 - **Running the stack:** started with plain compose, so `backend-dev` runs `dotnet watch`. When its log asks "Do you want to restart your app?", restart the `backend-dev` service.
