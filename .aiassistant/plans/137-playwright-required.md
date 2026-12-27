@@ -159,7 +159,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 ### Step 5 — Sweep for hardcoded container lists (PR B)
 **Goal:** no doc under `.agents/` or at the repo root still states a three-container done list.
 
-**Files:** whatever `grep -rn "beacon-http-test-dev" .agents AGENTS.md CLAUDE.md README.md` finds
+**Files:** whatever `grep -rn "beacon-http-test-dev" .agents AGENTS.md CLAUDE.md README.md WORKFLOW.md REVIEW.md docs` finds. After #206 that was `WORKFLOW.md`, `CLAUDE.md` (push rule), `.agents/scripts/push-ready.sh`, `.agents/scripts/git-permission-hook.sh` (no-stamp message, with the user's OK) and execute-plan section 4. The push gate now requires every required container too, Playwright included (user, 2026-12-26)
 
 **Seams (pre-agreed):**
 - The grep — catches leftovers; misses lists phrased without container names (read hits around "three containers" too)
@@ -410,12 +410,12 @@ Whole plan (checked on the last PR):
 - Preview Playwright runs → when wanted, through the flag
 
 ## Session handoff
-- **Current:** PR B, branch `137-playwright-required-b` (from `origin/master` after PR A, #166, merged). Steps 1–3 committed and manually tested; origin/master merged in after #206 (8afe0ce). Step 4 implemented, not committed
-- **Next action:** step 5 (the sweep), once step 4 is committed and tested. User decided (2026-12-26): the push gate requires Playwright too (execute-plan section 4, `push-ready.sh`, `CLAUDE.md` push rule all point to the DOCS-INDEX table), and the hook's no-stamp message may change to point to the table (Prime reruns the hook tests before the push). Step 4's verifier: ready for commit, all four containers green; its three wording fixes and the plan drift it found (Docs-to-update row, step 4 Goal) are applied. Step 3's verifier flagged `WORKFLOW.md` lines 36, 59, 92, 117 ("three containers") for step 5
-- **Waiting on the user:** step 4's commit and manual test
+- **Current:** PR B, branch `137-playwright-required-b` (from `origin/master` after PR A, #166, merged). Steps 1–4 committed; origin/master merged in after #206 (8afe0ce). Step 5 implemented, not committed
+- **Next action:** step 6 (plans get their own first PR; the `--no-track` branch line is already on master via #206, so only the plan-only first PR rule is left), once step 5 is committed. Step 5's verifier: ready for commit, all four containers green; its wrap and "Playwright included" nits fixed
+- **Waiting on the user:** step 5's commit. Docs-only steps have no manual test (user: reading the diffs is the review)
+- **Before the push:** message Prime once step 5 is committed; it reruns the hook's tests (in its scratchpad, they check only exit codes, not message text) against beacon-alpha's hook and sends the results
+- **Decision (step 5, user 2026-12-26):** the push gate requires every required container, Playwright included: execute-plan section 4, `WORKFLOW.md` and `CLAUDE.md`'s push rule point to the DOCS-INDEX table. The hook's header and every "Blocked:" message, and `push-ready.sh`'s header, don't restate any commit or push rule: each says what was blocked and points to "Git" in `CLAUDE.md` (user: a message that must be hand-updated to match CLAUDE.md is drift)
 - **Decision (step 4):** the Playwright rules are stated once, in `testing-conventions.md`; `playwright.md`'s Test Conventions section points there and no longer keeps its "In short" copy (one place plus pointers)
-- **Left for step 5 (step 3):** execute-plan section 4's push gate ("all three containers are green", before `push-ready.sh`) waits on the push-gate question below, so it changes with `push-ready.sh` and `CLAUDE.md`
-- **Step 5 scope grew with #206:** three-container lists also in `WORKFLOW.md`, `.agents/scripts/push-ready.sh:7`, `CLAUDE.md:12`, `.agents/scripts/git-permission-hook.sh:105` (the hook only with the user's say-so; Prime reruns its tests before the push). Open question for the user: should the push gate also require Playwright?
 - **Decision (step 2):** the implementation-plan grill's "all three test containers" (Steps bullet) is fixed here, not in step 5, since step 2 already edits that list
 - **Decision (step 1):** what a green run looks like is defined only in the DOCS-INDEX Test strategies table; the four `.agents/commands/` test docs point there instead of repeating it (user: one place plus pointers beats fighting drift)
 - **Decisions since the plan:** the slot's stack is started by this session (`.agents/scripts/worktree.sh env`, then `docker compose -f beacon-infra/docker-compose-develop.yml up -d`; Playwright via `up playwright`), per #197. Baseline before step 1: vitest 286/286, 0 type errors; xunit 17/17; http 15/15; playwright 1 passed

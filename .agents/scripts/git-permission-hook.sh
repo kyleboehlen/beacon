@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# Claude Code hook: Claude may run one `git commit` or `git push` only after the user's latest message gives the
-# codeword "make it so" (or "mis"), either naming the action ("commit, make it so", "mis push") or alone in answer to
-# Claude's question "Can I make this scoped commit?" / "Can I push this branch?". See "Git" in CLAUDE.md.
+# Claude Code hook: enforces the commit and push rules in "Git" in CLAUDE.md, which is the one place they are written.
 #   prompt mode (UserPromptSubmit): clears unused approvals, then sets one for each action the message approves.
 #   bash mode (PreToolUse, Bash): blocks a commit or push with no approval, more than one commit (or more than one
 #   push) in one command, a push that names master, a push whose code has no ready stamp (push-ready.sh), and any
@@ -64,7 +62,7 @@ if [[ "$mode" == "bash" ]]; then
   command="$(jq -r '.tool_input.command // empty' <<<"$input")"
 
   if [[ "$command" == *"claude-allow-"* || "$command" == *"claude-push-ready"* ]]; then
-    echo 'Blocked: only the hook and .agents/scripts/push-ready.sh may touch the approval and ready-stamp files.' >&2
+    echo 'Blocked: this command touches the approval or ready-stamp files. Follow "Git" in CLAUDE.md.' >&2
     exit 2
   fi
 
@@ -79,22 +77,22 @@ if [[ "$mode" == "bash" ]]; then
   (( push_count > 0 )) && needs_push=true
 
   if (( commit_count > 1 || push_count > 1 )); then
-    echo 'Blocked: one approval covers one commit or one push. Run each in its own command, with its own approval.' >&2
+    echo 'Blocked: this command has more than one commit or more than one push. Follow "Git" in CLAUDE.md.' >&2
     exit 2
   fi
   if $needs_commit && [[ ! -f "$commit_token" ]]; then
-    echo 'Blocked: commits need the user'"'"'s latest message to say "make it so" (or "mis") with "commit", or "make it so" alone in answer to your question. Refuse, show the diff and a suggested commit message, and end your message with "Can I make this scoped commit?" on its own line.' >&2
+    echo 'Blocked: this commit has no approval from the user'"'"'s latest message. Follow "Git" in CLAUDE.md.' >&2
     exit 2
   fi
   if $needs_push && [[ ! -f "$push_token" ]]; then
-    echo 'Blocked: pushes need the user'"'"'s latest message to say "make it so" (or "mis") with "push", or "make it so" alone in answer to your question. Refuse, and end your message with "Can I push this branch?" (or "Can I push this branch and open the PR?") on its own line.' >&2
+    echo 'Blocked: this push has no approval from the user'"'"'s latest message. Follow "Git" in CLAUDE.md.' >&2
     exit 2
   fi
 
   if $needs_push; then
     # "master" as a refspec: plain, quoted, forced (+master), as HEAD:master, or as refs/heads/master.
     if grep -Eq "(^|[[:space:]:+\"'])(refs/heads/)?master([[:space:]\"')]|$)" <<<"$push_segments"; then
-      echo 'Blocked: never push to master; every change goes through a PR.' >&2
+      echo 'Blocked: this push names master. Follow "Git" in CLAUDE.md.' >&2
       exit 2
     fi
     # A push also needs a ready stamp matching HEAD's tree.
@@ -102,7 +100,7 @@ if [[ "$mode" == "bash" ]]; then
     if ! grep -Eq '[[:space:]](--delete|-d)([[:space:]]|$)|[[:space:]]:[^[:space:]]+' <<<"$push_segments"; then
       head_tree="$(git -C "${cwd:-.}" rev-parse 'HEAD^{tree}' 2>/dev/null)"
       if [[ ! -f "$ready_stamp" || "$(cat "$ready_stamp")" != "$head_tree" ]]; then
-        echo 'Blocked: this code has no ready stamp. Run beacon-code-review against origin/master, triage its findings with the user, check beacon-vitest, beacon-xunit and beacon-http-test-dev are green, then run .agents/scripts/push-ready.sh. The push approval lasts only until the user'"'"'s next message.' >&2
+        echo 'Blocked: this code has no ready stamp. Follow "Git" in CLAUDE.md.' >&2
         exit 2
       fi
     fi
