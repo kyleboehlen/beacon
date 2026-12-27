@@ -76,8 +76,7 @@ Do not proceed until the user has selected a scope.
 - Error states have more than just red coloring (also icon or text message)
 
 ### 8. Responsive and User Preferences
-- Only landscape screens at least 1024×600 are supported ("Supported Screens" in `.aiassistant/rules/in-person-play-notes.md`); don't flag layouts below that
-- Text resizes to 200% (Chrome's font-size setting) without loss of content
+- Screen size, zoom and text size follow "Supported Screens" in `.aiassistant/rules/in-person-play-notes.md`; don't flag layouts it rules out
 - Respect `prefers-reduced-motion`: disable or reduce animations (check for `motion-reduce:` Tailwind variants or `@media (prefers-reduced-motion)`)
 - Respect `prefers-color-scheme` where applicable (dark/light mode support)
 - Touch targets are at least 44x44 CSS pixels for interactive elements
@@ -88,8 +87,9 @@ Look at existing components for reference patterns:
 
 - **StepWizard** (`frontend/src/shared/ui/step-wizard/`): `role="tablist"`, `role="tab"`, `aria-selected`, keyboard navigation, focus-visible
 - **BasicButton** (`frontend/src/shared/ui/basic-button/`): semantic `<button>`, disabled state handling
-- **SideDrawer** (`frontend/src/shared/ui/side-drawer/`): dialog semantics, focus trap, Escape (nested Escape above),
-  focus return to the opener; the opener (`DashboardNav`) carries `aria-haspopup="dialog"` and `aria-expanded`
+- **SideDrawer** (`frontend/src/shared/ui/side-drawer/`): dialog semantics, focus trap, Escape (nested Escape above), a
+  visible close button for touch and screen reader users, focus return to the opener; the opener (`DashboardNav`)
+  carries `aria-haspopup="dialog"`, `aria-controls` and `aria-expanded`
 - **BooleanRule** (`frontend/src/features/rules-wizard/ui/components/`): `role="switch"`, aria-checked, aria-label
 - **SystemStatus** (`frontend/src/shared/ui/system-status/`): `role="status"`, aria-live
 

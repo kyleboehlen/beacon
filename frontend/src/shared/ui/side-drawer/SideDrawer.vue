@@ -2,6 +2,7 @@
 import { ref, watch, onUnmounted } from 'vue'
 import { createFocusTrap } from 'focus-trap'
 import type { FocusTrap } from 'focus-trap'
+import { Icon } from '@iconify/vue'
 
 const isOpen = ref(false)
 const drawerRef = ref<HTMLElement | null>(null)
@@ -10,11 +11,17 @@ let focusTrap: FocusTrap | null = null
 
 const props = withDefaults(
   defineProps<{
-    // Optional ID for the drawer header for accessibility
+    // ID of the header element that labels the dialog
     headerId?: string
+    // ID of the dialog, for the opener's aria-controls
+    drawerId?: string
+    // Accessible name of the close button
+    closeLabel?: string
   }>(),
   {
     headerId: 'drawer-header',
+    drawerId: 'side-drawer',
+    closeLabel: 'Close',
   },
 )
 
@@ -33,19 +40,19 @@ const open = () => {
   emit('opened')
 }
 
-const releaseFocusTrap = () => {
+// Undoes what opening did: background scrolling, the focus trap, and where focus was.
+const restorePage = () => {
+  document.body.style.overflow = ''
+  // Released before focus moves, or the trap would pull focus back into the closing drawer.
   focusTrap?.deactivate()
   focusTrap = null
+  triggerElement.value?.focus()
 }
 
 const close = () => {
   if (!isOpen.value) return
   isOpen.value = false
-  // Restore background scrolling when drawer is closed
-  document.body.style.overflow = ''
-  // Released before focus moves, or the trap would pull focus back into the closing drawer.
-  releaseFocusTrap()
-  triggerElement.value?.focus()
+  restorePage()
   emit('closed')
 }
 
@@ -62,8 +69,8 @@ const handleKeydown = (event: KeyboardEvent) => {
 // close() releases the trap.
 watch(
   isOpen,
-  (openNow) => {
-    if (openNow && drawerRef.value) {
+  (isNowOpen) => {
+    if (isNowOpen && drawerRef.value) {
       focusTrap = createFocusTrap(drawerRef.value, {
         initialFocus: drawerRef.value,
         // A drawer with nothing focusable inside still has the dialog itself to hold focus.
@@ -81,11 +88,7 @@ watch(
 )
 
 onUnmounted(() => {
-  // Clean up any lingering focus trap, and give focus back if the drawer goes away while open
-  releaseFocusTrap()
-  if (isOpen.value) triggerElement.value?.focus()
-  // Restore background scrolling
-  document.body.style.overflow = ''
+  if (isOpen.value) restorePage()
 })
 
 defineExpose({ open, close })
@@ -102,6 +105,7 @@ defineExpose({ open, close })
         />
 
         <div
+          :id="props.drawerId"
           ref="drawerRef"
           role="dialog"
           aria-modal="true"
@@ -114,8 +118,17 @@ defineExpose({ open, close })
             class="flex justify-between items-center py-3 px-4 border-b border-gray-100 dark:border-neutral-700"
           >
             <slot name="header">
-              <h3 :id="props.headerId" class="font-bold text-gray-800 dark:text-white">Title</h3>
+              <h2 :id="props.headerId" class="font-bold text-gray-800 dark:text-white">Title</h2>
             </slot>
+            <!-- Touch and screen reader users can't press Escape, and aria-modal hides the backdrop from screen readers. -->
+            <button
+              type="button"
+              :aria-label="props.closeLabel"
+              class="min-w-11 min-h-11 flex items-center justify-center rounded-sm text-gray-600 hover:text-gray-900 dark:text-neutral-300 dark:hover:text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-600 dark:focus-visible:ring-blue-400"
+              @click="close"
+            >
+              <Icon icon="mdi:close" class="size-6" aria-hidden="true" />
+            </button>
           </div>
 
           <div class="flex-1 overflow-y-auto p-4">

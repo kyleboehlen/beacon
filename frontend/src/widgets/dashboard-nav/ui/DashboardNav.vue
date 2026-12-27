@@ -81,7 +81,6 @@ const handleDrawerClosed = () => {
       type="button"
       aria-label="Settings"
       :aria-pressed="props.modelValue === 'settings'"
-      :aria-disabled="!gameStore.isGameInstantiated"
       :disabled="!gameStore.isGameInstantiated"
       aria-controls="button-game-settings-panel"
       @click="emit('update:modelValue', 'settings')"
@@ -104,6 +103,7 @@ const handleDrawerClosed = () => {
       type="button"
       aria-label="Menu"
       aria-haspopup="dialog"
+      aria-controls="menu-drawer"
       :aria-expanded="isDrawerOpen"
       @click="openDrawer"
     >
@@ -114,11 +114,13 @@ const handleDrawerClosed = () => {
   <SideDrawer
     ref="drawerRef"
     header-id="menu-drawer-header"
+    drawer-id="menu-drawer"
+    close-label="Close menu"
     @opened="handleDrawerOpened"
     @closed="handleDrawerClosed"
   >
     <template #header>
-      <h3 id="menu-drawer-header" class="font-bold text-gray-800 dark:text-white">Menu</h3>
+      <h2 id="menu-drawer-header" class="font-bold text-gray-800 dark:text-white">Menu</h2>
     </template>
 
     <DashboardSideDrawerContent />
