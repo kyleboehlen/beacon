@@ -5,7 +5,7 @@ import { BasicButton } from '@/shared/ui/basic-button'
 import { SideDrawer } from '@/shared/ui/side-drawer'
 import Tooltip from './Tooltip.vue'
 
-// The triggers are badges because they have no click action. `tabindex="0"` lets them take keyboard focus.
+// Most triggers are badges because they have no click action. `tabindex="0"` lets them take keyboard focus.
 const meta: Meta<typeof Tooltip> = {
   title: 'Shared/Tooltip',
   component: Tooltip,
@@ -58,6 +58,27 @@ export const ScreenEdges: Story = {
             </template>
           </Tooltip>
         </div>
+      </div>
+    `,
+  }),
+}
+
+// The trigger is a button, so Enter and Space click it too. `aria-disabled` means clicking it does nothing else.
+export const StaysOpenOnClick: Story = {
+  render: () => ({
+    components: { Tooltip },
+    template: `
+      <div class="bg-black p-24 flex justify-center">
+        <Tooltip stays-open-on-click>
+          <button
+            type="button"
+            aria-disabled="true"
+            class="min-h-11 px-4 rounded-lg border border-white/40 text-white/80 cursor-not-allowed focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+          >
+            Intel
+          </button>
+          <template #content>Not available yet.</template>
+        </Tooltip>
       </div>
     `,
   }),

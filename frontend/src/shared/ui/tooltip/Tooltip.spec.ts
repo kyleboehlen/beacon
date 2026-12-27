@@ -7,9 +7,10 @@ import Tooltip from './Tooltip.vue'
 describe('Tooltip', () => {
   let wrapper: VueWrapper | undefined
 
-  const mountTooltip = (trigger: () => unknown = () => h('button', { type: 'button' }, 'Buy')) => {
+  const mountTooltip = (trigger: () => unknown = () => h('button', { type: 'button' }, 'Buy'), props = {}) => {
     wrapper = mount(Tooltip, {
       attachTo: document.body,
+      props,
       slots: { default: trigger, content: () => 'Costs 5 CP' },
     })
     return wrapper
@@ -230,6 +231,143 @@ describe('Tooltip', () => {
 
       await pressKey('Escape')
       expect(handleKeydownBehind).toHaveBeenCalledOnce()
+    })
+  })
+
+  describe('Staying open on click', () => {
+    const mountStayingOpen = (trigger?: () => unknown) => mountTooltip(trigger, { staysOpenOnClick: true })
+
+    // Sends what a browser sends for a mouse click, in order. The focus isn't `:focus-visible`, which jsdom can't tell.
+    const clickWithMouse = async () => {
+      const trigger = findTrigger()
+      vi.spyOn(trigger.element, 'matches').mockImplementation((selector) => selector !== ':focus-visible')
+      await trigger.trigger('pointerenter')
+      await trigger.trigger('pointerdown')
+      trigger.element.focus()
+      await trigger.trigger('click')
+    }
+
+    const leaveTrigger = async () => {
+      await findTrigger().trigger('pointerleave')
+      findTrigger().element.blur()
+      await waitMilliseconds(1000)
+    }
+
+    it('is off by default', async () => {
+      mountTooltip()
+
+      await clickWithMouse()
+      expect(findPopup().isVisible()).toBe(true)
+      await leaveTrigger()
+
+      expect(findPopup().isVisible()).toBe(false)
+    })
+
+    it('stays open after the pointer and focus leave a clicked trigger', async () => {
+      mountStayingOpen()
+
+      await clickWithMouse()
+      await leaveTrigger()
+
+      expect(findPopup().isVisible()).toBe(true)
+    })
+
+    it('closes on a second click while still hovered', async () => {
+      mountStayingOpen()
+      await clickWithMouse()
+      expect(findPopup().isVisible()).toBe(true)
+
+      await findTrigger().trigger('pointerdown')
+      await findTrigger().trigger('click')
+
+      expect(findPopup().isVisible()).toBe(false)
+    })
+
+    it('closes when something else is pressed', async () => {
+      mountStayingOpen()
+      await clickWithMouse()
+      await leaveTrigger()
+      expect(findPopup().isVisible()).toBe(true)
+
+      await new DOMWrapper(document.body).trigger('pointerdown')
+
+      expect(findPopup().isVisible()).toBe(false)
+    })
+
+    it('stays open when the popup is pressed', async () => {
+      mountStayingOpen()
+      await clickWithMouse()
+      await leaveTrigger()
+
+      await findPopup().trigger('pointerdown')
+      await findPopup().trigger('click')
+
+      expect(findPopup().isVisible()).toBe(true)
+    })
+
+    it('stays open after a tap, where the pointer leaves before the click', async () => {
+      mountStayingOpen()
+      const trigger = findTrigger()
+      await trigger.trigger('pointerenter')
+      await trigger.trigger('pointerdown')
+      await trigger.trigger('pointerleave')
+      expect(findPopup().isVisible()).toBe(true)
+
+      await trigger.trigger('click')
+      await waitMilliseconds(1000)
+
+      expect(findPopup().isVisible()).toBe(true)
+    })
+
+    it('stays open after a keyboard click when focus leaves', async () => {
+      mountStayingOpen()
+      findTrigger().element.focus()
+      // Browsers turn Enter and Space on a button into a click, which jsdom doesn't
+      await findTrigger().trigger('click')
+
+      findTrigger().element.blur()
+      await nextTick()
+
+      expect(findPopup().isVisible()).toBe(true)
+    })
+
+    it('no longer stays open once Escape has closed it', async () => {
+      mountStayingOpen()
+      await clickWithMouse()
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+      await nextTick()
+      expect(findPopup().isVisible()).toBe(false)
+
+      await findTrigger().trigger('pointerenter')
+      await leaveTrigger()
+
+      expect(findPopup().isVisible()).toBe(false)
+    })
+
+    it("still runs the trigger's own click handler", async () => {
+      const handleClick = vi.fn()
+      mountStayingOpen(() => h('button', { type: 'button', onClick: handleClick }, 'Buy'))
+
+      await clickWithMouse()
+
+      expect(handleClick).toHaveBeenCalledOnce()
+      expect(findPopup().isVisible()).toBe(true)
+    })
+
+    it('closes when the click removes the trigger', async () => {
+      const isTriggerShown = ref(true)
+      const removeTrigger = () => {
+        isTriggerShown.value = false
+      }
+      mountStayingOpen(() =>
+        isTriggerShown.value ? h('button', { type: 'button', onClick: removeTrigger }, 'Buy') : [],
+      )
+      vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+      await clickWithMouse()
+      await nextTick()
+
+      expect(findPopup().isVisible()).toBe(false)
     })
   })
 

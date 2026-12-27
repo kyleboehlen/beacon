@@ -12,6 +12,9 @@
  * A disabled control is fine to wrap, because clicking it does nothing. Disable it with `aria-disabled`: a native
  * `disabled` button can't take focus, so keyboard users would never see the popup.
  *
+ * A tap only opens the popup for a moment. Add `stays-open-on-click` when touch users have to be able to read it: a
+ * click or tap then keeps it open until a second one, a press elsewhere or Escape.
+ *
  * The trigger needs hover and focus listeners, a ref to position against, and an `aria-describedby` so screen readers
  * read the popup. A wrapper element can't carry these: focus lands on the trigger, so a description on a wrapper
  * generally isn't read, and an extra element can break flex layouts and tab lists. A template can't add them to
@@ -38,9 +41,12 @@ const props = withDefaults(
   defineProps<{
     // The popup moves elsewhere when it doesn't fit here
     preferredPlacement?: Placement
+    // Clicking or tapping the trigger keeps the popup open after the pointer and focus leave
+    staysOpenOnClick?: boolean
   }>(),
   {
     preferredPlacement: 'top',
+    staysOpenOnClick: false,
   },
 )
 
@@ -63,9 +69,11 @@ const popupElement = shallowRef<HTMLElement | null>(null)
 const popupPosition = ref<CSSProperties>({ left: '0px', top: '0px' })
 // Only set in development, for the warning at the end of this script
 const hasDroppedText = ref(false)
-// Tracked separately, so the popup closes only once the trigger is neither hovered nor focused
+// Tracked separately, so the popup closes only once none of them holds it open
 let isHovered = false
 let isFocused = false
+// Set by a click on the trigger, with `staysOpenOnClick`
+let isPinned = false
 let closeTimer: ReturnType<typeof setTimeout> | undefined
 
 const cancelClose = () => clearTimeout(closeTimer)
@@ -74,6 +82,7 @@ const close = () => {
   cancelClose()
   isHovered = false
   isFocused = false
+  isPinned = false
   isOpen.value = false
 }
 
@@ -89,7 +98,7 @@ const handlePointerLeave = () => {
   cancelClose()
   closeTimer = setTimeout(() => {
     isHovered = false
-    if (!isFocused) close()
+    if (!isFocused && !isPinned) close()
   }, closeDelayMilliseconds)
 }
 
@@ -105,7 +114,26 @@ const handleFocus = () => {
 // Closes without a delay, so tabbing between triggers doesn't leave the last popup lingering
 const handleBlur = () => {
   isFocused = false
-  if (!isHovered) close()
+  if (!isHovered && !isPinned) close()
+}
+
+// By the time a click arrives, hover or focus has usually opened the popup already. So this goes by whether an earlier
+// click pinned it, not by whether it's open, or the first click would close it. Enter and Space on a button click too.
+const handleClick = () => {
+  if (isPinned) {
+    close()
+    return
+  }
+  // Leaves a running close timer alone, as `handleFocus` does: on a touch screen the pointer leaves before the click
+  isPinned = true
+  isOpen.value = true
+}
+
+// Closes a pinned popup when anything but the trigger or the popup is pressed. Without a pin, hover and focus decide.
+const handlePointerDown = (event: PointerEvent) => {
+  if (!isPinned || !(event.target instanceof Node)) return
+  if (triggerElement.value?.contains(event.target) || popupElement.value?.contains(event.target)) return
+  close()
 }
 
 // Closes the popup without moving the pointer or focus (WCAG 1.4.13, "dismissable"). Whatever is behind the
@@ -118,11 +146,16 @@ const handleKeydown = (event: KeyboardEvent) => {
 
 // Listens on `document`, because a hovered trigger usually isn't where focus is, and with `capture`, to get the key
 // before whatever is behind the tooltip does. It only listens while open, so a closed tooltip never takes the key.
+// Presses are caught the same way, as `pointerdown`: a drawer's focus trap can stop a `click` before it gets here.
 // The cleanup runs when the popup closes or we unmount.
 watch(isOpen, (openNow, _previous, onCleanup) => {
   if (!openNow) return
   document.addEventListener('keydown', handleKeydown, { capture: true })
-  onCleanup(() => document.removeEventListener('keydown', handleKeydown, { capture: true }))
+  document.addEventListener('pointerdown', handlePointerDown, { capture: true })
+  onCleanup(() => {
+    document.removeEventListener('keydown', handleKeydown, { capture: true })
+    document.removeEventListener('pointerdown', handlePointerDown, { capture: true })
+  })
 })
 
 // A trigger that is removed or replaced never sends the pointerleave or blur that would close the popup
@@ -179,6 +212,8 @@ const TooltipTrigger: FunctionalComponent = (_props, { slots }) => {
       onPointerleave: handlePointerLeave,
       onFocus: handleFocus,
       onBlur: handleBlur,
+      // Left off otherwise, because some screen readers announce anything with a click listener as clickable
+      onClick: props.staysOpenOnClick ? handleClick : undefined,
     },
     // Keeps the caller's own `ref` on the trigger as well as ours
     true,

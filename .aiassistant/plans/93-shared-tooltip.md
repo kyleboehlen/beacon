@@ -40,10 +40,10 @@ No README governs `shared/ui`, and no architecture rule changes. No ADR: the cho
 - **1.4.13 Content on Hover or Focus:** opens on hover and keyboard focus; Escape closes it without moving the pointer or focus; the pointer can move onto the popup; it stays until dismissed or left.
 - **Announced:** the trigger's `aria-describedby` points at the popup.
 - **Role:** plain popups have `role="tooltip"`; interactive ones have no tooltip role, because that role must not hold links.
-- **Keyboard:** Tab goes trigger → link → next control, Shift+Tab reverses it, with no trap. Escape inside the popup returns focus to the trigger and leaves the popup closed. Escape closes the tooltip before a drawer behind it.
+- **Keyboard:** Tab goes trigger → link → next control. Shift+Tab goes from the link to the trigger, and from the next control straight to the trigger, because a closed popup's link isn't a tab stop. There is no trap. Escape inside the popup returns focus to the trigger and leaves the popup closed. Escape closes the tooltip before a drawer behind it.
 - **Trigger:** must be focusable. In development, warn when it is missing, is more than one element, or can't take focus (disabled controls included; `tabindex="-1"` counts as focusable, for roving tabs).
 - **`InfoButton`:** native button with `type="button"` (so it never submits a form it sits in), required label, `aria-expanded`, `aria-hidden` icon, visible focus ring, 44px touch target.
-- **Visual:** popup text meets 4.5:1, content reflows at 200% zoom, fades use `motion-reduce:transition-none`.
+- **Visual:** popup text meets 4.5:1, content reflows with text at 200% (Chrome's font-size setting, because page zoom at 200% triggers `ScreenSizeGuard`), fades use `motion-reduce:transition-none`.
 
 ## PRs
 Smallest possible PRs, in merge order. Each one merges to `master` on its own and leaves it green and shippable.
@@ -79,7 +79,7 @@ No step touches the backend or a user flow, so `beacon-xunit`, `beacon-http-test
 **Manual tests (user):**
 1. **Do:** restart or rebuild the frontend containers so they install the listed dependency → **Expect:** vitest and Storybook start clean
 2. **Do:** hover the trigger, then move onto the popup, then away → **Expect:** it stays, then closes
-3. **Do:** hover triggers near each screen edge, and at 200% zoom → **Expect:** the popup stays on screen and readable
+3. **Do:** hover triggers near each screen edge, and with text at 200% (Chrome's font-size setting) → **Expect:** the popup stays on screen and readable
 
 **Suggested commit message:** #93 Add a shared Tooltip that opens on hover
 
@@ -172,7 +172,7 @@ No step touches the backend or a user flow, so `beacon-xunit`, `beacon-http-test
 **Docs:** N/A
 
 **Manual tests (user):**
-1. **Do:** Tab through a story with a link, then Shift+Tab back → **Expect:** trigger, link, next control, and the reverse
+1. **Do:** Tab through a story with a link, then Shift+Tab, then Tab → **Expect:** trigger, link, next control; then straight back to the trigger, which opens the popup again; then the link
 2. **Do:** repeat inside `SideDrawer` → **Expect:** the link is reachable and focus stays in the drawer
 
 **Suggested commit message:** #93 Support links inside the Tooltip
@@ -312,9 +312,10 @@ Whole plan (checked on the last PR):
 - `TechLevelTree` accessibility, and whether it leaves Preline → #100. Tech tree findings made while executing this plan are added there as comments
 
 ## Session handoff
-- **Where:** PR A, branch `93-shared-tooltip-a` in `beacon-charlie`. Step 1 (open on hover) is committed as `1d564a3`. Step 2 (open on keyboard focus) is committed as `f24ec27`. Its verifier passed before the `:focus-visible` change, which was then checked in Chromium and WebKit. The stories now wrap badges instead of buttons, following the rule of thumb (`d0b2733`). `origin/master` is merged in (`c723bd4`). Step 3 (close on Escape) is implemented and checked in Chromium and WebKit, but not committed. Nothing is pushed yet
-- **Next action:** once step 3 is committed, step 4 from the proposal in `.scratch/plans/93/step-4/`. Beacon prime decides who fixes [#208 SideDrawer ignores Escape and doesn't trap focus](https://github.com/kyleboehlen/beacon/issues/208) and when. Until #208 is merged and pulled in here, step 3's manual test can only show the tooltip closing, and step 5's drawer test can't pass
-- **Waiting on the user:** step 3's commit, and step 2's VoiceOver test
+- **Where:** PR A, branch `93-shared-tooltip-a` in `beacon-charlie`. Step 1 (open on hover) is committed as `1d564a3`. Step 2 (open on keyboard focus) is committed as `f24ec27`. Its verifier passed before the `:focus-visible` change, which was then checked in Chromium and WebKit. The stories now wrap badges instead of buttons, following the rule of thumb (`d0b2733`). `origin/master` is merged in (`c723bd4`). Step 3 (close on Escape) is committed as `6fbbc3b`, and was checked in Chromium and WebKit; the user did its manual test. Step 4 (click to keep open) is implemented and checked in both browsers by mouse, keyboard and emulated touch, but not committed. Nothing is pushed yet
+- **Next action:** once step 4 is committed, step 5 from the proposal in `.scratch/plans/93/step-5/`. Beacon prime is fixing [#208 SideDrawer ignores Escape and doesn't trap focus](https://github.com/kyleboehlen/beacon/issues/208) in its own PR. Until #208 is merged and pulled in here, step 5's drawer test can't pass
+- **When #208 merges:** merge `origin/master` here, then add a test that opens the real `Tooltip` inside a `SideDrawer` and checks that the first Escape closes only the tooltip and the second closes the drawer ("Nested Escape" in `.agents/commands/accessibility.md`). Then do step 5's drawer test. #208 also adds `frontend/e2e/dashboard-menu-drawer.spec.ts`, which can help with it
+- **Waiting on the user:** step 4's manual tests and commit, and step 2's VoiceOver test
 - **Decisions since planning:**
   - The `placement` prop is now `preferredPlacement`, because the popup moves when it doesn't fit
   - A dev warning covers text beside the trigger, which isn't rendered
