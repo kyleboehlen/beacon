@@ -66,7 +66,7 @@ Every branch: `git fetch origin && git switch --no-track -c <branch> origin/mast
 
 **Files:** `frontend/src/shared/ui/starry-background/StarryBackground.spec.ts`
 
-Read the component source with `import source from './StarryBackground.vue?raw'` (fall back to `node:fs` if the Vue plugin rejects it). From each `.starsN::before` rule, take the layer number, its size and every `<x>vw <y>vh` pair, in file order. Also take everything that places a whole layer: `position`, `top`, `left`, `inset`, `transform`, `translate`, `scale`, `rotate` and `margin` in the `.starsN::before` rules, the shared `.starsN` rule and the `.stars` wrapper rule, and any of those that move inside the `twinkle` keyframes. Assert:
+Read the component source with `import source from './StarryBackground.vue?raw'` (fall back to `node:fs` if the Vue plugin rejects it). From each `.starsN::before` rule, take the layer number, its size and every `box-shadow` entry without its colour, in file order, with numbers normalised so that running Prettier (`90.0vw` → `90vw`) doesn't fail the test. Also take everything that places a whole layer: `position`, `top`, `left`, `inset`, `transform`, `translate`, `scale`, `rotate`, `zoom`, `offset` and `margin` in the `.starsN::before` rules, the shared `.starsN` rule and the `.stars` wrapper rule, and any of those that move inside the `twinkle` keyframes. Assert:
 - 15 layers and 198 stars, so a failure is readable;
 - a SHA-256 digest of the ordered list, placement rules included, equals a constant in the test. Use a constant, not a snapshot, which `vitest -u` would silently accept.
 
@@ -77,7 +77,7 @@ The test's name or comment says the positions represent a real place and must no
 - The mounted component — catches a missing `starsN` element for a layer
 
 **Automated tests:**
-- `beacon-vitest`: the assertions above, plus all 15 layer elements render. Prove the test fails twice, by temporarily changing one position and then one layer's `top`, and restore both
+- `beacon-vitest`: the assertions above, plus all 15 layer elements render. Prove the test fails for each of four temporary changes, restoring each one: one star's position, one layer's `top`, a `transform` on `.stars`, and a `transform` in one `twinkle` keyframe
 - `beacon-xunit`: N/A (no backend change)
 - `beacon-http-test-dev`: N/A (no backend change)
 - `beacon-playwright`: N/A (no user flow changes)
@@ -241,7 +241,7 @@ The section says:
 
 **Files:** `.agents/skills/polish/SKILL.md` (new), `.agents/skills/CREDITS.md`
 
-Write a short skill with `name`, `description`, `argument-hint` and `user-invocable: true`, then a line telling the session to run `/impeccable polish` with the arguments. Base the description on the `polish` entry in upstream's `scripts/command-metadata.json`, read from the scratchpad download.
+Write a short skill with `name`, `description` and `argument-hint`, then a line telling the session to run `/impeccable polish` with the arguments. Unlike `show-me`, `scratch` and `edit-wt`, leave out `disable-model-invocation: true`: sessions run `/polish` themselves too, and #169 has `execute-plan` do it before a UI PR. Base the description on the `polish` entry in upstream's `scripts/command-metadata.json`, read from the scratchpad download.
 
 **Seams (pre-agreed):**
 - A fresh session running `/polish` — catches a shortcut that doesn't load or doesn't reach the skill
@@ -364,3 +364,10 @@ Whole plan (checked on the last PR):
 - **Move the screenshot command into `.agents/commands/playwright.md`**, with the Beacon section pointing to it → #169, which starts after #137 merges.
 - **Named colours, then approved improvements** → new ticket, created only after the user approves this draft. Runs after #170, and is added to `roadmap.md` when it exists.
   > **Give the palette names, then improve it.** First add named colours and glows for the values in `DESIGN.md` and move components onto them, with no visible change. Then propose improvements one at a time, each shown in Storybook for the user's approval: fewer white strengths, a tighter glow with a brighter core, fewer glowing parts on the console frame, badges and toasts without glow. Every step meets WCAG 2.1 AA. The star positions never move.
+
+## Session handoff
+- **Where:** PR A, branch `168-impeccable-setup-a`, step 1. Nothing committed on the branch yet.
+- **Done:** the star test is written and passes; it failed for all four temporary changes, and `StarryBackground.vue` is restored. The plan merged in PR #215.
+- **Next:** commit step 1, then step 2 (`REVIEW.md` note).
+- **Waiting on the user:** step 1's manual test and commit approval.
+- **Decisions since the plan:** Kilo's suggestion on PR #215 about `/polish`'s frontmatter is settled in step 7.
