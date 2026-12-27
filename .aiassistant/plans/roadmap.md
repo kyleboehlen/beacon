@@ -55,7 +55,7 @@ Each dev worktree slot (`docs/worktrees.md`) works its lane one ticket at a time
 - **delta** (frontend stores, then the econ wizard): #114 store refactor → #116 econ wizard layout → #55 colony income → #59 space wreck → #56 minerals step → #54 wizard shell audit → #61 summary and full-round test
 - **echo** (design quality): #168 Impeccable setup → #169 Impeccable in planning and review (after #137 merges) → #170 UI audit
 
-File ownership while lanes run in parallel: alpha owns `AGENTS.md` and `.agents/skills/` (other lanes' changes to them wait for alpha's current ticket to merge). Two exceptions: echo's #168 adds the new `.agents/skills/impeccable/` folder and a line in `.agents/skills/CREDITS.md` alongside #137, and #169 edits the planning skills only after #137 merges.
+File ownership while lanes run in parallel: alpha owns `AGENTS.md` and `.agents/skills/` (other lanes' changes to them wait for alpha's current ticket to merge). Two exceptions: echo's #168 adds the new `.agents/skills/impeccable/` and `.agents/skills/polish/` folders and a line in `.agents/skills/CREDITS.md` alongside #137, and #169 edits the planning skills only after #137 merges.
 
 ## Open decisions
 - Shipyard capacity method without hexes: settle when planning #60.

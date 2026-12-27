@@ -38,7 +38,7 @@
 | `.agents/DOCS-INDEX.md` | Rows for `PRODUCT.md` and `DESIGN.md` | 8, 9 |
 | `REVIEW.md` | `DESIGN.md` in the path-to-doc table | 10 |
 
-`.agents/skills/` and `DOCS-INDEX.md` are shared with #137 while it is open. Agreed with alpha: this ticket may add `.agents/skills/impeccable/` and a `CREDITS.md` entry, and only adds rows to `DOCS-INDEX.md` outside the test table. Both tickets only append to `.gitignore`. Whoever merges second first merges `origin/master` into their branch. The new `.agents/skills/polish/` folder wasn't in that agreement, so tell alpha before PR B.
+`.agents/skills/` and `DOCS-INDEX.md` are shared with #137 while it is open. Agreed with alpha: this ticket may add `.agents/skills/impeccable/` and a `CREDITS.md` entry, and only adds rows to `DOCS-INDEX.md` outside the test table. Both tickets only append to `.gitignore`. Whoever merges second first merges `origin/master` into their branch. The new `.agents/skills/polish/` folder wasn't in that agreement: `roadmap.md` now lists it, and alpha is told before PR B.
 
 ## Accessibility requirements
 No step changes a `.vue` file's behaviour or appearance. The documents still have to get it right:
@@ -66,20 +66,20 @@ Every branch: `git fetch origin && git switch --no-track -c <branch> origin/mast
 
 **Files:** `frontend/src/shared/ui/starry-background/StarryBackground.spec.ts`
 
-Read the component source with `import source from './StarryBackground.vue?raw'` (fall back to `node:fs` if the Vue plugin rejects it). From each `.starsN::before` rule, take the layer number, its size and every `<x>vw <y>vh` pair, in file order. Assert:
+Read the component source with `import source from './StarryBackground.vue?raw'` (fall back to `node:fs` if the Vue plugin rejects it). From each `.starsN::before` rule, take the layer number, its size and every `<x>vw <y>vh` pair, in file order. Also take everything that places a whole layer: `position`, `top`, `left`, `inset`, `transform`, `translate`, `scale`, `rotate` and `margin` in the `.starsN::before` rules and the shared `.starsN` rule, and any of those that move inside the `twinkle` keyframes. Assert:
 - 15 layers and 198 stars, so a failure is readable;
-- a SHA-256 digest of the ordered list equals a constant in the test. Use a constant, not a snapshot, which `vitest -u` would silently accept.
+- a SHA-256 digest of the ordered list, placement rules included, equals a constant in the test. Use a constant, not a snapshot, which `vitest -u` would silently accept.
 
 The test's name or comment says the positions represent a real place and must not change. Don't edit `StarryBackground.vue`.
 
 **Seams (pre-agreed):**
-- The component's source text — catches any change to position, size or layer; misses CSS elsewhere that hides or covers the stars
+- The component's source text — catches any change to a star's position, size or layer, and a whole layer being shifted; misses CSS in other files that moves, hides or covers the stars
 - The mounted component — catches a missing `starsN` element for a layer
 
 **Automated tests:**
-- `beacon-vitest`: the assertions above, plus all 15 layer elements render. Prove the test fails by changing one position temporarily, then restore it
+- `beacon-vitest`: the assertions above, plus all 15 layer elements render. Prove the test fails twice, by temporarily changing one position and then one layer's `top`, and restore both
 - `beacon-xunit`: N/A (no backend change)
-- `beacon-http-test-dev`: N/A
+- `beacon-http-test-dev`: N/A (no backend change)
 - `beacon-playwright`: N/A (no user flow changes)
 
 **Accessibility:** N/A (no `.vue` changes)
@@ -102,7 +102,7 @@ The test's name or comment says the positions represent a real place and must no
 
 **Seams (pre-agreed):** N/A (instructions only)
 
-**Automated tests:** N/A in every container
+**Automated tests:** N/A in every container (Markdown only, nothing that runs changes)
 
 **Accessibility:** N/A (no `.vue` changes)
 
@@ -127,7 +127,7 @@ The test's name or comment says the positions represent a real place and must no
 **Seams (pre-agreed):**
 - `diff -r` against the pinned download — catches accidental edits and a copied script; misses problems in upstream itself, which the read covers
 
-**Automated tests:** N/A in every container; existing suites stay green
+**Automated tests:** N/A in every container (Markdown only, nothing that runs changes); existing suites stay green
 
 **Accessibility:** N/A (no `.vue` changes)
 
@@ -159,7 +159,7 @@ Add one "Beacon" section directly after the frontmatter:
 **Seams (pre-agreed):**
 - A fresh Claude session running `/impeccable` — catches a skill that doesn't load or ignores the section
 
-**Automated tests:** N/A in every container
+**Automated tests:** N/A in every container (Markdown only, nothing that runs changes)
 
 **Accessibility:** the section names the accessibility doc as the winner
 
@@ -175,21 +175,23 @@ Add one "Beacon" section directly after the frontmatter:
 ### Step 5 — Take screenshots with Playwright (PR B)
 **Goal:** the Beacon section gives a working command that saves Playwright screenshots of the running dev app, and says to use it wherever a guide calls `impeccable shot`.
 
-**Files:** `.agents/skills/impeccable/SKILL.md`, `frontend/.gitignore` (append `screenshots/`)
+**Files:** `.agents/skills/impeccable/SKILL.md`
 
 Starting point, to prove before documenting:
 ```bash
-docker compose -f beacon-infra/docker-compose-develop.yml run --rm playwright sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm exec playwright screenshot --viewport-size=1024,600 http://frontend-dev:5173/ screenshots/title-1024x600.png"
+docker compose -f beacon-infra/docker-compose-develop.yml run --rm --no-deps playwright sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm exec playwright screenshot --viewport-size=1024,600 http://frontend-dev:5173/ test-results/screenshots/title-1024x600.png"
 ```
 - It avoids `pnpm run test:e2e`, so it doesn't run the suite or #137's planned setup and cleanup.
-- For a state behind clicks, a throwaway script in `frontend/screenshots/` uses `chromium` from `@playwright/test`. The folder is gitignored.
+- For a state behind clicks, a throwaway script in `frontend/test-results/screenshots/` uses `chromium` from `@playwright/test`.
+- `frontend/test-results/` is already gitignored, and Vite doesn't watch it, so saving there never reloads the open app. The next e2e run empties it, so nothing in it is kept.
+- `--no-deps` stops the command from starting other containers.
 - The dev stack must be up. `execute-plan` starts it; any other session asks the user first.
-- `.agents/commands/playwright.md` belongs to alpha during #137, so the command lives in the Beacon section for now.
+- `.agents/commands/playwright.md` belongs to alpha during #137, so the command lives in the Beacon section for now (see "Deferred").
 
 **Seams (pre-agreed):**
 - The command itself, at both sizes — catches wrong paths and an unreachable app; misses later changes to the Playwright service
 
-**Automated tests:** N/A in every container; `beacon-playwright`'s existing test still passes
+**Automated tests:** N/A in every container (a documented command, no app code); `beacon-playwright`'s existing test still passes
 
 **Accessibility:** N/A (no `.vue` changes)
 
@@ -204,7 +206,11 @@ docker compose -f beacon-infra/docker-compose-develop.yml run --rm playwright sh
 ### Step 6 — Show design options in Storybook and mockups (PR B)
 **Goal:** the Beacon section says how to show the user design options, replacing Impeccable's live mode and image generation.
 
-**Files:** `.agents/skills/impeccable/SKILL.md`, `frontend/.gitignore` (append `src/design-options/`)
+**Files:** `.agents/skills/impeccable/SKILL.md`, `frontend/.gitignore` (append `src/design-options/`), `frontend/src/app/styles/main.css` (one `@source` line)
+
+`frontend/.gitignore` has no newline at the end: add one first, or the new line joins onto `.pnpm-store/*` and breaks both rules.
+
+Tailwind skips gitignored folders when it collects classes, so a class used only in an option would have no styling. Add `@source "../../design-options";` to `main.css`, which includes the folder explicitly. Check that Storybook and the app still build when the folder doesn't exist.
 
 The section says:
 - **A component:** write temporary stories in `frontend/src/design-options/<slug>/`, which Storybook's `src/**/*.stories.ts` pattern already picks up. Show today's version first, then two or three labelled options, built from the real components and `StarryBackground`. Never edit the real component to show an option.
@@ -215,16 +221,16 @@ The section says:
 - Once the user picks, build it in the real component, test-first, and delete the temporary files. `beacon-vitest` type-checks `frontend/src/design-options/` too, so an error left there turns it red.
 
 **Seams (pre-agreed):**
-- A trial with two harmless options for one component — catches a story that doesn't show up, or files git would commit; misses how useful the options are, which the user judges
+- A trial with two harmless options for one component, one of them using a Tailwind class found nowhere else in `frontend/src` — catches a story that doesn't show up, missing styling, or files git would commit; misses how useful the options are, which the user judges
 
-**Automated tests:** N/A in every container; `beacon-vitest` stays green with the trial stories present and after they are deleted
+**Automated tests:** N/A in every container (the trial stories are temporary); `beacon-vitest` stays green with the trial stories present and after they are deleted
 
 **Accessibility:** the section requires WCAG 2.1 AA for every option
 
 **Docs:** `.agents/skills/impeccable/SKILL.md`
 
 **Manual tests (user):**
-1. **Do:** in Storybook, open the trial stories → **Expect:** today's version and two labelled options
+1. **Do:** in Storybook, open the trial stories → **Expect:** today's version and two labelled options, all fully styled
 2. **Do:** open the trial HTML page → **Expect:** a readable sketch of a screen
 3. **Do:** run `git status` with both present → **Expect:** neither is listed. The agent then deletes them
 
@@ -240,7 +246,7 @@ Write a short skill with `name`, `description`, `argument-hint` and `user-invoca
 **Seams (pre-agreed):**
 - A fresh session running `/polish` — catches a shortcut that doesn't load or doesn't reach the skill
 
-**Automated tests:** N/A in every container
+**Automated tests:** N/A in every container (Markdown only, nothing that runs changes)
 
 **Accessibility:** N/A (no `.vue` changes)
 
@@ -267,7 +273,7 @@ No looks, colours or fonts: those belong in `DESIGN.md`. No status: that lives o
 **Seams (pre-agreed):**
 - Comparison with the source docs — catches contradictions; misses facts only the user knows, which the interview covers
 
-**Automated tests:** N/A in every container
+**Automated tests:** N/A in every container (Markdown only, nothing that runs changes)
 
 **Accessibility:** names WCAG 2.1 AA and points to `.agents/commands/accessibility.md`
 
@@ -288,9 +294,9 @@ Run `/impeccable document` in scan mode, without its program steps or `.impeccab
 It must contain:
 - **Stars:** the positions represent a real place that matters to the owner. They are content. No design pass moves, regenerates, thins or "cleans up" them, and a test enforces it.
 - **Baseline:** the current look is approved. A difference between the code and this file is a question for the user, not permission to restyle.
-- **Palette roles, with the values in use today:** black is space, the background everywhere; white is text, lines, controls and the frame; green, yellow and red are status; cyan is rule references; player colours show a player's identity, always with a name or icon; other colours only in charts and tech categories. List any current use that breaks a role as an exception, not a rule.
+- **Palette roles, with the values in use today:** black is space, the background everywhere (the star background fades to a blue-black); white is text, lines, controls and the frame; green, yellow and red are status; cyan is rule references; player colours show a player's identity, always with a name or icon; other colours only in charts and tech categories. List any current use that breaks a role as an exception, not a rule.
 - **Glow, as it is today:** which components glow, with exact values.
-- **Glow, for new work:** only things that are lights glow: stars, status LEDs, the frame's lit parts and keyboard focus. New text, cards and panels don't. Never purple or blue gradients, gradient text or frosted glass.
+- **Glow, for new work:** only things that are lights glow: stars, status LEDs, the frame's lit parts and keyboard focus. New text, cards and panels don't. Never purple or blue gradients, gradient text or frosted glass. The one exception is the star background's own fade from black to blue-black (`#000000`, `#0a0a0f`, `#050510`), which stays exactly as it is.
 - **Badges and toasts** glow today and stay as they are. Changing them, or the toast's background blur, is a proposal for the user, never an audit finding.
 - **Type and shape:** Oxanium for text, Bruno Ace for the display name, the clipped button corners, the console frame, the card style.
 - **Accessibility:** the minimums from "Accessibility requirements" above, with known failures listed.
@@ -302,7 +308,7 @@ List the file in the index's Architecture table, so UI changes keep it accurate.
 - Every recorded value searched for in `frontend/src` — catches invented values; misses whether the description feels right, which the user judges
 - A fresh session running `/impeccable polish` on a component, told not to edit — catches a session that doesn't read `DESIGN.md`
 
-**Automated tests:** N/A in every container; step 1's star test still passes
+**Automated tests:** N/A in every container (Markdown only, nothing that runs changes); step 1's star test still passes
 
 **Accessibility:** calculate the contrast of each text and control colour on black and on the card background, and record failures
 
@@ -322,7 +328,7 @@ List the file in the index's Architecture table, so UI changes keep it accurate.
 
 **Seams (pre-agreed):** N/A (instructions only)
 
-**Automated tests:** N/A in every container
+**Automated tests:** N/A in every container (Markdown only, nothing that runs changes)
 
 **Accessibility:** the row keeps `.agents/commands/accessibility.md`
 
@@ -346,6 +352,8 @@ Per PR:
 Whole plan (checked on the last PR):
 - [ ] Every PR above merged
 - [ ] `/impeccable` and `/polish` run in a fresh session in another checkout that has the latest `master`
+- [ ] Accessibility requirements met (beacon-code-review Accessibility axis: no Critical findings)
+- [ ] `DESIGN.md` records the star rule
 - [ ] `PRODUCT.md` and `DESIGN.md` agree with the accessibility doc and with Preline staying
 - [ ] No `.vue` file changed anywhere in the plan
 - [ ] No Impeccable program or script in the repo, and no `~/.impeccable` folder
@@ -353,5 +361,6 @@ Whole plan (checked on the last PR):
 - [ ] `improve-codebase-architecture` end-of-plan scan done; findings fixed or ticketed
 
 ## Deferred
+- **Move the screenshot command into `.agents/commands/playwright.md`**, with the Beacon section pointing to it → #169, which starts after #137 merges.
 - **Named colours, then approved improvements** → new ticket, created only after the user approves this draft. Runs after #170, and is added to `roadmap.md` when it exists.
   > **Give the palette names, then improve it.** First add named colours and glows for the values in `DESIGN.md` and move components onto them, with no visible change. Then propose improvements one at a time, each shown in Storybook for the user's approval: fewer white strengths, a tighter glow with a brighter core, fewer glowing parts on the console frame, badges and toasts without glow. Every step meets WCAG 2.1 AA. The star positions never move.
