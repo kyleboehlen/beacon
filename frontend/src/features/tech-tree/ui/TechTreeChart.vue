@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useGameStore } from '@/entities/_game'
-import type { TechKey } from '@/entities/econ'
+import { useEconStore, type TechKey } from '@/entities/econ'
 import { TechLevelTree } from '@/shared/ui/tech-level-tree'
 import type { LevelNode } from '@/shared/ui/tech-level-tree'
 
@@ -22,6 +22,7 @@ const props = withDefaults(defineProps<{
 })
 
 const gameStore = useGameStore()
+const econStore = useEconStore()
 
 const buildNodes = (
   startingLevel: number,
@@ -89,12 +90,12 @@ const handleNodeClicked = (row: TechRow, nodeIndex: number) => {
   if (!node) return
 
   if (node.state === 'purchasable') {
-    gameStore.econ.stageUpgrade(row.key, false)
+    econStore.stageUpgrade(row.key, false)
     return
   }
 
   if (node.state === 'staged') {
-    gameStore.econ.unstageUpgrade(row.key, false)
+    econStore.unstageUpgrade(row.key, false)
   }
 }
 </script>
