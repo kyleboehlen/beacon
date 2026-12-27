@@ -366,8 +366,8 @@ Whole plan (checked on the last PR):
   > **Give the palette names, then improve it.** First add named colours and glows for the values in `DESIGN.md` and move components onto them, with no visible change. Then propose improvements one at a time, each shown in Storybook for the user's approval: fewer white strengths, a tighter glow with a brighter core, fewer glowing parts on the console frame, badges and toasts without glow. Every step meets WCAG 2.1 AA. The star positions never move.
 
 ## Session handoff
-- **Where:** PR A, branch `168-impeccable-setup-a`, step 1. Nothing committed on the branch yet.
-- **Done:** the star test is written and passes; it failed for all four temporary changes, and `StarryBackground.vue` is restored. The plan merged in PR #215.
-- **Next:** commit step 1, then step 2 (`REVIEW.md` note).
-- **Waiting on the user:** step 1's manual test and commit approval.
+- **Where:** PR A, branch `168-impeccable-setup-a`, step 2. Step 1 is committed (`0cf00ef`).
+- **Done:** step 2's note is written in `REVIEW.md` section 4.
+- **Next:** commit step 2, run `beacon-code-review` for PR A, stamp, push and open the PR.
+- **Waiting on the user:** reading step 2's note, and its commit approval.
 - **Decisions since the plan:** Kilo's suggestion on PR #215 about `/polish`'s frontmatter is settled in step 7.
