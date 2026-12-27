@@ -60,7 +60,8 @@ assistive technologies.
 - **Screen Reader Support** - Compatible with NVDA, JAWS, and VoiceOver
 - **Color Contrast** - Tailwind CSS classes ensure WCAG 2.1 AA compliance
 - **Focus Management** - Clear visual focus indicators and logical tab order
-- **Responsive Design** - Accessible across different screen sizes and zoom levels
+- **Supported Screens** - Landscape, at least 1024×600 (see "Supported Screens" in
+  `.aiassistant/rules/in-person-play-notes.md`)
 
 ### Accessibility Testing
 

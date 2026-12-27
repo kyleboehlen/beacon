@@ -195,6 +195,20 @@ describe('SideDrawer', () => {
     wrapper.unmount()
   })
 
+  it('ignores open() while already open, so focus still returns to the opener', async () => {
+    const wrapper = mountDrawer()
+
+    await openDrawer(wrapper)
+    wrapper.vm.open()
+    await wrapper.vm.$nextTick()
+    wrapper.vm.close()
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.emitted('opened')).toHaveLength(1)
+    expect(document.activeElement).toBe(document.querySelector('#opener'))
+    wrapper.unmount()
+  })
+
   it('emits closed once when drawer closes', async () => {
     const wrapper = mountDrawer()
 

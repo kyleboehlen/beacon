@@ -24,6 +24,8 @@ const emit = defineEmits<{
 }>()
 
 const open = () => {
+  // While open, focus is inside the drawer, so capturing it again would lose the real trigger.
+  if (isOpen.value) return
   triggerElement.value = document.activeElement as HTMLElement
   isOpen.value = true
   // Prevent background scrolling when drawer is open
@@ -106,7 +108,7 @@ defineExpose({ open, close })
           :aria-labelledby="props.headerId"
           tabindex="-1"
           @keydown="handleKeydown"
-          class="relative w-full sm:w-2/3 lg:w-1/3 h-full bg-white dark:bg-neutral-800 border-l border-gray-100 dark:border-neutral-700 shadow-md flex flex-col"
+          class="relative w-1/3 h-full bg-white dark:bg-neutral-800 border-l border-gray-100 dark:border-neutral-700 shadow-md flex flex-col"
         >
           <div
             class="flex justify-between items-center py-3 px-4 border-b border-gray-100 dark:border-neutral-700"

@@ -32,8 +32,8 @@ Do not proceed until the user has selected a scope.
 - Escape key closes modals/drawers (`@keydown.escape`, or a `@keydown` handler that checks the key)
 - Nested Escape: something that closes on Escape inside a modal or drawer (a tooltip, a menu) must listen on
   `document` in the capture phase and call `stopPropagation()`; the modal or drawer listens on itself (see SideDrawer).
-  One press then closes only the innermost one. Preline's tooltip doesn't follow this (it listens in the bubble phase),
-  so inside a drawer its Escape closes the drawer instead
+  One press then closes only the innermost one. Preline's tooltip has no Escape handling, so inside a drawer, Escape
+  closes the drawer and leaves the tooltip open
 - Arrow keys navigate within composite widgets (tabs, menus, tree views)
 - Skip links exist for bypassing repetitive navigation (`<a href="#main" class="sr-only focus:not-sr-only">`)
 - No keyboard traps — users can always Tab away
@@ -76,7 +76,8 @@ Do not proceed until the user has selected a scope.
 - Error states have more than just red coloring (also icon or text message)
 
 ### 8. Responsive and User Preferences
-- Layouts work at 200% browser zoom without horizontal scrolling
+- Only landscape screens at least 1024×600 are supported ("Supported Screens" in `.aiassistant/rules/in-person-play-notes.md`); don't flag layouts below that
+- Text resizes to 200% (Chrome's font-size setting) without loss of content
 - Respect `prefers-reduced-motion`: disable or reduce animations (check for `motion-reduce:` Tailwind variants or `@media (prefers-reduced-motion)`)
 - Respect `prefers-color-scheme` where applicable (dark/light mode support)
 - Touch targets are at least 44x44 CSS pixels for interactive elements
