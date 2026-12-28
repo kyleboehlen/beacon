@@ -19,7 +19,7 @@ If the scan finds a doc that is not listed here, add it to this index in the sam
 | `WORKFLOW.md` | The order a ticket goes through (worktree, scoping, plan, execute, review, PR, merge) and the rules across every stage; points to the docs that define each stage |
 | `REVIEW.md` | The automated pull request reviewer's guide: which docs it loads before reviewing, its four axes and severity. Currently run by Kilo Code Reviews, which reads it from the PR's base branch, so changes take effect after they merge |
 | `.aiassistant/rules/testing-conventions.md` | What to test and how, per stack |
-| `.aiassistant/rules/in-person-play-notes.md` | Product constraints: physical dice, cards and chits stay physical; one active session |
+| `.aiassistant/rules/in-person-play-notes.md` | Product constraints: physical dice, cards and chits stay physical; one active session; supported screens, zoom and text size |
 
 ## Architecture (must stay accurate)
 

@@ -29,7 +29,11 @@ Do not proceed until the user has selected a scope.
 - Logical tab order follows visual reading order — no unexpected jumps
 - Non-interactive elements that behave interactively have `tabindex="0"` and keyboard handlers
 - Custom components handle Enter and Space for activation (`@keydown.enter`, `@keydown.space`)
-- Escape key closes modals/drawers (`@keydown.escape`)
+- Escape key closes modals/drawers (`@keydown.escape`, or a `@keydown` handler that checks the key)
+- Nested Escape: something that closes on Escape inside a modal or drawer (a tooltip, a menu) must listen on
+  `document` in the capture phase and call `stopPropagation()`; the modal or drawer listens on itself (see SideDrawer).
+  One press then closes only the innermost one. Preline's tooltip has no Escape handling, so inside a drawer, Escape
+  closes the drawer and leaves the tooltip open
 - Arrow keys navigate within composite widgets (tabs, menus, tree views)
 - Skip links exist for bypassing repetitive navigation (`<a href="#main" class="sr-only focus:not-sr-only">`)
 - No keyboard traps — users can always Tab away
@@ -72,7 +76,7 @@ Do not proceed until the user has selected a scope.
 - Error states have more than just red coloring (also icon or text message)
 
 ### 8. Responsive and User Preferences
-- Layouts work at 200% browser zoom without horizontal scrolling
+- Screen size, zoom and text size follow "Supported Screens" in `.aiassistant/rules/in-person-play-notes.md`; don't flag layouts it rules out
 - Respect `prefers-reduced-motion`: disable or reduce animations (check for `motion-reduce:` Tailwind variants or `@media (prefers-reduced-motion)`)
 - Respect `prefers-color-scheme` where applicable (dark/light mode support)
 - Touch targets are at least 44x44 CSS pixels for interactive elements
@@ -83,7 +87,9 @@ Look at existing components for reference patterns:
 
 - **StepWizard** (`frontend/src/shared/ui/step-wizard/`): `role="tablist"`, `role="tab"`, `aria-selected`, keyboard navigation, focus-visible
 - **BasicButton** (`frontend/src/shared/ui/basic-button/`): semantic `<button>`, disabled state handling
-- **SideDrawer** (`frontend/src/shared/ui/side-drawer/`): focus trap, escape key, aria-expanded
+- **SideDrawer** (`frontend/src/shared/ui/side-drawer/`): dialog semantics, focus trap, Escape (nested Escape above), a
+  visible close button for touch and screen reader users, focus return to the opener; the opener (`DashboardNav`)
+  carries `aria-haspopup="dialog"`, `aria-expanded`, and `aria-controls` only while the drawer exists
 - **BooleanRule** (`frontend/src/features/rules-wizard/ui/components/`): `role="switch"`, aria-checked, aria-label
 - **SystemStatus** (`frontend/src/shared/ui/system-status/`): `role="status"`, aria-live
 
