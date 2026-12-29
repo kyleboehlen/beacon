@@ -44,6 +44,18 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Impeccable (Apache 2.0)
+
+`impeccable` is copied from [pbakaus/impeccable](https://github.com/pbakaus/impeccable) at commit `a6ee310ec2cd7dd51334d47a111dd25fc38ecdef` (skill version 4.13.20), from `.claude/skills/impeccable`. The licence is in `impeccable/LICENSE`.
+
+Only `SKILL.md` and 15 of the guides in `reference/` are here. Left out on purpose:
+
+- `scripts/`, which downloads a prebuilt program, along with its edit hook and helper agents
+- the guides for native apps, marketing pages, new visual identities, image generation and live mode
+- `NOTICE.md`, which only credits parts that are left out
+
+To upgrade, compare the kept files between the two upstream commits, read the changes, and merge by hand what suits Beacon. Never run Impeccable's installer.
+
 ## Beacon skills
 
 `beacon-command`, `implementation-plan` and `execute-plan` are written for this repo.
