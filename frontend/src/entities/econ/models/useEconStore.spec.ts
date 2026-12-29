@@ -69,7 +69,9 @@ describe('useEconStore', () => {
       levelNotes: null,
     }])
 
-    store.techUpgrades.push({ round: 1, tech: TechKey.Attack, spaceWreck: false })
+    store.startDraft()
+    store.stageUpgrade(TechKey.Attack, false)
+    store.commitDraft()
     store.startDraft()
     store.stageUpgrade(TechKey.Attack, false)
 
@@ -78,7 +80,7 @@ describe('useEconStore', () => {
     expect(store.techState[0].stagedLevel).toBe(3)
   })
 
-  it('commits active round and staged upgrades as transactions', () => {
+  it('commits the draft and its staged upgrades as transactions', () => {
     const store = useEconStore()
     store.startDraft()
     store.setMineralIncome(8)
@@ -86,13 +88,13 @@ describe('useEconStore', () => {
     store.setBid(2)
     store.stageUpgrade(TechKey.Move, false)
 
-    store.commitActiveRound()
+    store.commitDraft()
 
     expect(store.econRounds).toHaveLength(1)
     expect(store.econRounds[0]).toMatchObject({ round: 1, mineralIncome: 8, colonyIncome: 3, bid: 2 })
     expect(store.techUpgrades).toHaveLength(1)
     expect(store.techUpgrades[0]).toMatchObject({ round: 1, tech: TechKey.Move, spaceWreck: false })
-    expect(store.activeRound).toBeNull()
+    expect(store.econRoundDraft).toBeNull()
     expect(store.stagedUpgrades).toEqual([])
   })
 
@@ -101,7 +103,7 @@ describe('useEconStore', () => {
     expect(store.currentRound).toBe(1)
 
     store.startDraft()
-    store.commitActiveRound()
+    store.commitDraft()
 
     expect(store.currentRound).toBe(2)
   })
@@ -111,13 +113,13 @@ describe('useEconStore', () => {
     store.startDraft()
     store.setMineralIncome(8)
     store.stageUpgrade(TechKey.Move, false)
-    store.commitActiveRound()
+    store.commitDraft()
 
     store.startDraft()
     store.setMineralIncome(5)
     store.stageUpgrade(TechKey.Attack, false)
     store.stageUpgrade(TechKey.Attack, true)
-    store.commitActiveRound()
+    store.commitDraft()
 
     expect(store.econRounds).toEqual([
       { round: 1, mineralIncome: 8, colonyIncome: 0, bid: 0 },
@@ -179,11 +181,11 @@ describe('useEconStore', () => {
 
   it('has no draft until one is started', () => {
     const store = useEconStore()
-    expect(store.activeRound).toBeNull()
+    expect(store.econRoundDraft).toBeNull()
 
     store.startDraft()
 
-    expect(store.activeRound).toEqual({ mineralIncome: 0, colonyIncome: 0, bid: 0 })
+    expect(store.econRoundDraft).toEqual({ mineralIncome: 0, colonyIncome: 0, bid: 0 })
   })
 
   it('leaves an existing draft alone when asked to start one', () => {
@@ -194,7 +196,7 @@ describe('useEconStore', () => {
 
     store.startDraft()
 
-    expect(store.activeRound).toEqual({ mineralIncome: 8, colonyIncome: 0, bid: 0 })
+    expect(store.econRoundDraft).toEqual({ mineralIncome: 8, colonyIncome: 0, bid: 0 })
     expect(store.stagedUpgrades).toEqual([{ tech: TechKey.Attack, spaceWreck: false }])
   })
 
@@ -203,7 +205,7 @@ describe('useEconStore', () => {
     { action: 'enter colony income', run: store => store.setColonyIncome(1) },
     { action: 'enter a bid', run: store => store.setBid(1) },
     { action: 'stage an upgrade', run: store => store.stageUpgrade(TechKey.Attack, false) },
-    { action: 'commit', run: store => store.commitActiveRound() },
+    { action: 'commit', run: store => store.commitDraft() },
   ])('refuses to $action without a draft', ({ run }) => {
     const store = useEconStore()
 
@@ -213,40 +215,152 @@ describe('useEconStore', () => {
     expect(store.econRounds).toEqual([])
   })
 
-  it('discards the draft and its staged upgrades but keeps the committed log', () => {
+  it('discards the draft and its staged upgrades but keeps the history', () => {
     const store = useEconStore()
     store.startDraft()
     store.setMineralIncome(8)
     store.stageUpgrade(TechKey.Move, false)
-    store.commitActiveRound()
+    store.commitDraft()
     store.startDraft()
     store.setMineralIncome(5)
     store.stageUpgrade(TechKey.Attack, false)
 
     store.discardDraft()
 
-    expect(store.activeRound).toBeNull()
+    expect(store.econRoundDraft).toBeNull()
     expect(store.stagedUpgrades).toEqual([])
     expect(store.econRounds).toEqual([{ round: 1, mineralIncome: 8, colonyIncome: 0, bid: 0 }])
     expect(store.techUpgrades).toEqual([{ round: 1, tech: TechKey.Move, spaceWreck: false }])
   })
 
-  it('clears both the committed log and the draft', () => {
+  it('clears both the history and the draft', () => {
     const store = useEconStore()
     store.startDraft()
     store.setMineralIncome(8)
     store.stageUpgrade(TechKey.Move, false)
-    store.commitActiveRound()
+    store.commitDraft()
     store.startDraft()
     store.setBid(2)
     store.stageUpgrade(TechKey.Attack, false)
 
-    store.clearEconState()
+    store.clear()
 
     expect(store.econRounds).toEqual([])
     expect(store.techUpgrades).toEqual([])
-    expect(store.activeRound).toBeNull()
+    expect(store.econRoundDraft).toBeNull()
     expect(store.stagedUpgrades).toEqual([])
+  })
+
+  it('leaves earlier transactions unchanged after later commits', () => {
+    const store = useEconStore()
+    store.startDraft()
+    store.setMineralIncome(8)
+    store.stageUpgrade(TechKey.Move, false)
+    store.commitDraft()
+
+    store.startDraft()
+    store.setMineralIncome(5)
+    store.stageUpgrade(TechKey.Attack, true)
+    store.commitDraft()
+
+    expect(store.econRounds[0]).toEqual({ round: 1, mineralIncome: 8, colonyIncome: 0, bid: 0 })
+    expect(store.techUpgrades[0]).toEqual({ round: 1, tech: TechKey.Move, spaceWreck: false })
+  })
+
+  it('freezes committed transactions', () => {
+    const store = useEconStore()
+    store.startDraft()
+    store.setMineralIncome(8)
+    store.stageUpgrade(TechKey.Move, false)
+
+    store.commitDraft()
+
+    expect(Object.isFrozen(store.econRounds[0])).toBe(true)
+    expect(Object.isFrozen(store.techUpgrades[0])).toBe(true)
+  })
+
+  it('keeps the next draft editable after a commit', () => {
+    const store = useEconStore()
+    store.startDraft()
+    store.setMineralIncome(8)
+    store.commitDraft()
+
+    store.startDraft()
+    store.setMineralIncome(5)
+
+    expect(store.econRoundDraft).toEqual({ mineralIncome: 5, colonyIncome: 0, bid: 0 })
+    expect(store.econRounds[0].mineralIncome).toBe(8)
+  })
+
+  it('replaces the history when hydrated but keeps the draft', () => {
+    const store = useEconStore()
+    store.startDraft()
+    store.setMineralIncome(8)
+    store.stageUpgrade(TechKey.Move, false)
+    store.commitDraft()
+    store.startDraft()
+    store.setBid(2)
+    store.stageUpgrade(TechKey.Attack, false)
+
+    store.hydrate({
+      econRounds: [
+        { round: 1, mineralIncome: 10, colonyIncome: 1, bid: 0 },
+        { round: 2, mineralIncome: 12, colonyIncome: 4, bid: 3 },
+      ],
+      techUpgrades: [{ round: 2, tech: TechKey.Attack, spaceWreck: true }],
+    })
+
+    expect(store.econRounds).toEqual([
+      { round: 1, mineralIncome: 10, colonyIncome: 1, bid: 0 },
+      { round: 2, mineralIncome: 12, colonyIncome: 4, bid: 3 },
+    ])
+    expect(store.techUpgrades).toEqual([{ round: 2, tech: TechKey.Attack, spaceWreck: true }])
+    expect(store.currentRound).toBe(3)
+    expect(store.econRoundDraft).toEqual({ mineralIncome: 0, colonyIncome: 0, bid: 2 })
+    expect(store.stagedUpgrades).toEqual([{ tech: TechKey.Attack, spaceWreck: false }])
+  })
+
+  it('freezes its own copy of the hydrated history', () => {
+    const store = useEconStore()
+    const econRounds = [{ round: 1, mineralIncome: 10, colonyIncome: 0, bid: 0 }]
+    const techUpgrades = [{ round: 1, tech: TechKey.Attack, spaceWreck: false }]
+    store.hydrate({ econRounds, techUpgrades })
+
+    econRounds[0].mineralIncome = 99
+    econRounds.push({ round: 2, mineralIncome: 1, colonyIncome: 0, bid: 0 })
+    techUpgrades[0].spaceWreck = true
+    techUpgrades.push({ round: 2, tech: TechKey.Move, spaceWreck: false })
+
+    expect(store.econRounds).toEqual([{ round: 1, mineralIncome: 10, colonyIncome: 0, bid: 0 }])
+    expect(store.techUpgrades).toEqual([{ round: 1, tech: TechKey.Attack, spaceWreck: false }])
+    expect(Object.isFrozen(store.econRounds[0])).toBe(true)
+    expect(Object.isFrozen(store.techUpgrades[0])).toBe(true)
+  })
+
+  it('leaves the draft out of a snapshot', () => {
+    const store = useEconStore()
+    store.startDraft()
+    store.setMineralIncome(8)
+    store.stageUpgrade(TechKey.Move, false)
+    store.commitDraft()
+    store.startDraft()
+    store.setMineralIncome(5)
+    store.stageUpgrade(TechKey.Attack, false)
+
+    expect(store.toSnapshot()).toEqual({
+      econRounds: [{ round: 1, mineralIncome: 8, colonyIncome: 0, bid: 0 }],
+      techUpgrades: [{ round: 1, tech: TechKey.Move, spaceWreck: false }],
+    })
+  })
+
+  it('keeps the history unchanged when a snapshot is edited', () => {
+    const store = useEconStore()
+    store.startDraft()
+    store.commitDraft()
+
+    store.toSnapshot().econRounds.pop()
+
+    expect(store.econRounds).toHaveLength(1)
   })
 
   describe('with the persistence plugin', () => {
@@ -269,7 +383,7 @@ describe('useEconStore', () => {
 
       startApp()
 
-      expect(useEconStore().activeRound).toEqual({ mineralIncome: 0, colonyIncome: 0, bid: 0 })
+      expect(useEconStore().econRoundDraft).toEqual({ mineralIncome: 0, colonyIncome: 0, bid: 0 })
     })
 
     it('stays without a draft after a discard and a reload', async () => {
@@ -282,7 +396,7 @@ describe('useEconStore', () => {
 
       startApp()
 
-      expect(useEconStore().activeRound).toBeNull()
+      expect(useEconStore().econRoundDraft).toBeNull()
     })
 
     it('restores the inputs and staged upgrades after a reload', async () => {
@@ -298,12 +412,34 @@ describe('useEconStore', () => {
       const restoredStore = useEconStore()
 
       expect(restoredStore).not.toBe(store)
-      expect(restoredStore.activeRound).toEqual({ mineralIncome: 8, colonyIncome: 0, bid: 0 })
+      expect(restoredStore.econRoundDraft).toEqual({ mineralIncome: 8, colonyIncome: 0, bid: 0 })
       expect(restoredStore.stagedUpgrades).toEqual([
         { tech: TechKey.Attack, spaceWreck: false },
         { tech: TechKey.Attack, spaceWreck: true },
       ])
       expect(restoredStore.stageUpgrade(TechKey.Attack, false)).toBe(false)
+    })
+
+    it('restores committed transactions frozen and keeps the draft', async () => {
+      startApp()
+      const store = useEconStore()
+      store.startDraft()
+      store.setMineralIncome(8)
+      store.stageUpgrade(TechKey.Move, false)
+      store.commitDraft()
+      store.startDraft()
+      store.setMineralIncome(5)
+      await nextTick()
+
+      startApp()
+      const restoredStore = useEconStore()
+
+      expect(restoredStore).not.toBe(store)
+      expect(restoredStore.econRounds).toEqual([{ round: 1, mineralIncome: 8, colonyIncome: 0, bid: 0 }])
+      expect(restoredStore.techUpgrades).toEqual([{ round: 1, tech: TechKey.Move, spaceWreck: false }])
+      expect(Object.isFrozen(restoredStore.econRounds[0])).toBe(true)
+      expect(Object.isFrozen(restoredStore.techUpgrades[0])).toBe(true)
+      expect(restoredStore.econRoundDraft).toEqual({ mineralIncome: 5, colonyIncome: 0, bid: 0 })
     })
   })
 })

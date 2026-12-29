@@ -21,3 +21,25 @@ _Avoid_: active rules, game rules config
 **Rule relationship**:
 A constraint between two **Rules**: one is incompatible with another, or one requires another.
 _Avoid_: conflict, dependency
+
+### Economy
+
+**Transaction**:
+A committed record of something that happened in a game. It never changes afterwards.
+_Avoid_: entry, snapshot
+
+**Econ round**:
+One player's **Transactions** for one Economic Phase.
+_Avoid_: econ turn
+
+**Draft**:
+An **Econ round** the player is still entering. It can be edited or discarded.
+_Avoid_: pending round, active round
+
+**Carry-over**:
+The CP left after an **Econ round**, available in the next one and limited by the rules.
+_Avoid_: opening balance
+
+**Forfeited CP**:
+The CP above the **Carry-over** limit of 30 that a player loses at the start of an **Econ round**, before collecting income.
+_Avoid_: refit budget, excess

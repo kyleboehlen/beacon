@@ -77,8 +77,8 @@ export const useGameStore = defineStore(
         return sum + (def.upgradeCosts[count] ?? 0)
       }, 0)
 
-      const currentRoundIncome = econStore.activeRound
-        ? econStore.activeRound.mineralIncome + econStore.activeRound.colonyIncome
+      const currentRoundIncome = econStore.econRoundDraft
+        ? econStore.econRoundDraft.mineralIncome + econStore.econRoundDraft.colonyIncome
         : 0
 
       // Staged upgrades are indexed starting after any already-committed upgrades for that tech.
@@ -112,7 +112,7 @@ export const useGameStore = defineStore(
         createdAt: new Date(),
         updatedAt: new Date(),
       }
-      econStore.clearEconState()
+      econStore.clear()
     }
 
     const lockRulesConfig = async () => {
@@ -135,14 +135,14 @@ export const useGameStore = defineStore(
     // Commits the current econ round transactions and mirrors them into the game snapshot.
     const commitEconRound = () => {
       if (!game.value) throw new Error('Cannot commit econ round: game is not instantiated')
-      econStore.commitActiveRound()
+      econStore.commitDraft()
       game.value.econRounds = [...econStore.econRounds]
       game.value.techUpgrades = [...econStore.techUpgrades]
     }
 
     const clearGame = () => {
       rulesConfigStore.clearRulesConfig()
-      econStore.clearEconState()
+      econStore.clear()
       game.value = null
     }
 

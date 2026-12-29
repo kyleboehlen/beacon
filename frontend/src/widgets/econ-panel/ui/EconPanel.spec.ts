@@ -71,7 +71,7 @@ describe('EconPanel', () => {
     await wrapper.get('#econ-round-mineral-income').setValue('7')
 
     expect((wrapper.get('#econ-round-mineral-income').element as HTMLInputElement).value).toBe('7')
-    expect(useEconStore().activeRound).toEqual({ mineralIncome: 7, colonyIncome: 0, bid: 0 })
+    expect(useEconStore().econRoundDraft).toEqual({ mineralIncome: 7, colonyIncome: 0, bid: 0 })
   })
 
   it('discards the draft and closes the wizard when canceled', async () => {
@@ -85,7 +85,7 @@ describe('EconPanel', () => {
 
     expect(wrapper.findComponent(StepWizard).exists()).toBe(false)
     expect(wrapper.find('#econ-new-round-button').exists()).toBe(true)
-    expect(econStore.activeRound).toBeNull()
+    expect(econStore.econRoundDraft).toBeNull()
     expect(econStore.stagedUpgrades).toEqual([])
   })
 })

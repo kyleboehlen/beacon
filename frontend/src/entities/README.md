@@ -8,10 +8,30 @@ Raw API calls only. Returns the response payload or `false` on failure. No state
 ## `useEntityStore` — State layer
 Pinia store (composition API). Owns state and actions that operate **only on that entity's own state**. Does not call other stores. See `_game/README.md` for the exception.
 
-Entity stores should prefer transaction-driven updates and derived state:
-- write domain events/transactions via actions
-- derive computed state from those transactions
-- avoid mutating redundant state snapshots when a computed derivation is possible
+Everything a store keeps about a game being played is one of the four kinds below. When you add game state, decide which
+kind it is: that tells you which store it goes in and how it may change. This doesn't cover state outside a game, such as
+the rules wizard's choices before the rules are locked, or which tab is open. Econ is the first entity built this way;
+ships and fleets will follow it.
+
+| Kind | What it is | Example | Which store | How it changes |
+|---|---|---|---|---|
+| Reference data | What the game was set up with | The locked rules, the tech definitions | `_game` | Never, once the rules are locked |
+| History | What has already happened | Finished econ rounds, bought upgrades | The entity it belongs to (`econ`) | Only by adding to the end |
+| Draft | What the player is entering right now | The econ round open in the wizard | The entity it belongs to (`econ`) | Freely, until it's committed or discarded. `null` when there isn't one |
+| Derived state | Anything worked out from the other three | Current round number, tech levels, CP balance | The entity, or `_game` if it needs more than one store | Never directly: it's a `computed`, not stored |
+
+Three copies break this until #114 is finished. Don't read them or add another:
+- econ still stores `techDefinitions`
+- `_game` still copies econ's history
+- `rulesConfigStore` still holds the rules after they are locked
+
+Committed transactions never change:
+- Committing a draft adds to the end of the history. No action edits or deletes a committed transaction; `clear()` empties
+  the whole store and `hydrate()` replaces the whole history.
+- Every committed transaction is frozen (`Object.freeze`) and typed `readonly`, including after a restore from the browser.
+- `toSnapshot()` returns the history without the draft.
+- Only `_game` calls another store's `hydrate()`. A store may call its own from its persistence `afterHydrate` hook, to
+  freeze what the browser restored.
 
 Stores are the public entity interface for features, widgets, pages, and other consumers. Do not add a separate
 `useEntity` wrapper unless it adds real behavior beyond forwarding store/API calls.

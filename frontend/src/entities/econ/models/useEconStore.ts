@@ -2,21 +2,24 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { useEconApi } from '../api/useEconApi'
 import type {
+  EconHistory,
   EconRoundDraft,
-  EconTransaction,
   StagedUpgrade,
   TechDefinition,
   TechKey,
   TechStateEntry,
-  TechUpgradeTransaction,
 } from './types'
+
+// Copies before freezing, so the caller's own object stays editable.
+const toCommitted = <Transaction extends object>(transaction: Transaction): Readonly<Transaction> =>
+  Object.freeze({ ...transaction })
 
 export const useEconStore = defineStore('econ', () => {
   const api = useEconApi()
   const techDefinitions = ref<TechDefinition[]>([])
-  const econRounds = ref<EconTransaction[]>([])
-  const techUpgrades = ref<TechUpgradeTransaction[]>([])
-  const activeRound = ref<EconRoundDraft | null>(null)
+  const econRounds = ref<EconHistory['econRounds']>([])
+  const techUpgrades = ref<EconHistory['techUpgrades']>([])
+  const econRoundDraft = ref<EconRoundDraft | null>(null)
   const stagedUpgrades = ref<StagedUpgrade[]>([])
 
   const currentRound = computed(() => econRounds.value.length + 1)
@@ -45,8 +48,8 @@ export const useEconStore = defineStore('econ', () => {
   }
 
   const startDraft = () => {
-    if (activeRound.value) return
-    activeRound.value = {
+    if (econRoundDraft.value) return
+    econRoundDraft.value = {
       mineralIncome: 0,
       colonyIncome: 0,
       bid: 0,
@@ -54,13 +57,13 @@ export const useEconStore = defineStore('econ', () => {
   }
 
   const discardDraft = () => {
-    activeRound.value = null
+    econRoundDraft.value = null
     stagedUpgrades.value = []
   }
 
   const requireDraft = (): EconRoundDraft => {
-    if (!activeRound.value) throw new Error('No econ round in progress')
-    return activeRound.value
+    if (!econRoundDraft.value) throw new Error('No econ round in progress')
+    return econRoundDraft.value
   }
 
   const setMineralIncome = (value: number) => {
@@ -91,23 +94,31 @@ export const useEconStore = defineStore('econ', () => {
     )
   }
 
-  const commitActiveRound = () => {
-    const draft = requireDraft()
-    // Read before the push below, which advances currentRound.
+  const commitDraft = () => {
+    // Read before the append below, which advances currentRound.
     const round = currentRound.value
-    econRounds.value.push({ ...draft, round })
-
-    for (const upgrade of stagedUpgrades.value) {
-      techUpgrades.value.push({
-        ...upgrade,
-        round,
-      })
-    }
+    econRounds.value = [...econRounds.value, toCommitted({ ...requireDraft(), round })]
+    techUpgrades.value = [
+      ...techUpgrades.value,
+      ...stagedUpgrades.value.map(upgrade => toCommitted({ ...upgrade, round })),
+    ]
 
     discardDraft()
   }
 
-  const clearEconState = () => {
+  /** Replaces the history and leaves the draft alone. */
+  const hydrate = (history: EconHistory) => {
+    econRounds.value = history.econRounds.map(toCommitted)
+    techUpgrades.value = history.techUpgrades.map(toCommitted)
+  }
+
+  /** Returns the history only, never the draft. */
+  const toSnapshot = () => ({
+    econRounds: [...econRounds.value],
+    techUpgrades: [...techUpgrades.value],
+  })
+
+  const clear = () => {
     techDefinitions.value = []
     econRounds.value = []
     techUpgrades.value = []
@@ -119,7 +130,7 @@ export const useEconStore = defineStore('econ', () => {
     techState,
     econRounds,
     techUpgrades,
-    activeRound,
+    econRoundDraft,
     currentRound,
     stagedUpgrades,
     fetchTechDefinitions,
@@ -131,9 +142,14 @@ export const useEconStore = defineStore('econ', () => {
     setBid,
     stageUpgrade,
     unstageUpgrade,
-    commitActiveRound,
-    clearEconState,
+    commitDraft,
+    hydrate,
+    toSnapshot,
+    clear,
   }
 }, {
-  persist: true,
+  persist: {
+    // The plugin restores plain objects from JSON, so the history has to be frozen again.
+    afterHydrate: ({ store }) => store.hydrate(store.$state),
+  },
 })

@@ -25,6 +25,13 @@ const seedAttackTech = () => {
   return econStore
 }
 
+const commitAttackUpgrade = () => {
+  const econStore = useEconStore()
+  econStore.startDraft()
+  econStore.stageUpgrade(TechKey.Attack, false)
+  useGameStore().commitEconRound()
+}
+
 describe('TechTreeChart', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -32,7 +39,7 @@ describe('TechTreeChart', () => {
 
   it('renders read mode as non-interactive', () => {
     const econStore = seedAttackTech()
-    econStore.techUpgrades.push({ round: 1, tech: TechKey.Attack, spaceWreck: false })
+    commitAttackUpgrade()
     const stageSpy = vi.spyOn(econStore, 'stageUpgrade')
 
     const wrapper = mount(TechTreeChart, {
@@ -50,7 +57,7 @@ describe('TechTreeChart', () => {
 
   it('stages upgrade from purchasable node in edit mode', () => {
     const econStore = seedAttackTech()
-    econStore.techUpgrades.push({ round: 1, tech: TechKey.Attack, spaceWreck: false })
+    commitAttackUpgrade()
     econStore.startDraft()
     const stageSpy = vi.spyOn(econStore, 'stageUpgrade')
 
@@ -80,7 +87,7 @@ describe('TechTreeChart', () => {
 
   it('unstages upgrade from staged node in edit mode', () => {
     const econStore = seedAttackTech()
-    econStore.techUpgrades.push({ round: 1, tech: TechKey.Attack, spaceWreck: false })
+    commitAttackUpgrade()
     econStore.startDraft()
     econStore.stageUpgrade(TechKey.Attack, false)
     const unstageSpy = vi.spyOn(econStore, 'unstageUpgrade')

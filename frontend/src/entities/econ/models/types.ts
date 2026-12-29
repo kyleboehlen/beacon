@@ -12,6 +12,12 @@ export type EconRoundDraft = Omit<EconTransaction, 'round'>
 
 export type StagedUpgrade = Omit<TechUpgradeTransaction, 'round'>
 
+/** The committed transactions, which never change. */
+export interface EconHistory {
+  readonly econRounds: readonly Readonly<EconTransaction>[]
+  readonly techUpgrades: readonly Readonly<TechUpgradeTransaction>[]
+}
+
 export interface TechStateEntry {
   definition: TechDefinition
   currentLevel: number

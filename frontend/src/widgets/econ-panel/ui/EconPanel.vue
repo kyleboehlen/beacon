@@ -16,7 +16,7 @@ const steps = [
   { id: 'summary', label: 'Summary' },
 ]
 
-const activeRound = computed(() => econStore.activeRound)
+const econRoundDraft = computed(() => econStore.econRoundDraft)
 const stagedUpgradeCount = computed(() => econStore.stagedUpgrades.length)
 
 const parseNonNegativeInt = (input: string) => {
@@ -59,7 +59,7 @@ const handleCompleted = () => {
 
 <template>
   <section class="w-full h-full overflow-y-auto p-6">
-    <div v-if="!activeRound" class="flex items-center justify-end">
+    <div v-if="!econRoundDraft" class="flex items-center justify-end">
       <button
         id="econ-new-round-button"
         type="button"
@@ -90,7 +90,7 @@ const handleCompleted = () => {
               <span class="text-sm text-white/70">Mineral Income</span>
               <input
                 id="econ-round-mineral-income"
-                :value="activeRound.mineralIncome"
+                :value="econRoundDraft.mineralIncome"
                 type="number"
                 min="0"
                 class="h-10 px-3 rounded-md border border-white/20 bg-white/5 text-white focus:outline-none focus:border-white/50"
@@ -102,7 +102,7 @@ const handleCompleted = () => {
               <span class="text-sm text-white/70">Colony Income</span>
               <input
                 id="econ-round-colony-income"
-                :value="activeRound.colonyIncome"
+                :value="econRoundDraft.colonyIncome"
                 type="number"
                 min="0"
                 class="h-10 px-3 rounded-md border border-white/20 bg-white/5 text-white focus:outline-none focus:border-white/50"
@@ -114,7 +114,7 @@ const handleCompleted = () => {
               <span class="text-sm text-white/70">Bid</span>
               <input
                 id="econ-round-bid"
-                :value="activeRound.bid"
+                :value="econRoundDraft.bid"
                 type="number"
                 min="0"
                 class="h-10 px-3 rounded-md border border-white/20 bg-white/5 text-white focus:outline-none focus:border-white/50"
@@ -134,15 +134,15 @@ const handleCompleted = () => {
           <div class="max-w-[420px] space-y-2 text-white/80">
             <div class="flex items-center justify-between">
               <span>Mineral Income</span>
-              <span>{{ activeRound.mineralIncome }}</span>
+              <span>{{ econRoundDraft.mineralIncome }}</span>
             </div>
             <div class="flex items-center justify-between">
               <span>Colony Income</span>
-              <span>{{ activeRound.colonyIncome }}</span>
+              <span>{{ econRoundDraft.colonyIncome }}</span>
             </div>
             <div class="flex items-center justify-between">
               <span>Bid</span>
-              <span>{{ activeRound.bid }}</span>
+              <span>{{ econRoundDraft.bid }}</span>
             </div>
             <div class="flex items-center justify-between">
               <span>Pending Upgrades</span>
