@@ -36,6 +36,19 @@ Design guidance for Beacon, a console companion for playing Space Empires 4X in 
 - Reviews run in this session. Findings go in the reply, and become tickets only when the user approves them.
 - Never install or run Impeccable's own program, by `npx` or any other way.
 
+## Screenshots
+
+Take them with Playwright, from the repo root, with the dev stack running. If it isn't running, ask the user before starting it.
+
+```bash
+docker compose -f beacon-infra/docker-compose-develop.yml run --rm --no-deps playwright sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm exec playwright screenshot --browser=chromium --viewport-size=1024,600 --wait-for-timeout=1500 http://frontend-dev:5173/dashboard test-results/screenshots/dashboard-1024x600.png"
+```
+
+- Repeat with `--viewport-size=1920,1080`, and with `--browser=webkit`. Put several `playwright screenshot` calls in one `sh -c`, so the install runs once.
+- For one Storybook story, use `http://frontend-storybook:6006/iframe.html?viewMode=story&id=<story-id>`. The ids are in `http://frontend-storybook:6006/index.json`.
+- For a state behind a click, write a throwaway script in `frontend/test-results/screenshots/` that imports `chromium` or `webkit` from `@playwright/test`, and run it with `node` in place of `pnpm exec playwright screenshot`.
+- Pictures land in `frontend/test-results/screenshots/`, which git ignores and the next e2e run empties. Look at every picture before drawing conclusions from it.
+
 ## Commands
 
 | Command | Use it to |
