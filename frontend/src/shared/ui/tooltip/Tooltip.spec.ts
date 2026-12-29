@@ -455,13 +455,13 @@ describe('Tooltip', () => {
   })
 
   describe('Interactive', () => {
-    const mountInteractive = (handleParentClick = () => {}) => {
+    const mountInteractive = (handleParentClick = () => {}, staysOpenOnClick = false) => {
       wrapper = mount(
         () =>
           h('div', { onClick: handleParentClick }, [
             h(
               Tooltip,
-              { interactive: true },
+              { interactive: true, staysOpenOnClick },
               {
                 default: () => h('button', { type: 'button' }, 'In transit'),
                 content: () => h('a', { href: '#rule' }, 'Rule 5.1'),
@@ -573,6 +573,19 @@ describe('Tooltip', () => {
 
       await findLink().trigger('keydown', { key: 'Escape' })
       await waitMilliseconds(1000)
+
+      expect(document.activeElement).toBe(findTrigger().element)
+      expect(findInteractivePopup().isVisible()).toBe(false)
+    })
+
+    // A screen reader can click the trigger without moving focus to it
+    it('returns focus to the trigger when a click closes the popup around a focused link', async () => {
+      mountInteractive(undefined, true)
+      await findTrigger().trigger('click')
+      await focusElement(findLink().element)
+      expect(findInteractivePopup().isVisible()).toBe(true)
+
+      await findTrigger().trigger('click')
 
       expect(document.activeElement).toBe(findTrigger().element)
       expect(findInteractivePopup().isVisible()).toBe(false)

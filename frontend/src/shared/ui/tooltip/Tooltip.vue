@@ -131,10 +131,20 @@ const handleBlur = (event: FocusEvent) => {
   if (!isHovered && !isPinned) close()
 }
 
+// Hiding a focused link would lose the user's place, so focus inside the popup goes back to the trigger. Call it before
+// `close()`, because focusing the trigger opens the popup.
+const returnFocusFromPopup = () => {
+  if (popupElement.value?.contains(document.activeElement) && triggerElement.value instanceof HTMLElement) {
+    triggerElement.value.focus()
+  }
+}
+
 // By the time a click arrives, hover or focus has usually opened the popup already. So this goes by whether an earlier
 // click pinned it, not by whether it's open, or the first click would close it. Enter and Space on a button click too.
 const handleClick = () => {
   if (isPinned) {
+    // A mouse press has already moved focus, but a screen reader can click the trigger while focus stays on a link
+    returnFocusFromPopup()
     close()
     return
   }
@@ -158,11 +168,7 @@ const handlePointerDown = (event: PointerEvent) => {
 const handleKeydown = (event: KeyboardEvent) => {
   if (event.key !== 'Escape') return
   event.stopPropagation()
-  // Hiding a focused link would lose the user's place, so focus inside the popup goes back to the trigger
-  if (popupElement.value?.contains(document.activeElement) && triggerElement.value instanceof HTMLElement) {
-    triggerElement.value.focus()
-  }
-  // Comes last, because focusing the trigger opens the popup
+  returnFocusFromPopup()
   close()
 }
 
@@ -335,7 +341,7 @@ onMounted(() => {
         :id="popupId"
         ref="popupElement"
         :role="interactive ? undefined : 'tooltip'"
-        class="fixed z-60 w-max max-w-[min(20rem,calc(100vw-1rem))] wrap-break-word rounded-lg border border-white/10 bg-neutral-900 px-3 py-2 text-sm text-white/80 shadow-xl"
+        class="fixed z-60 w-max max-w-[min(20rem,calc(100vw-1rem))] wrap-break-word rounded-lg border border-white/30 bg-neutral-900 px-3 py-2 text-sm text-white/80 shadow-xl"
         :style="popupPosition"
         @pointerenter="handlePointerEnter"
         @pointerleave="handlePointerLeave"

@@ -6,7 +6,10 @@ import { RuleReferenceLink } from '@/shared/ui/rule-reference-link'
 import { SideDrawer } from '@/shared/ui/side-drawer'
 import Tooltip from './Tooltip.vue'
 
-// Most triggers are badges because they have no click action. `tabindex="0"` lets them take keyboard focus.
+// Most triggers are badges because they have no click action. `tabindex="0"` lets them take keyboard focus, and this gives
+// them the app's white focus ring, which `Badge` doesn't have because it normally can't be focused.
+const focusRing = 'focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white'
+
 const meta: Meta<typeof Tooltip> = {
   title: 'Shared/Tooltip',
   component: Tooltip,
@@ -23,7 +26,7 @@ export const Default: Story = {
     template: `
       <div class="bg-black p-24 flex justify-center">
         <Tooltip>
-          <Badge variant="cyan" tabindex="0">In transit</Badge>
+          <Badge variant="cyan" tabindex="0" class="${focusRing}">In transit</Badge>
           <template #content>Arrives next round.</template>
         </Tooltip>
       </div>
@@ -37,7 +40,7 @@ export const Placements: Story = {
     template: `
       <div class="bg-black p-24 flex flex-wrap justify-center gap-6">
         <Tooltip v-for="placement in ['top', 'right', 'bottom', 'left']" :key="placement" :preferred-placement="placement">
-          <Badge tabindex="0">{{ placement }}</Badge>
+          <Badge tabindex="0" class="${focusRing}">{{ placement }}</Badge>
           <template #content>Prefers the {{ placement }} side.</template>
         </Tooltip>
       </div>
@@ -53,7 +56,7 @@ export const ScreenEdges: Story = {
       <div class="bg-black min-h-screen flex flex-col justify-between">
         <div v-for="row in ['Top', 'Middle', 'Bottom']" :key="row" class="flex justify-between">
           <Tooltip v-for="column in ['left', 'center', 'right']" :key="column">
-            <Badge tabindex="0">{{ row }} {{ column }}</Badge>
+            <Badge tabindex="0" class="${focusRing}">{{ row }} {{ column }}</Badge>
             <template #content>
               A longer explanation that wraps onto several lines and has to stay readable at every edge of the screen.
             </template>
@@ -92,13 +95,13 @@ export const Interactive: Story = {
     template: `
       <div class="bg-black p-24 flex justify-center gap-6">
         <Tooltip interactive>
-          <Badge variant="cyan" tabindex="0">MS Pipelines</Badge>
+          <Badge variant="cyan" tabindex="0" class="${focusRing}">MS Pipelines</Badge>
           <template #content>
             See rule <RuleReferenceLink reference-number="13.0" :page="15" />.
           </template>
         </Tooltip>
         <Tooltip>
-          <Badge tabindex="0">Next control</Badge>
+          <Badge tabindex="0" class="${focusRing}">Next control</Badge>
           <template #content>This one has no link.</template>
         </Tooltip>
       </div>
@@ -219,11 +222,11 @@ export const InsideSideDrawer: Story = {
           </template>
           <div class="bg-black p-12 flex flex-wrap justify-center gap-6">
             <Tooltip>
-              <Badge variant="cyan" tabindex="0">In transit</Badge>
+              <Badge variant="cyan" tabindex="0" class="${focusRing}">In transit</Badge>
               <template #content>Arrives next round.</template>
             </Tooltip>
             <Tooltip interactive>
-              <Badge tabindex="0">MS Pipelines</Badge>
+              <Badge tabindex="0" class="${focusRing}">MS Pipelines</Badge>
               <template #content>
                 See rule <RuleReferenceLink reference-number="13.0" :page="15" />.
               </template>
