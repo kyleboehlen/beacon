@@ -106,6 +106,101 @@ export const Interactive: Story = {
   }),
 }
 
+// Browsers support `focusVisible`, but TypeScript's own `FocusOptions` doesn't list it yet.
+type FocusVisibleOptions = FocusOptions & { focusVisible: boolean }
+
+// A tablist may only hold tabs, so the tooltip can't add an element around the tab or put its popup beside it. Only the
+// unavailable tab has a tooltip: clicking any other tab selects it, so an explanation for one belongs on an info button.
+export const OnUnavailableTab: Story = {
+  render: () => ({
+    components: { Tooltip },
+    setup() {
+      const tabs = ['Economy', 'Research']
+      const selectedTab = ref('Economy')
+
+      // Arrow keys, Home and End move focus to every tab, the unavailable one included, so keyboard users find its
+      // tooltip. The other tabs select themselves when they take focus.
+      const handleKeydown = (event: KeyboardEvent) => {
+        if (!(event.currentTarget instanceof HTMLElement) || !(event.target instanceof HTMLElement)) return
+        const tabElements = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]')]
+        const currentIndex = tabElements.indexOf(event.target)
+        const lastIndex = tabElements.length - 1
+
+        let nextIndex: number
+        if (event.key === 'ArrowRight') nextIndex = currentIndex === lastIndex ? 0 : currentIndex + 1
+        else if (event.key === 'ArrowLeft') nextIndex = currentIndex === 0 ? lastIndex : currentIndex - 1
+        else if (event.key === 'Home') nextIndex = 0
+        else if (event.key === 'End') nextIndex = lastIndex
+        else return
+
+        event.preventDefault()
+        // After a click, Safari treats this focus as the mouse's: no focus ring, and the tooltip stays closed. Saying it
+        // should be visible fixes both.
+        const keyboardFocus: FocusVisibleOptions = { focusVisible: true }
+        tabElements[nextIndex].focus(keyboardFocus)
+      }
+
+      // Safari doesn't focus a button when it's clicked, which would leave the arrow keys with no tab to move from.
+      const handleClick = (event: MouseEvent) => {
+        if (!(event.target instanceof HTMLElement)) return
+        const mouseFocus: FocusVisibleOptions = { focusVisible: false }
+        event.target.closest<HTMLElement>('[role="tab"]')?.focus(mouseFocus)
+      }
+
+      return { tabs, selectedTab, handleKeydown, handleClick }
+    },
+    // Only the selected tab has `tabindex="0"`, so Tab enters the tablist there and the next Tab goes to the panel. The
+    // unavailable tab has no `aria-controls`, because it has no panel to point at.
+    template: `
+      <div class="bg-black p-24 text-white/80">
+        <div role="tablist" aria-label="Empire" class="flex border-b border-white/20" @keydown="handleKeydown" @click="handleClick">
+          <button
+            v-for="tab in tabs"
+            :id="'tooltip-story-tab-' + tab"
+            :key="tab"
+            type="button"
+            role="tab"
+            :aria-selected="selectedTab === tab"
+            :aria-controls="'tooltip-story-panel-' + tab"
+            :tabindex="selectedTab === tab ? 0 : -1"
+            class="min-h-11 px-6 border-b-2 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+            :class="selectedTab === tab ? 'border-b-white text-white' : 'border-b-transparent'"
+            @click="selectedTab = tab"
+            @focus="selectedTab = tab"
+          >
+            {{ tab }}
+          </button>
+          <Tooltip stays-open-on-click>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
+              aria-disabled="true"
+              tabindex="-1"
+              class="min-h-11 px-6 border-b-2 border-b-transparent text-white/60 cursor-not-allowed focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+            >
+              Intel
+            </button>
+            <template #content>Not available yet.</template>
+          </Tooltip>
+        </div>
+        <div
+          v-for="tab in tabs"
+          v-show="selectedTab === tab"
+          :id="'tooltip-story-panel-' + tab"
+          :key="tab"
+          role="tabpanel"
+          :aria-labelledby="'tooltip-story-tab-' + tab"
+          tabindex="0"
+          class="p-6 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+        >
+          {{ tab }} panel
+        </div>
+      </div>
+    `,
+  }),
+}
+
 // Escape has to close the tooltip and leave the drawer open. Tab has to reach the link and stay in the drawer.
 export const InsideSideDrawer: Story = {
   render: () => ({

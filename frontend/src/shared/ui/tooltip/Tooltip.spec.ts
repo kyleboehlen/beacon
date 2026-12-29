@@ -580,6 +580,34 @@ describe('Tooltip', () => {
 
       expect(descriptionIds).toEqual(['existing-hint', findPopup().attributes('id')])
     })
+
+    it('keeps a wrapped tab a direct child of its tablist, with no popup inside', async () => {
+      const renderTab = (label: string, attributes = {}) =>
+        h('button', { type: 'button', role: 'tab', tabindex: '-1', ...attributes }, label)
+      wrapper = mount(
+        () =>
+          h('div', { role: 'tablist' }, [
+            renderTab('Economy'),
+            h(
+              Tooltip,
+              { staysOpenOnClick: true },
+              {
+                default: () => renderTab('Intel', { 'aria-disabled': 'true' }),
+                content: () => 'Not available yet',
+              },
+            ),
+            renderTab('Research'),
+          ]),
+        { attachTo: document.body },
+      )
+      const tablist = wrapper.get('[role="tablist"]').element
+
+      await wrapper.get('[aria-disabled="true"]').trigger('click')
+
+      expect(findPopup().isVisible()).toBe(true)
+      expect([...tablist.children].map((child) => child.getAttribute('role'))).toEqual(['tab', 'tab', 'tab'])
+      expect(tablist.contains(findPopup().element)).toBe(false)
+    })
   })
 
   describe('Unmounting', () => {

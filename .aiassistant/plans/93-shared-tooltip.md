@@ -177,8 +177,8 @@ No step touches the backend or a user flow, so `beacon-xunit`, `beacon-http-test
 
 **Suggested commit message:** #93 Support links inside the Tooltip
 
-### Step 6 — Prove a tab can be wrapped (PR A)
-**Goal:** A story shows a `Tooltip` around a `role="tab"` button. `TabsNav` doesn't change.
+### Step 6 — Prove a disabled tab can be wrapped (PR A)
+**Goal:** A story shows a tablist whose unavailable tab (`aria-disabled="true"`) is wrapped in a `Tooltip` with `staysOpenOnClick`, beside ordinary tabs without tooltips. `TabsNav` doesn't change.
 
 **Files:** `Tooltip.stories.ts`, `Tooltip.spec.ts`
 
@@ -191,14 +191,15 @@ No step touches the backend or a user flow, so `beacon-xunit`, `beacon-http-test
 - `beacon-http-test-dev`: N/A
 - `beacon-playwright`: N/A
 
-**Accessibility:** tablist and tab structure stays valid
+**Accessibility:** tablist, tab and tabpanel structure stays valid; arrow keys reach the unavailable tab
 
 **Docs:** N/A
 
 **Manual tests (user):**
-1. **Do:** hover, focus and click the tab in the story → **Expect:** the tooltip opens and the tab still selects
+1. **Do:** click "Intel", move away, then click it again → **Expect:** the tooltip stays, then closes; the selected tab never changes
+2. **Do:** Tab to the tabs, then press the right arrow until "Intel" has focus → **Expect:** "Research" is selected on the way, then the tooltip opens and "Research" stays selected
 
-**Suggested commit message:** #93 Add a story for a Tooltip on a tab
+**Suggested commit message:** #93 Add a story for a Tooltip on an unavailable tab
 
 ### Step 7 — The "i" button (PR B)
 **Goal:** `InfoButton` is the one "i" button both info versions use.
@@ -312,12 +313,14 @@ Whole plan (checked on the last PR):
 - `TechLevelTree` accessibility, and whether it leaves Preline → #100. Tech tree findings made while executing this plan are added there as comments
 
 ## Session handoff
-- **Where:** PR A, branch `93-shared-tooltip-a` in `beacon-charlie`. Step 1 (open on hover) is committed as `1d564a3`. Step 2 (open on keyboard focus) is committed as `f24ec27`. Its verifier passed before the `:focus-visible` change, which was then checked in Chromium and WebKit. The stories now wrap badges instead of buttons, following the rule of thumb (`d0b2733`). `origin/master` is merged in (`c723bd4`). Step 3 (close on Escape) is committed as `6fbbc3b`, and was checked in Chromium and WebKit; the user did its manual test. Step 4 (click to keep open) is committed as `bdabecf`, and was checked in both browsers by mouse, keyboard and emulated touch. Step 5 (links inside the popup) is implemented and checked in both browsers, but not committed. Nothing is pushed yet
-- **Next action:** once step 5 is committed, step 6 from the proposal in `.scratch/plans/93/step-6/`. Beacon prime is fixing [#208 SideDrawer ignores Escape and doesn't trap focus](https://github.com/kyleboehlen/beacon/issues/208) in its own PR. Until #208 is merged and pulled in here, step 5's drawer test can't pass
+- **Where:** PR A, branch `93-shared-tooltip-a` in `beacon-charlie`. Step 1 (open on hover) is committed as `1d564a3`. Step 2 (open on keyboard focus) is committed as `f24ec27`. Its verifier passed before the `:focus-visible` change, which was then checked in Chromium and WebKit. The stories now wrap badges instead of buttons, following the rule of thumb (`d0b2733`). `origin/master` is merged in (`c723bd4`). Step 3 (close on Escape) is committed as `6fbbc3b`, and was checked in Chromium and WebKit; the user did its manual test. Step 4 (click to keep open) is committed as `bdabecf`, and was checked in both browsers by mouse, keyboard and emulated touch. Step 5 (links inside the popup) is committed as `0ca49ba`, and was checked in both browsers. Step 6 (a disabled tab) is implemented but not committed. Nothing is pushed yet
+- **Next action:** once step 6 is committed, PR A's review: `beacon-code-review`, all containers with the full frontend suite, Playwright, the Storybook build, then `push-ready.sh`. Beacon prime is fixing [#208 SideDrawer ignores Escape and doesn't trap focus](https://github.com/kyleboehlen/beacon/issues/208) in its own PR. Until #208 is merged and pulled in here, step 5's drawer test can't pass
 - **When #208 merges:** merge `origin/master` here, then add a test that opens the real `Tooltip` inside a `SideDrawer` and checks that the first Escape closes only the tooltip and the second closes the drawer ("Nested Escape" in `.agents/commands/accessibility.md`). Then do step 5's drawer test. #208 also adds `frontend/e2e/dashboard-menu-drawer.spec.ts`, which can help with it
-- **Waiting on the user:** step 5's manual test and commit, and step 2's VoiceOver test
+- **After PR B merges:** stop. Don't start another plan or ticket. Leave the worktree clean and tell beacon prime this lane is paused, because prime is replacing the worktree slots with renamed ones
+- **Waiting on the user:** step 6's manual tests and commit, and step 2's VoiceOver test
 - **Decisions since planning:**
   - A tooltip opened by focus stays open while the whole window loses focus, so opening a link in a new tab doesn't lose the user's place
+  - Safari doesn't focus a button on click, and hides the focus ring when a script moves focus after a click. A tablist that uses the tooltip has to focus the clicked tab itself and pass `focusVisible: true` when an arrow key moves focus, as the `OnUnavailableTab` story does. `TabsNav` does neither yet
   - The `placement` prop is now `preferredPlacement`, because the popup moves when it doesn't fit
   - A dev warning covers text beside the trigger, which isn't rendered
   - Containers keep their old `node_modules` when rebuilt. After a dependency change, recreate the frontend services with `up -d --build -V --no-deps`; never install into the running `frontend-test`, because its type checker then writes `.js` files into `src`
