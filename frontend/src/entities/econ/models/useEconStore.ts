@@ -1,7 +1,15 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { useEconApi } from '../api/useEconApi'
-import type { EconTransaction, TechDefinition, TechKey, TechStateEntry, TechUpgradeTransaction } from './types'
+import type {
+  EconRoundDraft,
+  EconTransaction,
+  StagedUpgrade,
+  TechDefinition,
+  TechKey,
+  TechStateEntry,
+  TechUpgradeTransaction,
+} from './types'
 
 const upgradeKey = (tech: TechKey, spaceWreck: boolean) => `${tech}:${spaceWreck}`
 
@@ -10,13 +18,14 @@ export const useEconStore = defineStore('econ', () => {
   const techDefinitions = ref<TechDefinition[]>([])
   const econRounds = ref<EconTransaction[]>([])
   const techUpgrades = ref<TechUpgradeTransaction[]>([])
-  const activeRound = ref<EconTransaction>({
-    round: 1, // <-- this is pointless and derivable. Or not? is it possible to have an econ phase with no actions? No, still would be an empty econ phase
+  const activeRound = ref<EconRoundDraft>({
     mineralIncome: 0,
     colonyIncome: 0,
     bid: 0,
   })
-  const pendingUpgrades = ref<Map<string, TechUpgradeTransaction>>(new Map())
+  const pendingUpgrades = ref<Map<string, StagedUpgrade>>(new Map())
+
+  const currentRound = computed(() => econRounds.value.length + 1)
 
   const techState = computed<TechStateEntry[]>(() =>
     techDefinitions.value.map(definition => {
@@ -42,9 +51,7 @@ export const useEconStore = defineStore('econ', () => {
   }
 
   const createNewRound = () => {
-    const nextRound = econRounds.value.length + 1
     activeRound.value = {
-      round: nextRound,
       mineralIncome: 0,
       colonyIncome: 0,
       bid: 0,
@@ -67,7 +74,7 @@ export const useEconStore = defineStore('econ', () => {
   const stageUpgrade = (tech: TechKey, spaceWreck: boolean): boolean => {
     const key = upgradeKey(tech, spaceWreck)
     if (pendingUpgrades.value.has(key)) return false
-    pendingUpgrades.value.set(key, { round: activeRound.value.round, tech, spaceWreck })
+    pendingUpgrades.value.set(key, { tech, spaceWreck })
     return true
   }
 
@@ -76,8 +83,9 @@ export const useEconStore = defineStore('econ', () => {
   }
 
   const commitActiveRound = () => {
-    const round = activeRound.value.round
-    econRounds.value.push({ ...activeRound.value })
+    // Read before the push below, which advances currentRound.
+    const round = currentRound.value
+    econRounds.value.push({ ...activeRound.value, round })
 
     for (const upgrade of pendingUpgrades.value.values()) {
       techUpgrades.value.push({
@@ -94,7 +102,6 @@ export const useEconStore = defineStore('econ', () => {
     econRounds.value = []
     techUpgrades.value = []
     activeRound.value = {
-      round: 1,
       mineralIncome: 0,
       colonyIncome: 0,
       bid: 0,
@@ -108,6 +115,7 @@ export const useEconStore = defineStore('econ', () => {
     econRounds,
     techUpgrades,
     activeRound,
+    currentRound,
     pendingUpgrades,
     fetchTechDefinitions,
     setTechDefinitions,
@@ -125,7 +133,7 @@ export const useEconStore = defineStore('econ', () => {
     serializer: {
       serialize: (state) => JSON.stringify({
         ...state,
-        pendingUpgrades: Object.fromEntries(state.pendingUpgrades as Map<string, TechUpgradeTransaction>),
+        pendingUpgrades: Object.fromEntries(state.pendingUpgrades as Map<string, StagedUpgrade>),
       }),
       deserialize: (value) => {
         const parsed = JSON.parse(value)

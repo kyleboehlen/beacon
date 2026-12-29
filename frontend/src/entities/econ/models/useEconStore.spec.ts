@@ -88,7 +88,37 @@ describe('useEconStore', () => {
     expect(store.econRounds[0]).toMatchObject({ round: 1, mineralIncome: 8, colonyIncome: 3, bid: 2 })
     expect(store.techUpgrades).toHaveLength(1)
     expect(store.techUpgrades[0]).toMatchObject({ round: 1, tech: TechKey.Move, spaceWreck: false })
-    expect(store.activeRound.round).toBe(2)
     expect(store.pendingUpgrades.size).toBe(0)
+  })
+
+  it('numbers the current round from the committed rounds', () => {
+    const store = useEconStore()
+    expect(store.currentRound).toBe(1)
+
+    store.commitActiveRound()
+
+    expect(store.currentRound).toBe(2)
+  })
+
+  it('stamps each committed round and its tech upgrades with their round number', () => {
+    const store = useEconStore()
+    store.setMineralIncome(8)
+    store.stageUpgrade(TechKey.Move, false)
+    store.commitActiveRound()
+
+    store.setMineralIncome(5)
+    store.stageUpgrade(TechKey.Attack, false)
+    store.stageUpgrade(TechKey.Attack, true)
+    store.commitActiveRound()
+
+    expect(store.econRounds).toEqual([
+      { round: 1, mineralIncome: 8, colonyIncome: 0, bid: 0 },
+      { round: 2, mineralIncome: 5, colonyIncome: 0, bid: 0 },
+    ])
+    expect(store.techUpgrades).toEqual([
+      { round: 1, tech: TechKey.Move, spaceWreck: false },
+      { round: 2, tech: TechKey.Attack, spaceWreck: false },
+      { round: 2, tech: TechKey.Attack, spaceWreck: true },
+    ])
   })
 })

@@ -76,7 +76,7 @@ const handleCompleted = () => {
 
     <div v-else class="h-full flex flex-col">
       <div class="flex items-center justify-between gap-4">
-        <h2 class="text-2xl font-bold text-white">Econ Round {{ activeRound.round }}</h2>
+        <h2 class="text-2xl font-bold text-white">Econ Round {{ econStore.currentRound }}</h2>
         <button
           id="econ-cancel-round-button"
           type="button"

@@ -4,7 +4,13 @@ export type { EconTransaction } from '@/shared/models/generated/econ-transaction
 export type { TechUpgradeTransaction } from '@/shared/models/generated/tech-upgrade-transaction'
 export type { GetTechDefinitionsResponse } from '@/shared/models/generated/get-tech-definitions-response'
 
+import type { EconTransaction } from '@/shared/models/generated/econ-transaction'
 import type { TechDefinition } from '@/shared/models/generated/tech-definition'
+import type { TechUpgradeTransaction } from '@/shared/models/generated/tech-upgrade-transaction'
+
+export type EconRoundDraft = Omit<EconTransaction, 'round'>
+
+export type StagedUpgrade = Omit<TechUpgradeTransaction, 'round'>
 
 export interface TechStateEntry {
   definition: TechDefinition
