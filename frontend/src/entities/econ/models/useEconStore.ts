@@ -11,8 +11,6 @@ import type {
   TechUpgradeTransaction,
 } from './types'
 
-const upgradeKey = (tech: TechKey, spaceWreck: boolean) => `${tech}:${spaceWreck}`
-
 export const useEconStore = defineStore('econ', () => {
   const api = useEconApi()
   const techDefinitions = ref<TechDefinition[]>([])
@@ -23,14 +21,14 @@ export const useEconStore = defineStore('econ', () => {
     colonyIncome: 0,
     bid: 0,
   })
-  const pendingUpgrades = ref<Map<string, StagedUpgrade>>(new Map())
+  const stagedUpgrades = ref<StagedUpgrade[]>([])
 
   const currentRound = computed(() => econRounds.value.length + 1)
 
   const techState = computed<TechStateEntry[]>(() =>
     techDefinitions.value.map(definition => {
       const committedCount = techUpgrades.value.filter(u => u.tech === definition.key).length
-      const stagedCount = [...pendingUpgrades.value.values()].filter(u => u.tech === definition.key).length
+      const stagedCount = stagedUpgrades.value.filter(upgrade => upgrade.tech === definition.key).length
       return {
         definition,
         currentLevel: definition.startingLevel + committedCount,
@@ -56,7 +54,7 @@ export const useEconStore = defineStore('econ', () => {
       colonyIncome: 0,
       bid: 0,
     }
-    pendingUpgrades.value = new Map()
+    stagedUpgrades.value = []
   }
 
   const setMineralIncome = (value: number) => {
@@ -72,14 +70,18 @@ export const useEconStore = defineStore('econ', () => {
   }
 
   const stageUpgrade = (tech: TechKey, spaceWreck: boolean): boolean => {
-    const key = upgradeKey(tech, spaceWreck)
-    if (pendingUpgrades.value.has(key)) return false
-    pendingUpgrades.value.set(key, { tech, spaceWreck })
+    const isAlreadyStaged = stagedUpgrades.value.some(
+      upgrade => upgrade.tech === tech && upgrade.spaceWreck === spaceWreck,
+    )
+    if (isAlreadyStaged) return false
+    stagedUpgrades.value.push({ tech, spaceWreck })
     return true
   }
 
   const unstageUpgrade = (tech: TechKey, spaceWreck: boolean) => {
-    pendingUpgrades.value.delete(upgradeKey(tech, spaceWreck))
+    stagedUpgrades.value = stagedUpgrades.value.filter(
+      upgrade => upgrade.tech !== tech || upgrade.spaceWreck !== spaceWreck,
+    )
   }
 
   const commitActiveRound = () => {
@@ -87,7 +89,7 @@ export const useEconStore = defineStore('econ', () => {
     const round = currentRound.value
     econRounds.value.push({ ...activeRound.value, round })
 
-    for (const upgrade of pendingUpgrades.value.values()) {
+    for (const upgrade of stagedUpgrades.value) {
       techUpgrades.value.push({
         ...upgrade,
         round,
@@ -106,7 +108,7 @@ export const useEconStore = defineStore('econ', () => {
       colonyIncome: 0,
       bid: 0,
     }
-    pendingUpgrades.value = new Map()
+    stagedUpgrades.value = []
   }
 
   return {
@@ -116,7 +118,7 @@ export const useEconStore = defineStore('econ', () => {
     techUpgrades,
     activeRound,
     currentRound,
-    pendingUpgrades,
+    stagedUpgrades,
     fetchTechDefinitions,
     setTechDefinitions,
     createNewRound,
@@ -129,19 +131,5 @@ export const useEconStore = defineStore('econ', () => {
     clearEconState,
   }
 }, {
-  persist: {
-    serializer: {
-      serialize: (state) => JSON.stringify({
-        ...state,
-        pendingUpgrades: Object.fromEntries(state.pendingUpgrades as Map<string, StagedUpgrade>),
-      }),
-      deserialize: (value) => {
-        const parsed = JSON.parse(value)
-        return {
-          ...parsed,
-          pendingUpgrades: new Map(Object.entries(parsed.pendingUpgrades ?? {})),
-        }
-      },
-    },
-  },
+  persist: true,
 })

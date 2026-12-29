@@ -42,7 +42,7 @@ export const useGameStore = defineStore(
     const techState = computed<TechStateEntry[]>(() =>
       (game.value?.techDefinitions ?? []).map(definition => {
         const committedCount = econStore.techUpgrades.filter(u => u.tech === definition.key).length
-        const stagedCount = [...econStore.pendingUpgrades.values()].filter(u => u.tech === definition.key).length
+        const stagedCount = econStore.stagedUpgrades.filter(upgrade => upgrade.tech === definition.key).length
         return {
           definition,
           currentLevel: definition.startingLevel + committedCount,
@@ -81,7 +81,7 @@ export const useGameStore = defineStore(
 
       // Staged upgrades are indexed starting after any already-committed upgrades for that tech.
       const stagedCountByTech = new Map<number, number>()
-      const stagedUpgradeCost = [...econStore.pendingUpgrades.values()].reduce(
+      const stagedUpgradeCost = econStore.stagedUpgrades.reduce(
         (sum, upgrade) => {
           const def = game.value!.techDefinitions.find(d => d.key === upgrade.tech)
           if (!def) return sum

@@ -321,8 +321,9 @@ Whole plan (checked on PR C):
 - Correction transactions → #120
 
 ## Session handoff
-- **Where:** PR B, branch `114-b-econ-log-and-draft`, step 2, on top of master 42ec011. The plan PR (#165) and PR A (#214, step 1) are merged. Nothing is committed on this branch yet.
-- **Done:** step 2 is implemented test-first. The draft's staged upgrades no longer store `round` either (type `StagedUpgrade`, which step 3's array reuses).
-- **Next:** step 2's commit, then step 3.
-- **Waiting on the user:** step 2's manual test and commit approval.
+- **Where:** PR B, branch `114-b-econ-log-and-draft`, step 3, on top of master 42ec011. The plan PR (#165) and PR A (#214, step 1) are merged. The last committed step is step 2 (1842577); its manual test passed (2026-12-28).
+- **Done:** step 3 is implemented test-first. The summary's visible label still reads "Pending Upgrades"; only the code was renamed.
+- **Next:** step 3's commit, then step 4.
+- **Waiting on the user:** step 3's manual test and commit approval.
+- **After #114:** stop and tell Prime; don't start #207. The worktree slots are being renamed. The order stays B2 before C, and alpha finishes #137 (PR D included) first.
 - **Decided since planning:** compare Kilo's findings with `beacon-code-review` on every code PR. #207 (DevTools panel to load game states) comes after #114 and before #116 in delta's lane. Its backend PR waits for #29, and its storage should be easy to swap for #119's.

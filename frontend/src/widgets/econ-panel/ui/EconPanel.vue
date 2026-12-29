@@ -18,7 +18,7 @@ const steps = [
 ]
 
 const activeRound = computed(() => econStore.activeRound)
-const pendingUpgradeCount = computed(() => econStore.pendingUpgrades.size)
+const stagedUpgradeCount = computed(() => econStore.stagedUpgrades.length)
 
 const parseNonNegativeInt = (input: string) => {
   const parsed = Number.parseInt(input, 10)
@@ -150,7 +150,7 @@ const handleCompleted = () => {
             </div>
             <div class="flex items-center justify-between">
               <span>Pending Upgrades</span>
-              <span>{{ pendingUpgradeCount }}</span>
+              <span>{{ stagedUpgradeCount }}</span>
             </div>
             <div class="flex items-center justify-between font-medium text-white">
               <span>CP Balance</span>
