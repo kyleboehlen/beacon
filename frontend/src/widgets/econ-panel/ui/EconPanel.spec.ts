@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import EconPanel from './EconPanel.vue'
 import { useGameStore } from '@/entities/_game'
+import { useEconStore } from '@/entities/econ'
 import { StepWizard } from '@/shared/ui/step-wizard'
 import { TechTreeChart } from '@/features/tech-tree'
 
@@ -17,8 +18,7 @@ describe('EconPanel', () => {
   })
 
   it('opens econ round wizard when new round button is clicked', async () => {
-    const gameStore = useGameStore()
-    const createRoundSpy = vi.spyOn(gameStore.econ, 'createNewRound')
+    const createRoundSpy = vi.spyOn(useEconStore(), 'createNewRound')
     const wrapper = mount(EconPanel)
 
     await wrapper.get('#econ-new-round-button').trigger('click')
@@ -31,7 +31,7 @@ describe('EconPanel', () => {
   it('commits round when wizard completes', async () => {
     const gameStore = useGameStore()
     gameStore.setGame()
-    const commitRoundSpy = vi.spyOn(gameStore.econ, 'commitRound')
+    const commitRoundSpy = vi.spyOn(gameStore, 'commitEconRound')
     const wrapper = mount(EconPanel)
 
     await wrapper.get('#econ-new-round-button').trigger('click')
@@ -51,12 +51,11 @@ describe('EconPanel', () => {
     await wrapper.get('#econ-round-mineral-income').setValue('7')
 
     expect((wrapper.get('#econ-round-mineral-income').element as HTMLInputElement).value).toBe('7')
-    expect(gameStore.econ.activeRound.mineralIncome).toBe(7)
+    expect(useEconStore().activeRound.mineralIncome).toBe(7)
   })
 
   it('closes wizard and resets round when canceled', async () => {
-    const gameStore = useGameStore()
-    const createRoundSpy = vi.spyOn(gameStore.econ, 'createNewRound')
+    const createRoundSpy = vi.spyOn(useEconStore(), 'createNewRound')
     const wrapper = mount(EconPanel)
 
     await wrapper.get('#econ-new-round-button').trigger('click')

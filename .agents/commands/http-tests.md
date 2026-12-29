@@ -104,6 +104,7 @@ All test files are in `backend/Http/`:
 | `run-all.http` | Runs all test files in sequence |
 | `health-check.http` | Health check endpoint tests |
 | `rules.http` | Rules CRUD endpoint tests (hydrate, create, get, update, delete) |
+| `econ.http` | Econ endpoint tests |
 
 ## Environment Configuration
 
@@ -115,7 +116,7 @@ Environments are defined in `backend/Http/http-client.env.json`:
 | `docker-dev` | `http://backend-dev:8080` |
 | `preview` | `http://localhost:5003` |
 | `docker-preview` | `http://backend-preview:8080` |
-| `production` | `https://beaconconsole.net` |
+| `production` | `https://backend.beaconconsole.net` |
 
 The Docker container uses the `docker-dev` environment.
 
@@ -148,6 +149,7 @@ Key patterns:
 - Always include `Accept: application/json`
 - For POST/PUT requests, include `Content-Type: application/json` and a request body matching the request DTO
 - Every test should at minimum assert: status code, `success` field, and `payload` structure
+- Tests for a rejected request also assert `errors[].code` (e.g. `response.body.errors[0].code === "RulesConfigNotFound"`), not only the message
 - For CRUD flows, chain tests using `client.global.set()` to store created IDs and use them in subsequent get/update/delete requests
 
 ## Troubleshooting

@@ -144,27 +144,12 @@ export const useGameStore = defineStore(
       game.value = null
     }
 
-    const econ = {
-      activeRound: computed(() => econStore.activeRound),
-      pendingUpgrades: computed(() => econStore.pendingUpgrades),
-      techDefinitions: computed(() => econStore.techDefinitions),
-      techState: computed(() => econStore.techState),
-      createNewRound: econStore.createNewRound,
-      setMineralIncome: econStore.setMineralIncome,
-      setColonyIncome: econStore.setColonyIncome,
-      setBid: econStore.setBid,
-      stageUpgrade: econStore.stageUpgrade,
-      unstageUpgrade: econStore.unstageUpgrade,
-      commitRound: commitEconRound,
-    }
-
     return {
       game,
       isGameInstantiated,
       hasRules,
       techState,
       cpBalance,
-      econ,
       setGame,
       lockRulesConfig,
       commitEconRound,

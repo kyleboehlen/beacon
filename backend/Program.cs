@@ -1,3 +1,4 @@
+using Common.Models;
 using Controllers;
 using Email;
 using Features.HealthCheck.Services;
@@ -14,8 +15,8 @@ builder.Services.AddControllers()
         options.InvalidModelStateResponseFactory = context =>
         {
             var errors = context.ModelState.Values
-                .SelectMany(v => v.Errors)
-                .Select(e => new BeaconError { Message = e.ErrorMessage })
+                .SelectMany(entry => entry.Errors)
+                .Select(error => new BeaconError { Code = ErrorCode.InvalidRequest, Message = error.ErrorMessage })
                 .ToArray();
 
             var response = new BeaconResponse<object>
@@ -90,6 +91,17 @@ if (app.Environment.IsProduction())
 {
     app.UseHttpsRedirection();
 }
+
+// Rejections are 200s, so a cache can't tell them from a normal page (docs/adr/0004-coded-errors-in-beacon-response.md)
+app.Use((context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api"))
+    {
+        context.Response.Headers.CacheControl = "no-store";
+    }
+
+    return next(context);
+});
 
 app.UseCors();
 

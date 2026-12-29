@@ -49,7 +49,12 @@ Controller files must follow these patterns:
       public RulesController(RulesService rulesService) { _rulesService = rulesService; }
   }
   ```
-- **Response wrapping**: All API responses must be wrapped in `BeaconResponse<T>` with `Success` and `Payload` fields
+- **Response wrapping**: All API responses must be wrapped in `BeaconResponse<T>` with `Success` and `Payload` fields. Why, in `docs/adr/0004-coded-errors-in-beacon-response.md`:
+  - 200 means the backend finished processing the request, and `Success` says whether the answer was yes or no. Any other status means it did not: 400 for a malformed request, 500 for a crash
+  - Every `Success = false` response has at least one `BeaconError` in `Errors`, each with an `ErrorCode` (`Common/Models/`)
+  - Add an `ErrorCode` only in the same change as the endpoint that returns it
+  - `/api` responses are sent with `Cache-Control: no-store`, because a cache can't tell a 200 rejection from a normal page. One middleware in `Program.cs` sets it, so controllers don't
+- **Rejected requests**: Controllers catch only `BeaconException` and return its `Errors` in the `BeaconResponse<T>`. Never catch a general type such as `InvalidOperationException`: an unrelated bug could show its internal message to a player
 - **No business logic**: Controllers should delegate to services — no direct MongoDB calls, no complex logic
 
 ### 3. DTO Conventions (Major)
@@ -76,6 +81,7 @@ Services in `Features/{Feature}/Services/` must follow:
   - **Exception**: Traditional constructors are acceptable when fields need to be computed from injected dependencies (e.g., building an `SmtpClient` from `IConfiguration` values). In these cases, use the standard `_fieldName` convention for private readonly fields.
 - **Single responsibility**: Each service handles business logic for one feature
 - **No HTTP concerns**: Services should not reference `HttpContext`, return `IActionResult`, or use controller-specific types
+- **Rejecting a request**: Services reject a request by throwing `BeaconException` (`Common/Models/`) with one `BeaconError` per reason (e.g. one per broken rule), never one joined message. When nothing has the requested id, a service may return `null` or `false` instead, and the controller returns the not-found error. An id in the wrong format counts as not found, not as a 400: check it with `ObjectId.TryParse` before querying, because MongoDB's driver throws on it
 - **Registered in DI**: Services must be registered in `Program.cs`
 
 ### 5. Model Conventions (Major)
@@ -89,7 +95,7 @@ Domain models in `Features/{Feature}/Models/` must follow:
 ### 6. Separation of Concerns (Critical)
 The API layer (`Controllers/`) and business layer (`Features/`) must be properly separated:
 
-- **Controllers** may reference: their own DTOs, feature services, `BeaconResponse<T>`
+- **Controllers** may reference: their own DTOs, feature services, `BeaconResponse<T>`, `Common/Models/`
 - **Services** may reference: their own models, other services, MongoDB driver, cross-cutting services, `Common/Models/`
 - **Models** may reference: MongoDB attributes, other domain models within the same feature, `Common/Models/`
 
@@ -101,7 +107,7 @@ Violations:
 
 **Exception — Game as orchestrator**: `Features/Game/Models/Game.cs` may import and embed models from other features (e.g., `RulesConfig` from `Features.Rules.Models`). The Game model is the central domain aggregate — the backend equivalent of the `_game` orchestrator store in the frontend. It is permitted to own a snapshot of its rules configuration because rules are fixed at game session start. No other feature model may import from another feature.
 
-**Exception — Common shared layer**: Any feature model, service, or controller may import from `Common/Models/` (e.g. `RuleKey`). This namespace exists specifically for enums and types needed by multiple features without creating cross-feature dependencies. Imports from `Common/` are never a separation-of-concerns violation.
+**Exception — Common shared layer**: Any feature model, service, or controller may import from `Common/Models/` (e.g. `RuleKey`). This namespace exists specifically for enums and types needed by multiple features without creating cross-feature dependencies, and for the API error types that services and controllers share (e.g. `BeaconError`). Imports from `Common/` are never a separation-of-concerns violation.
 
 ### 7. Cross-Cutting Concerns Placement (Minor)
 Infrastructure services that are shared across features live at the root level:

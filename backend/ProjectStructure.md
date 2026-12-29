@@ -3,7 +3,7 @@
 ```
 Project/
 ├── Common/
-│   └── Models/              ← shared enums/types imported by multiple features
+│   └── Models/              ← shared enums/types imported by multiple features, and the API error types services and controllers share
 ├── Controllers/
 │   └── {feature}/
 │       ├── Requests/
