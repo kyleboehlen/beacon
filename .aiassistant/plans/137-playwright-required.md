@@ -34,15 +34,20 @@ Every plan decides its Playwright tests per step. A plan is done only when `beac
 |---|---|---|
 | `.agents/DOCS-INDEX.md` | The Test strategies table is the required-containers list, with "Required for done" and "How to read green" columns | 1 |
 | `AGENTS.md` | "A plan is done only when…" points to the DOCS-INDEX table instead of naming three containers | 1 |
+| `.agents/commands/vitest.md`, `xunit.md`, `http-tests.md` | Point to the DOCS-INDEX table for what a green run looks like instead of repeating it | 1 |
+| `CLAUDE.md` | The push rule points to the DOCS-INDEX table for which containers must be green | 5 |
+| `WORKFLOW.md` | Every container list points to the DOCS-INDEX table (step 5); the plan ships as its own first PR and branch commands point to "Git" in `CLAUDE.md` (step 6); its commit and push section points to "Git" instead of copying it (PR B review) | 5, 6 |
+| `docs/worktrees.md` | Branch and first-push commands point to "Git" in `CLAUDE.md` | 6 |
+| `REVIEW.md` | The Kilo retry asks for its commit and push as "Git" in `CLAUDE.md` says, instead of quoting the questions (PR B review) | 6 |
 | `.agents/skills/implementation-plan/TEMPLATE.md` | Definition of done points to the required containers; UI steps name the flows they cover | 2 |
 | `.agents/skills/implementation-plan/SKILL.md` | The grill's test line points to the table | 2 |
 | `.agents/skills/execute-plan/SKILL.md` | Preflight, the verifier brief and the per-PR Definition of done run every required container, playwright included | 3 |
 | `.aiassistant/rules/testing-conventions.md` | When a flow needs an e2e test; setup-project chaining; the `test.fixme` rule; the one exception to "UI only": a test may call the backend directly to check which database data landed in, while its actions and user-visible checks stay in the UI | 4 |
-| `.agents/commands/playwright.md` | Points to testing-conventions for the test rules instead of copying them (step 4); the e2e database, flag, header and `backend-dev` dependency (step 9); global setup/teardown and saved state (steps 10–11); the run config (step 14) | 4, 9, 10, 11, 14 |
+| `.agents/commands/playwright.md` | Points to the DOCS-INDEX table for what a green run looks like (step 1); points to testing-conventions for the test rules instead of copying them (step 4); the e2e database, flag, header and `backend-dev` dependency (step 9); global setup/teardown and saved state (steps 10–11); the run config (step 14) | 1, 4, 9, 10, 11, 14 |
 | `.agents/skills/implementation-plan/SKILL.md`, `TEMPLATE.md` and `.agents/skills/execute-plan/SKILL.md` | Every plan ships alone as its own first PR; execute-plan starts once it's on `master` | 6 |
 | `backend/ProjectStructure.md` | New top-level `E2e/` folder and why it isn't a feature | 7 |
 | `docs/adr/0003-e2e-database.md` | New ADR: per-request e2e database behind a flag, never in Production | 7 |
-| `README.md` | The Playwright line mentions the run config and the e2e database | 14 |
+| `README.md` | The Playwright line says it's required for done, not run on demand (PR B review); it mentions the run config and the e2e database (step 14) | 6, 14 |
 
 ## Accessibility requirements
 No `.vue` changes are planned. The tests verify what users rely on:
@@ -83,7 +88,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Docs:** `.agents/DOCS-INDEX.md`, `AGENTS.md`
 
 **Manual tests (user):**
-1. **Do:** read both files → **Expect:** the table lists four containers, all required; AGENTS.md's done rule names no containers itself
+N/A (docs only; the user reviews the diff)
 
 **Suggested commit message:** #137 Make the DOCS-INDEX test table the required-containers list
 
@@ -106,7 +111,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Docs:** the two files above
 
 **Manual tests (user):**
-1. **Do:** read the template → **Expect:** a new plan would require `beacon-playwright` green
+N/A (docs only; the user reviews the diff)
 
 **Suggested commit message:** #137 Point the plan template's Definition of done at the required containers
 
@@ -129,7 +134,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Docs:** `.agents/skills/execute-plan/SKILL.md`
 
 **Manual tests (user):**
-1. **Do:** read preflight, the verifier brief and section 3 → **Expect:** none of them names only three containers
+N/A (docs only; the user reviews the diff)
 
 **Suggested commit message:** #137 Run beacon-playwright in execute-plan preflight, verifier and Definition of done
 
@@ -152,7 +157,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Docs:** the two files above
 
 **Manual tests (user):**
-1. **Do:** read both → **Expect:** they agree with each other and with this plan's Decisions
+N/A (docs only; the user reviews the diff)
 
 **Suggested commit message:** #137 Document when a flow needs a Playwright test and how flows chain
 
@@ -175,7 +180,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 **Docs:** whatever the grep finds
 
 **Manual tests (user):**
-1. **Do:** run the grep → **Expect:** no done list without `beacon-playwright`
+N/A (docs only; the session runs the grep, the user reviews the diff)
 
 **Suggested commit message:** #137 Remove the remaining three-container done lists
 
@@ -409,9 +414,10 @@ Whole plan (checked on the last PR):
 - Preview Playwright runs → when wanted, through the flag
 
 ## Session handoff
-- **Current:** PR B, branch `137-playwright-required-b` (from `origin/master` after PR A, #166, merged). Steps 1–5 committed (step 5: 662c8aa); origin/master merged in after #206 (8afe0ce). Step 6 implemented, not committed
-- **Next action:** the pause for step 6's commit. Step 6's verifier found two blocking contradictions, both fixed: the plan PR now leaves the issue in Ready (execute-plan's ticket table), and the hand-off no longer promises CodeRabbit on a plan PR (PR A is always standard risk). Also fixed: the hand-off names the pre-push review and which PR steps apply, WORKFLOW's preflight summary has the on-master check, wrap. After step 6: PR B's end-of-PR review (beacon-code-review against origin/master, triage, DoD, ready stamp, push, open PR with `Part of #137`)
-- **Waiting on the user:** step 6's commit. Docs-only steps have no manual test (user: reading the diffs is the review)
+- **Current:** PR B, branch `137-playwright-required-b` (from `origin/master` after PR A, #166, merged). Steps 1–6 committed (step 6: 5c9725a); origin/master merged in after #206 (8afe0ce) and after #209 (09621f6). End-of-PR `beacon-code-review` against origin/master done and triaged with the user: findings 1–8 fixed in one commit (commit and push rules, the DOCS-INDEX sentence and "user flow" point to their one source; the plan hand-off follows execute-plan's whole "Pull request" section; README and playwright.md stale lines; this plan's docs table, handoff and manual tests), 9–13 waived (the DOCS-INDEX / command-doc split chosen in step 1; the all-yes Required column; the repeated pointer phrase; bare issue numbers in plans; test rules ahead of the PR C and D code, as step 4 planned)
+- **Next action:** commit the review fixes, rerun every required container on that commit, PR B's Definition of done, ready stamp, push and open the PR with `Part of #137`, #137 to In Testing, then triage Kilo's review. Then PR C, then #195, then PR D. After PR D merges this slot pauses for the starship rename (Prime, 2026-12-27): leave the worktree clean and tell Prime
+- **Waiting on the user:** the review-fix commit. Docs-only steps have no manual test (user: reading the diffs is the review)
+- **Stack note:** after a merge that changes `backend.csproj`, `backend-dev`'s `dotnet watch` says "Restart is needed" and keeps serving the old build: `restart backend-dev` before trusting HTTP or Playwright results (seen after the #209 merge: http 15/24 failing until the restart, then 24/24)
 - **Hook tests:** Prime reran its 8 hook tests against 662c8aa: every approve/block decision matches master; only the master-push block's wording differs, as intended
 - **Decision (step 6):** the skills, `WORKFLOW.md` and `docs/worktrees.md` point to "Git" in `CLAUDE.md` for the branch and first-push commands instead of copying them (user: one spot, everything else points there)
 - **Decision (step 5, user 2026-12-26):** the push gate requires every required container, Playwright included: execute-plan section 4, `WORKFLOW.md` and `CLAUDE.md`'s push rule point to the DOCS-INDEX table. The hook's header and every "Blocked:" message, and `push-ready.sh`'s header, don't restate any commit or push rule: each says what was blocked and points to "Git" in `CLAUDE.md` (user: a message that must be hand-updated to match CLAUDE.md is drift)

@@ -35,8 +35,8 @@ source of truth. When a stage changes, change its own doc and this summary in th
    now, new issue, or waived); fixes go test-first, each batch ending with "Can I make this scoped commit?". Then the
    plan's definition of done, item by item, with every required test container green (`.agents/DOCS-INDEX.md`, Test
    strategies). UI changes also get `/polish` (#169, once it lands).
-7. **Ready stamp, push and PR.** The session stamps the reviewed code (see "Commits, pushes and the ready stamp"),
-   then ends its message with "Can I push this branch and open the PR?". The PR opens with `Part of #<issue>`, or
+7. **Ready stamp, push and PR.** The session stamps the reviewed code (see "Git" in `CLAUDE.md`), then ends its
+   message with "Can I push this branch and open the PR?". The PR opens with `Part of #<issue>`, or
    `Closes #<issue>` on the plan's last PR, and the ticket moves to **In Testing**.
 8. **Automated review.** Kilo reviews every push using `REVIEW.md`. Every comment is triaged with the user first (fix,
    won't fix, question, already handled), then the session fixes what they approve, runs a verifier on the fixes,
@@ -61,7 +61,8 @@ source of truth. When a stage changes, change its own doc and this summary in th
      **standard** or **high** risk. High (saving and loading, CP rule math, device keys, `_game` coordinating stores,
      or too broad to review in one sitting) also gets CodeRabbit.
    - **Seams** each step tests through, and the **automated tests per container** (each container in the Test
-     strategies table of `.agents/DOCS-INDEX.md`; a step that changes a user flow names it and its Playwright test).
+     strategies table of `.agents/DOCS-INDEX.md`; a step that changes a user flow, as `testing-conventions.md` defines
+     it, names the flow and its Playwright test).
    - **Manual tests** wherever a container can't prove the behavior.
    - **Accessibility requirements** for every step that touches a `.vue` file (a UI step without them isn't ready).
    - **Docs to update**, in the same step as the code, and any **ADRs**.
@@ -69,7 +70,8 @@ source of truth. When a stage changes, change its own doc and this summary in th
    decisions, docs to update, accessibility requirements, the PRs table, the steps (each readable by a sub-agent with
    no conversation history), the definition of done, and what's deferred. Roadmap order changes go in the same
    change.
-5. **Hand off:** the user reviews the plan, which is committed alone on the issue's first PR. The planned issue moves
+5. **Hand off:** the user reviews the plan, which is committed alone on the issue's first PR. That PR is reviewed and
+   stamped before its push like any other, and its automated review is triaged the same way. The planned issue moves
    to **Ready**, new issues to **Backlog** with a Phase. Once that PR merges, the user starts `execute-plan`.
 
 ## Inside execute-plan
@@ -104,28 +106,12 @@ The plan's `## Session handoff` section is kept current, so a new session can re
 
 ## Commits, pushes and the ready stamp
 
-- **The codeword is "make it so"** (or "mis"). Each one approves exactly one commit or one push. A hook
-  (`.claude/settings.json`, `.agents/scripts/git-permission-hook.sh`) blocks any other `git commit` or `git push`.
-- **Asked:** whenever a commit or push is waiting, the session's message ends with the question on its own line:
-  "Can I make this scoped commit?", or "Can I push this branch?" ("…and open the PR?" when there's none). A reply that
-  ends with "make it so" approves exactly that.
-- **Unasked:** "commit, make it so", "push, make it so", "mis commit" or "mis push" approves that action directly.
-- **Push:** also needs a **ready stamp**. Without it the hook blocks the push; the approval lasts only until the
-  user's next message, so the push is asked for again once the stamp is made. Push from the branch being pushed: the
-  stamp is checked against the checked-out code. The hook also blocks a push that names `master`, more than one commit
-  (or more than one push) in one command, and any command that touches its approval or stamp files.
-- **The ready stamp:** after `beacon-code-review` has been triaged with the user and every required test container
-  (`.agents/DOCS-INDEX.md`, Test strategies) is green, the session runs `.agents/scripts/push-ready.sh`. It refuses
-  if there are uncommitted changes, and records the hash of the committed code in the checkout's own git folder.
-- **When it goes stale:** any new commit that changes a file needs a new review and a new stamp. An empty
-  "Kilo failed to review, take N" retry commit changes no files, so the stamp still holds. Deleting a remote branch
-  pushes no code and needs no stamp.
-- **Everywhere:** each worktree slot has its own approvals and stamps, and the same gate applies to Prime's small
-  tasks as to lane PRs.
+Every commit and push needs the user's codeword, and every push also needs a ready stamp. "Git" in `CLAUDE.md` is the
+one place those rules are written, and a hook (`.agents/scripts/git-permission-hook.sh`) enforces them.
 
 ## Rules across every stage
 
-- **Commits and pushes need the codeword, and pushes need the ready stamp** (see above, and `CLAUDE.md`).
+- **Commits and pushes need the codeword, and pushes need the ready stamp** (see "Git" in `CLAUDE.md`).
 - **Never push to `master`.** Every change goes through a PR.
 - **Ask before posting to GitHub** (comments, replies, resolving threads), and before opening a file in Rider unless
   edit mode is on (`CLAUDE.md`).

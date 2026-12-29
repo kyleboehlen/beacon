@@ -48,5 +48,5 @@ The Playwright section of `.aiassistant/rules/testing-conventions.md` is the one
 3. Identify the issue and report findings
 4. If asked to fix, make changes
 5. Run the container again to confirm the fix
-6. If I tell you about a test I want, or a test I don't want, you update this documentation to reflect that for the future
+6. If I tell you about a test I want, or a test I don't want, you update the Playwright section of `.aiassistant/rules/testing-conventions.md` to reflect that for the future
 7. You verify that tests and documentation (comments and READMEs) match
