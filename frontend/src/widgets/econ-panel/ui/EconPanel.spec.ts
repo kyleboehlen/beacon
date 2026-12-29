@@ -36,7 +36,7 @@ describe('EconPanel', () => {
     expect(inputValue('#econ-round-mineral-income')).toBe('7')
     expect(inputValue('#econ-round-colony-income')).toBe('3')
     expect(inputValue('#econ-round-bid')).toBe('2')
-    expect(econStore.stagedUpgrades).toEqual([{ tech: TechKey.Attack, spaceWreck: false }])
+    expect(econStore.econRoundDraft?.techUpgrades).toEqual([{ tech: TechKey.Attack, spaceWreck: false }])
   })
 
   it('opens the econ round wizard when the button is clicked', async () => {
@@ -71,7 +71,7 @@ describe('EconPanel', () => {
     await wrapper.get('#econ-round-mineral-income').setValue('7')
 
     expect((wrapper.get('#econ-round-mineral-income').element as HTMLInputElement).value).toBe('7')
-    expect(useEconStore().econRoundDraft).toEqual({ mineralIncome: 7, colonyIncome: 0, bid: 0 })
+    expect(useEconStore().econRoundDraft).toEqual({ mineralIncome: 7, colonyIncome: 0, bid: 0, techUpgrades: [] })
   })
 
   it('discards the draft and closes the wizard when canceled', async () => {
@@ -86,6 +86,5 @@ describe('EconPanel', () => {
     expect(wrapper.findComponent(StepWizard).exists()).toBe(false)
     expect(wrapper.find('#econ-new-round-button').exists()).toBe(true)
     expect(econStore.econRoundDraft).toBeNull()
-    expect(econStore.stagedUpgrades).toEqual([])
   })
 })

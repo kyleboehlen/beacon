@@ -39,10 +39,16 @@ export const useGameStore = defineStore(
     // Reason for ternary: if game is not instantiated you will get unexpected behavior
     const hasRules = computed(() => isGameInstantiated.value ? game.value?.rules !== null : false)
 
+    // Oldest first, because the cost of an upgrade depends on how many came before it.
+    const committedUpgrades = computed(() =>
+      econStore.econRoundTransactions.flatMap(econRound => econRound.techUpgrades)
+    )
+    const stagedUpgrades = computed(() => econStore.econRoundDraft?.techUpgrades ?? [])
+
     const techState = computed<TechStateEntry[]>(() =>
       (game.value?.techDefinitions ?? []).map(definition => {
-        const committedCount = econStore.techUpgrades.filter(u => u.tech === definition.key).length
-        const stagedCount = econStore.stagedUpgrades.filter(upgrade => upgrade.tech === definition.key).length
+        const committedCount = committedUpgrades.value.filter(upgrade => upgrade.tech === definition.key).length
+        const stagedCount = stagedUpgrades.value.filter(upgrade => upgrade.tech === definition.key).length
         return {
           definition,
           currentLevel: definition.startingLevel + committedCount,
@@ -61,14 +67,14 @@ export const useGameStore = defineStore(
     const cpBalance = computed(() => {
       if (!game.value) return 0
 
-      const historicalIncome = econStore.econRounds.reduce(
+      const historicalIncome = econStore.econRoundTransactions.reduce(
         // TEMPORARY: colonyIncome is manually entered until colony transactions are tracked.
         (sum, round) => sum + round.mineralIncome + round.colonyIncome, 0,
       )
 
       // Track how many times each tech has been upgraded so we index into upgradeCosts correctly.
       const committedCountByTech = new Map<number, number>()
-      const committedUpgradeCost = econStore.techUpgrades.reduce((sum, upgrade) => {
+      const committedUpgradeCost = committedUpgrades.value.reduce((sum, upgrade) => {
         const def = game.value!.techDefinitions.find(d => d.key === upgrade.tech)
         if (!def) return sum
         const count = committedCountByTech.get(upgrade.tech) ?? 0
@@ -83,7 +89,7 @@ export const useGameStore = defineStore(
 
       // Staged upgrades are indexed starting after any already-committed upgrades for that tech.
       const stagedCountByTech = new Map<number, number>()
-      const stagedUpgradeCost = econStore.stagedUpgrades.reduce(
+      const stagedUpgradeCost = stagedUpgrades.value.reduce(
         (sum, upgrade) => {
           const def = game.value!.techDefinitions.find(d => d.key === upgrade.tech)
           if (!def) return sum
@@ -107,8 +113,7 @@ export const useGameStore = defineStore(
         id: '',
         rules: null,
         techDefinitions: [],
-        econRounds: [],
-        techUpgrades: [],
+        econRoundTransactions: [],
         createdAt: new Date(),
         updatedAt: new Date(),
       }
@@ -132,12 +137,11 @@ export const useGameStore = defineStore(
       econStore.setTechDefinitions(filteredTechDefs)
     }
 
-    // Commits the current econ round transactions and mirrors them into the game snapshot.
+    // Commits the current econ round and copies the history into the game snapshot.
     const commitEconRound = () => {
       if (!game.value) throw new Error('Cannot commit econ round: game is not instantiated')
       econStore.commitDraft()
-      game.value.econRounds = [...econStore.econRounds]
-      game.value.techUpgrades = [...econStore.techUpgrades]
+      game.value.econRoundTransactions = econStore.toSnapshot().econRoundTransactions
     }
 
     const clearGame = () => {

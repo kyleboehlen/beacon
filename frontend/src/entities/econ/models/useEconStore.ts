@@ -2,39 +2,43 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { useEconApi } from '../api/useEconApi'
 import type {
+  CommittedEconRound,
   EconHistory,
   EconRoundDraft,
-  StagedUpgrade,
+  EconRoundTransaction,
   TechDefinition,
   TechKey,
   TechStateEntry,
 } from './types'
 
-// Copies before freezing, so the caller's own object stays editable.
-const toCommitted = <Transaction extends object>(transaction: Transaction): Readonly<Transaction> =>
-  Object.freeze({ ...transaction })
+// Copies before freezing, so the caller's own objects stay editable.
+const toCommitted = (econRound: CommittedEconRound): CommittedEconRound =>
+  Object.freeze({
+    ...econRound,
+    techUpgrades: Object.freeze(econRound.techUpgrades.map(upgrade => Object.freeze({ ...upgrade }))),
+  })
 
 export const useEconStore = defineStore('econ', () => {
   const api = useEconApi()
   const techDefinitions = ref<TechDefinition[]>([])
-  const econRounds = ref<EconHistory['econRounds']>([])
-  const techUpgrades = ref<EconHistory['techUpgrades']>([])
+  const econRoundTransactions = ref<EconHistory['econRoundTransactions']>([])
   const econRoundDraft = ref<EconRoundDraft | null>(null)
-  const stagedUpgrades = ref<StagedUpgrade[]>([])
 
-  const currentRound = computed(() => econRounds.value.length + 1)
+  const currentRound = computed(() => econRoundTransactions.value.length + 1)
 
-  const techState = computed<TechStateEntry[]>(() =>
-    techDefinitions.value.map(definition => {
-      const committedCount = techUpgrades.value.filter(u => u.tech === definition.key).length
-      const stagedCount = stagedUpgrades.value.filter(upgrade => upgrade.tech === definition.key).length
+  const techState = computed<TechStateEntry[]>(() => {
+    const committedUpgrades = econRoundTransactions.value.flatMap(econRound => econRound.techUpgrades)
+    const stagedUpgrades = econRoundDraft.value?.techUpgrades ?? []
+    return techDefinitions.value.map(definition => {
+      const committedCount = committedUpgrades.filter(upgrade => upgrade.tech === definition.key).length
+      const stagedCount = stagedUpgrades.filter(upgrade => upgrade.tech === definition.key).length
       return {
         definition,
         currentLevel: definition.startingLevel + committedCount,
         stagedLevel: definition.startingLevel + committedCount + stagedCount,
       }
     })
-  )
+  })
 
   const fetchTechDefinitions = async (): Promise<TechDefinition[]> => {
     const response = await api.getTechDefinitions()
@@ -53,12 +57,12 @@ export const useEconStore = defineStore('econ', () => {
       mineralIncome: 0,
       colonyIncome: 0,
       bid: 0,
+      techUpgrades: [],
     }
   }
 
   const discardDraft = () => {
     econRoundDraft.value = null
-    stagedUpgrades.value = []
   }
 
   const requireDraft = (): EconRoundDraft => {
@@ -79,60 +83,55 @@ export const useEconStore = defineStore('econ', () => {
   }
 
   const stageUpgrade = (tech: TechKey, spaceWreck: boolean): boolean => {
-    requireDraft()
-    const isAlreadyStaged = stagedUpgrades.value.some(
+    const draft = requireDraft()
+    const isAlreadyStaged = draft.techUpgrades.some(
       upgrade => upgrade.tech === tech && upgrade.spaceWreck === spaceWreck,
     )
     if (isAlreadyStaged) return false
-    stagedUpgrades.value.push({ tech, spaceWreck })
+    draft.techUpgrades.push({ tech, spaceWreck })
     return true
   }
 
   const unstageUpgrade = (tech: TechKey, spaceWreck: boolean) => {
-    stagedUpgrades.value = stagedUpgrades.value.filter(
+    const draft = requireDraft()
+    draft.techUpgrades = draft.techUpgrades.filter(
       upgrade => upgrade.tech !== tech || upgrade.spaceWreck !== spaceWreck,
     )
   }
 
   const commitDraft = () => {
-    // Read before the append below, which advances currentRound.
-    const round = currentRound.value
-    econRounds.value = [...econRounds.value, toCommitted({ ...requireDraft(), round })]
-    techUpgrades.value = [
-      ...techUpgrades.value,
-      ...stagedUpgrades.value.map(upgrade => toCommitted({ ...upgrade, round })),
+    econRoundTransactions.value = [
+      ...econRoundTransactions.value,
+      toCommitted({ round: currentRound.value, ...requireDraft() }),
     ]
-
     discardDraft()
   }
 
   /** Replaces the history and leaves the draft alone. */
   const hydrate = (history: EconHistory) => {
-    econRounds.value = history.econRounds.map(toCommitted)
-    techUpgrades.value = history.techUpgrades.map(toCommitted)
+    econRoundTransactions.value = history.econRoundTransactions.map(toCommitted)
   }
 
-  /** Returns the history only, never the draft. */
-  const toSnapshot = () => ({
-    econRounds: [...econRounds.value],
-    techUpgrades: [...techUpgrades.value],
+  /** Returns an editable copy of the history only, never the draft. */
+  const toSnapshot = (): { econRoundTransactions: EconRoundTransaction[] } => ({
+    econRoundTransactions: econRoundTransactions.value.map(econRound => ({
+      ...econRound,
+      techUpgrades: econRound.techUpgrades.map(upgrade => ({ ...upgrade })),
+    })),
   })
 
   const clear = () => {
     techDefinitions.value = []
-    econRounds.value = []
-    techUpgrades.value = []
+    econRoundTransactions.value = []
     discardDraft()
   }
 
   return {
     techDefinitions,
     techState,
-    econRounds,
-    techUpgrades,
+    econRoundTransactions,
     econRoundDraft,
     currentRound,
-    stagedUpgrades,
     fetchTechDefinitions,
     setTechDefinitions,
     startDraft,

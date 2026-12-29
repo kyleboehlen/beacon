@@ -4,7 +4,7 @@ using TypeGen.Core.TypeAnnotations;
 namespace Features.Econ.Models;
 
 [ExportTsInterface]
-public class EconTransaction
+public class EconRoundTransaction
 {
     [BsonElement("round")]
     public int Round { get; set; }
@@ -19,4 +19,7 @@ public class EconTransaction
 
     [BsonElement("bid")]
     public int Bid { get; set; }
+
+    [BsonElement("techUpgrades")]
+    public TechUpgrade[] TechUpgrades { get; set; } = [];
 }

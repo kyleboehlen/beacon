@@ -21,11 +21,8 @@ public class Game
     [BsonElement("techDefinitions")]
     public TechDefinition[] TechDefinitions { get; set; } = [];
 
-    [BsonElement("econRounds")]
-    public EconTransaction[] EconRounds { get; set; } = [];
-
-    [BsonElement("techUpgrades")]
-    public TechUpgradeTransaction[] TechUpgrades { get; set; } = [];
+    [BsonElement("econRoundTransactions")]
+    public EconRoundTransaction[] EconRoundTransactions { get; set; } = [];
 
     [BsonElement("createdAt")]
     [BsonDateTimeOptions(Kind = DateTimeKind.Utc)]

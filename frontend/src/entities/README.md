@@ -16,7 +16,7 @@ ships and fleets will follow it.
 | Kind | What it is | Example | Which store | How it changes |
 |---|---|---|---|---|
 | Reference data | What the game was set up with | The locked rules, the tech definitions | `_game` | Never, once the rules are locked |
-| History | What has already happened | Finished econ rounds, bought upgrades | The entity it belongs to (`econ`) | Only by adding to the end |
+| History | What has already happened | Finished econ rounds, each with its tech upgrades | The entity it belongs to (`econ`) | Only by adding to the end |
 | Draft | What the player is entering right now | The econ round open in the wizard | The entity it belongs to (`econ`) | Freely, until it's committed or discarded. `null` when there isn't one |
 | Derived state | Anything worked out from the other three | Current round number, tech levels, CP balance | The entity, or `_game` if it needs more than one store | Never directly: it's a `computed`, not stored |
 
@@ -28,8 +28,9 @@ Three copies break this until #114 is finished. Don't read them or add another:
 Committed transactions never change:
 - Committing a draft adds to the end of the history. No action edits or deletes a committed transaction; `clear()` empties
   the whole store and `hydrate()` replaces the whole history.
-- Every committed transaction is frozen (`Object.freeze`) and typed `readonly`, including after a restore from the browser.
-- `toSnapshot()` returns the history without the draft.
+- Every committed transaction is frozen (`Object.freeze`) and typed `readonly`, including everything inside it (such as an
+  econ round's `techUpgrades`), and including after a restore from the browser.
+- `toSnapshot()` returns a copy of the history, without the draft. The copy isn't frozen; editing it doesn't change the store.
 - Only `_game` calls another store's `hydrate()`. A store may call its own from its persistence `afterHydrate` hook, to
   freeze what the browser restored.
 

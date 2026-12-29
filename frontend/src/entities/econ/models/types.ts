@@ -1,21 +1,24 @@
 export type { TechDefinition } from '@/shared/models/generated/tech-definition'
 export { TechKey } from '@/shared/models/generated/tech-key'
-export type { EconTransaction } from '@/shared/models/generated/econ-transaction'
-export type { TechUpgradeTransaction } from '@/shared/models/generated/tech-upgrade-transaction'
+export type { EconRoundTransaction } from '@/shared/models/generated/econ-round-transaction'
+export type { TechUpgrade } from '@/shared/models/generated/tech-upgrade'
 export type { GetTechDefinitionsResponse } from '@/shared/models/generated/get-tech-definitions-response'
 
-import type { EconTransaction } from '@/shared/models/generated/econ-transaction'
+import type { EconRoundTransaction } from '@/shared/models/generated/econ-round-transaction'
 import type { TechDefinition } from '@/shared/models/generated/tech-definition'
-import type { TechUpgradeTransaction } from '@/shared/models/generated/tech-upgrade-transaction'
+import type { TechUpgrade } from '@/shared/models/generated/tech-upgrade'
 
-export type EconRoundDraft = Omit<EconTransaction, 'round'>
+/** The econ round being entered. It gets its round number when it's committed. */
+export type EconRoundDraft = Omit<EconRoundTransaction, 'round'>
 
-export type StagedUpgrade = Omit<TechUpgradeTransaction, 'round'>
+/** A finished econ round. Neither it nor its upgrades ever change. */
+export interface CommittedEconRound extends Readonly<Omit<EconRoundTransaction, 'techUpgrades'>> {
+  readonly techUpgrades: readonly Readonly<TechUpgrade>[]
+}
 
-/** The committed transactions, which never change. */
+/** The finished econ rounds, oldest first. */
 export interface EconHistory {
-  readonly econRounds: readonly Readonly<EconTransaction>[]
-  readonly techUpgrades: readonly Readonly<TechUpgradeTransaction>[]
+  readonly econRoundTransactions: readonly CommittedEconRound[]
 }
 
 export interface TechStateEntry {

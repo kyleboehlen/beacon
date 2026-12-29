@@ -29,7 +29,7 @@ A committed record of something that happened in a game. It never changes afterw
 _Avoid_: entry, snapshot
 
 **Econ round**:
-One player's **Transactions** for one Economic Phase.
+Everything one player did in one Economic Phase, tech upgrades included, recorded as one **Transaction**.
 _Avoid_: econ turn
 
 **Draft**:
