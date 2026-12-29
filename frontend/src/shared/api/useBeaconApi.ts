@@ -5,6 +5,11 @@ export const useBeaconApi = () => {
   const baseUrl = import.meta.env.VITE_BEACON_API_URL
   const toast = useToast()
 
+  /**
+   * Calls the backend. A failed call shows a toast, unless `onError` is passed.
+   * @param onError Gets the errors instead of the toast. An empty list means we don't know whether the request worked.
+   * @returns The response payload, or `false` if the call failed
+   */
   const beaconApiCall = async <T, R>(
     method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     endpoint: string,
