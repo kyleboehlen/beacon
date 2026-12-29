@@ -23,7 +23,7 @@ List what to extract, its name, its props and variants, and every place that wil
 - A shared component goes in `frontend/src/shared/ui/<name>/`, with its `.vue` file, story, unit test and `index.ts`, like its neighbors. Accessibility is built in.
 - Shared UI knows nothing about the game. A component that does belongs in a feature or widget; `.agents/commands/fsd.md` says which.
 - A shared value is named for its job, not its look, and goes in `main.css`. Not every value needs a name.
-- A set of Tailwind classes for one component, such as its color variants, goes in a `.ts` file beside it, as `frontend/src/shared/lib/utils/README.md` describes.
+- A set of Tailwind classes for one component, such as its color variants, goes in a `.ts` file beside it, written out as complete class names, like `frontend/src/shared/ui/tech-level-tree/palette.ts`.
 - Add only the variants in use today.
 
 ## 4. Move over

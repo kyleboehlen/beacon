@@ -12,7 +12,7 @@ Check these together each time you look at the rendered result:
 - **Spacing:** tight groups, generous separation, more space above a heading than below it. Check computed values.
 - **Type:** prose 45–75 characters wide, clear steps in size and weight, real copy at both screen sizes, nothing overflowing.
 - **Motion:** it explains a change, starts from a visible default, and respects reduced motion.
-- **States:** default, hover, keyboard focus, active, disabled, loading, error and empty, with real content.
+- **States:** default, hover, keyboard focus, active, disabled, loading, error and empty, whichever it can reach, with real content.
 - **Numbers:** tabular numerals wherever values line up or change in place.
 - **Copy:** Beacon's own terms; controls name their action; errors name the problem and the way out.
 - **Coverage:** everything the ticket asked for is there and easy to find.
