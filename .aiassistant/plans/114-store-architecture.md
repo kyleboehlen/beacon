@@ -34,6 +34,8 @@ Every fact in the frontend game state has exactly one owner. `_game` owns refere
 - **Resuming a draft:** if a non-empty draft exists, the econ button reads "Resume Econ Round" and opens the wizard on it. "Cancel Round" is the only way to discard a draft. With no draft, the button reads "New Econ Round" (2026-12-12).
 - **Loading a game clears every store first** (user, 2026-12-23). `loadGame` starts with `clearGame()`, so nothing from another game, drafts included, is left behind.
 - **Players never see the storage mechanism** (user, 2026-12-23). No error handling or UI for a game that can't be restored; starting over gives them a new game.
+- **No handling of old saved data anywhere** (user, 2026-12-24). Nothing is deployed, so no code or test covers a save written by an older version.
+- **Playwright tests get their own PR** (user, 2026-12-26). They wait for #137's setup test, and steps 2–5 don't need to. They still merge before PR C, so they protect the econ flow while PR C reworks `_game`.
 
 ## Docs to update
 | Doc | Change | Step |
@@ -60,8 +62,9 @@ No new elements. Steps 1–4 change `.vue` bindings and one button's label.
 |---|---|---|---|---|
 | Plan — planning docs only, no code | — | `114-store-architecture-plan` | — | standard |
 | A — Remove the `gameStore.econ` facade | 1 | `114-a-remove-econ-facade` | Plan | standard: only forwarding is removed; `_game` coordinates the round commit as before |
-| B — Econ owns its log and draft | 2–6 | `114-b-econ-log-and-draft` | A; step 6 also needs #137 | high: changes how rounds are committed to the transaction history |
-| C — `_game` owns reference data | 7–10 | `114-c-game-reference-data` | B | high: `_game` coordination, and the math behind `cpBalance` |
+| B — Econ owns its log and draft | 2–5 | `114-b-econ-log-and-draft` | A | high: changes how rounds are committed to the transaction history |
+| B2 — Playwright tests for the econ flow | 6 | `114-b2-econ-playwright` | B, and the #137 PR that adds the rules wizard setup test | standard: tests only |
+| C — `_game` owns reference data | 7–10 | `114-c-game-reference-data` | B2 | high: `_game` coordination, and the math behind `cpBalance` |
 
 Each branch is cut from the latest `origin/master` after the previous PR has merged. No stacked PRs.
 
@@ -100,7 +103,7 @@ No step changes the backend, so `beacon-xunit` and `beacon-http-test-dev` get no
 - `useEconStore` public interface — catches round numbering across commits; misses UI
 
 **Automated tests:**
-- `beacon-vitest`: `currentRound` is 1 at first and 2 after one commit; committed rounds and their tech upgrades carry the right round number; a leftover `round` in a draft restored from an older save doesn't override the stamped one.
+- `beacon-vitest`: `currentRound` is 1 at first and 2 after one commit; committed rounds and their tech upgrades carry the right round number.
 - `beacon-playwright`: N/A (step 6 reads the header)
 
 **Accessibility:** binding change only. **Docs:** N/A
@@ -179,7 +182,7 @@ No step changes the backend, so `beacon-xunit` and `beacon-http-test-dev` get no
 
 **Suggested commit message:** #114 Make committed econ transactions immutable
 
-### Step 6 — Playwright tests for reloading and misuse (PR B)
+### Step 6 — Playwright tests for reloading and misuse (PR B2)
 **Goal:** end-to-end tests pin the econ flow before PR C reworks `_game`. Tests only, no app code. If one finds a bug, stop and ask whether to fix it here or ticket it.
 
 **Files:** `frontend/e2e/game-restore.spec.ts` (new), `frontend/e2e/econ-round-misuse.spec.ts` (new), and `frontend/playwright.config.ts` if #137 hasn't already set up a project these specs can join.
@@ -296,7 +299,7 @@ Overspending isn't blocked until #115, so that test belongs there. The full-roun
 ## Definition of done
 Per PR:
 - [ ] `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` all pass
-- [ ] `beacon-playwright` passes (from PR B on)
+- [ ] `beacon-playwright` passes (from PR B2 on)
 - [ ] Manual tests for the PR's steps done by the user
 - [ ] `beacon-code-review` against `origin/master` done; findings fixed, ticketed or waived
 - [ ] Automated PR review (`REVIEW.md`) triaged
@@ -316,3 +319,10 @@ Whole plan (checked on PR C):
 - Carry-over limit (forfeited CP) → #61; refits → #146
 - Overspending, and several levels of one tech per round → #115
 - Correction transactions → #120
+
+## Session handoff
+- **Where:** PR A, branch `114-a-remove-econ-facade`, step 1. The plan PR (#165) is merged. The last committed step is step 1 (0af13b7), on top of master f43f3e9.
+- **Done:** step 1's manual tests passed (2026-12-25), and all three test containers are green. `beacon-code-review` is triaged with nothing to fix in the code; the accessibility findings that predate this PR are comments on #100 and #189.
+- **Next:** the ready stamp, then the push and PR A. After it merges, PR B (steps 2–5).
+- **Waiting on the user:** the push of PR A.
+- **Decided since planning:** compare Kilo's findings with `beacon-code-review` on every code PR. #207 (DevTools panel to load game states) comes after #114 and before #116 in delta's lane. Its backend PR waits for #29, and its storage should be easy to swap for #119's.

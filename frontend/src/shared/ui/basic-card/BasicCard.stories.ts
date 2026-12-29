@@ -166,7 +166,7 @@ export const MultipleCards: Story = {
     components: { BasicCard },
     template: `
       <div class="bg-black p-8">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="grid grid-cols-3 gap-6">
           <BasicCard title="Card 1">
             <p class="text-gray-300">First card content</p>
           </BasicCard>

@@ -10,7 +10,9 @@ The `_game` entity is the **orchestrator** for the entire game. The `_` prefix i
 - Use multiple other stores.
 - Coordinate actions across multiple domains
 - Call actions on other entity stores
-- Expose orchestration facades (for example `gameStore.econ.*`) so UI calls route through `_game`
+
+### ❌ `_game` Store CANNOT:
+- Forward another store's state or actions. Code that needs only one domain calls that entity's store directly.
 
 ### ❌ Other Stores CANNOT:
 - Use multiple stores
@@ -18,10 +20,12 @@ The `_game` entity is the **orchestrator** for the entire game. The `_` prefix i
 - Call actions on other entity stores
 
 ### Key Rule:
-**If an action affects multiple stores, it MUST go through the game store.**
+**If an action affects multiple stores, it MUST go through the game store. If it affects only one, call that entity's store.**
+
+For example, staging a tech upgrade is `econStore.stageUpgrade()`, but committing an econ round also updates the game, so it is `gameStore.commitEconRound()`.
 
 ### Transactions and Derivation
-- UI should write transactions through orchestrator actions (round commits, staged upgrades, rule locking).
+- UI writes drafts (econ round inputs, staged upgrades) through the owning entity's store, and commits rounds and locks rules through `_game`.
 - Derived state should be computed from transaction history and staged transactions, not manually mutated snapshots.
 - `_game` coordinates transaction flows, while domain-specific derived state (for example econ tech state) stays in the owning entity store.
 
