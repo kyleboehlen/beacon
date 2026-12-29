@@ -27,8 +27,8 @@ const seedAttackTech = () => {
 
 const commitAttackUpgrade = () => {
   const econStore = useEconStore()
-  econStore.startDraft()
-  econStore.stageUpgrade(TechKey.Attack, false)
+  econStore.startEconRoundDraft()
+  econStore.stageTechUpgrade(TechKey.Attack)
   useGameStore().commitEconRound()
 }
 
@@ -40,7 +40,7 @@ describe('TechTreeChart', () => {
   it('renders read mode as non-interactive', () => {
     const econStore = seedAttackTech()
     commitAttackUpgrade()
-    const stageSpy = vi.spyOn(econStore, 'stageUpgrade')
+    const stageSpy = vi.spyOn(econStore, 'stageTechUpgrade')
 
     const wrapper = mount(TechTreeChart, {
       props: { mode: 'read' },
@@ -58,8 +58,8 @@ describe('TechTreeChart', () => {
   it('stages upgrade from purchasable node in edit mode', () => {
     const econStore = seedAttackTech()
     commitAttackUpgrade()
-    econStore.startDraft()
-    const stageSpy = vi.spyOn(econStore, 'stageUpgrade')
+    econStore.startEconRoundDraft()
+    const stageSpy = vi.spyOn(econStore, 'stageTechUpgrade')
 
     const wrapper = mount(TechTreeChart, {
       props: { mode: 'edit' },
@@ -71,13 +71,13 @@ describe('TechTreeChart', () => {
     expect(nodes.map(node => node.state)).toEqual(['purchased', 'purchasable'])
 
     tree.vm.$emit('nodeClicked', 1)
-    expect(stageSpy).toHaveBeenCalledWith(TechKey.Attack, false)
+    expect(stageSpy).toHaveBeenCalledWith(TechKey.Attack)
   })
 
   it('does not mark next level as purchasable when an upgrade is already staged', () => {
     const econStore = seedAttackTech()
-    econStore.startDraft()
-    econStore.stageUpgrade(TechKey.Attack, false)
+    econStore.startEconRoundDraft()
+    econStore.stageTechUpgrade(TechKey.Attack)
 
     const wrapper = mount(TechTreeChart, { props: { mode: 'edit' } })
 
@@ -88,9 +88,9 @@ describe('TechTreeChart', () => {
   it('unstages upgrade from staged node in edit mode', () => {
     const econStore = seedAttackTech()
     commitAttackUpgrade()
-    econStore.startDraft()
-    econStore.stageUpgrade(TechKey.Attack, false)
-    const unstageSpy = vi.spyOn(econStore, 'unstageUpgrade')
+    econStore.startEconRoundDraft()
+    econStore.stageTechUpgrade(TechKey.Attack)
+    const unstageSpy = vi.spyOn(econStore, 'unstageTechUpgrade')
 
     const wrapper = mount(TechTreeChart, {
       props: { mode: 'edit' },
@@ -101,6 +101,6 @@ describe('TechTreeChart', () => {
     expect(nodes.map(node => node.state)).toEqual(['purchased', 'staged'])
 
     tree.vm.$emit('nodeClicked', 1)
-    expect(unstageSpy).toHaveBeenCalledWith(TechKey.Attack, false)
+    expect(unstageSpy).toHaveBeenCalledWith(TechKey.Attack)
   })
 })

@@ -24,10 +24,13 @@ Every fact in the frontend game state has exactly one owner. `_game` owns refere
 
 ## Decisions
 - **Four kinds of state.** Reference data is owned by `_game` and doesn't change after the rules lock. The history (called the "log" in some steps written before 2026-12-28) is owned by the domain entity and append-only. The draft is owned by the domain entity and can be edited or discarded. Derived state is `computed` and never stored; when it spans domains, it lives in `_game`.
-- **CP is the running total of transactions.** Anything that moves CP is a transaction: income, purchases, and later refits and the CP forfeited at the start of an econ round. The running total therefore *is* the carry-over. There is no per-round opening balance, no stored carry-over, and no adjustment calculated at the end of a round. A rule that takes CP away adds a transaction. ADR: `docs/adr/0003-cp-is-the-sum-of-transactions.md` (step 8).
+- **CP is the running total of transactions.** Anything that moves CP is recorded in a transaction. An econ round is one transaction, holding its income, its purchases and later the CP forfeited at its start. A refit, between econ rounds, will be its own. The running total therefore *is* the carry-over. There is no per-round opening balance, no stored carry-over, and no adjustment calculated at the end of a round. A rule that takes CP away records it in a transaction. ADR: `docs/adr/0003-cp-is-the-sum-of-transactions.md` (step 8).
 - **CP above 30 is forfeited at the start of an econ round** (user, 2026-12-23; rules 7.1.1 and 7.5.2). The first thing an econ round records is its forfeited amount: whatever the CP balance has above 30, before any income. Refits (9.11.3) happen between econ rounds and are paid from the ordinary CP balance, so a player can finish a round with more than 30 CP to pay for them. There is no refit budget. #114 builds neither; it only guarantees that both can be added as transactions.
 - **Transactions aren't econ-only.** Refits (#146) happen between econ rounds. Nothing in `_game` may assume that every transaction belongs to econ or is written by an econ round commit.
-- **An econ round holds everything that happened in it** (user, 2026-12-28), tech upgrades included, in one `EconRoundTransaction`. Tech gained outside an econ round (capturing a colony, 21.13.5 and 21.13.6; destroying a Doomsday Machine, 29.2) will live in a separate tech store, not in econ's history, and `_game` will work out tech levels from both. Each such gain needs to record which round it came before, because the cost of the next level depends on the order. #114 doesn't build that store. This replaces the separate `techUpgrades` list linked by round number.
+- **An econ round holds the tech bought in it** (user, 2026-12-28 and 2026-12-29), in one `EconRoundTransaction`. Tech gained for free (a space wreck, 6.8; capturing a colony, 21.13.5 and 21.13.6; destroying a Doomsday Machine, 29.2) will live in a separate tech store, not in econ's history, and `_game` will work out tech levels from both.
+  - A space wreck roll is final, so it's its own transaction, saved as soon as the player confirms it (7.2, before any purchase). Cancelling or finishing the econ round doesn't touch it.
+  - Each free gain records a round number and counts before that round's purchases, because the cost of the next level depends on the order.
+  - #114 doesn't build that store; #59 does, with the space wreck step. This replaces the separate `techUpgrades` list linked by round number.
 - **`_game` owns reference data** (`rules`, `techDefinitions`) because several domains need it. Entity stores never read `_game`; `_game` passes data into them.
 - **After the rules lock, `game.rules` is the only source of truth.** `rulesConfigStore` is the rules wizard's draft and is cleared once the lock succeeds.
 - **Separate entity stores, called directly** (user, 2026-12-23). If something touches only one domain, call that entity's store. If it touches more than one, call `_game`. So the `gameStore.econ` facade is removed: it only forwarded calls, and it caused the stale-object bug. This reverses the `_game/README.md` line about orchestration facades. Rejected: keeping the facade (every new econ, ship and fleet action would be written twice), and one store split across files (it loses entity ownership, and parallel lanes would collide in it).
@@ -48,7 +51,7 @@ Every fact in the frontend game state has exactly one owner. `_game` owns refere
 | `frontend/src/entities/README.md` | Remove each line of the "Three copies break this" note as its copy goes: econ's `techDefinitions` in step 7, `_game`'s log in step 9, the locked rules in `rulesConfigStore` in step 10 | 7, 9, 10 |
 | `docs/adr/0003-cp-is-the-sum-of-transactions.md` | New ADR. If 0003 is taken by then, use the next free number | 8 |
 | `frontend/src/entities/_game/README.md` | `_game` owns reference data; CP is the sum of transactions (link the ADR); one derivation of tech levels and spend, so "Transactions and Derivation" no longer says econ tech state stays in econ | 8 |
-| `frontend/src/entities/_game/README.md` | `loadGame`/`toGame`; `_game` holds no copy of an entity's log | 9 |
+| `frontend/src/entities/_game/README.md` | `loadGame`/`toGame`; `_game` holds no copy of an entity's history; the Key Rule's example no longer says committing an econ round also updates the game | 9 |
 | `backend/ProjectStructure.md` | Check that "Game as Orchestrator" still matches the frontend description; change it only if it disagrees | 9 |
 | `frontend/src/entities/_game/README.md` | `game.rules` is the only rules source after the lock | 10 |
 
@@ -65,7 +68,7 @@ No new elements. Steps 1–4 change `.vue` bindings only.
 |---|---|---|---|---|
 | Plan — planning docs only, no code | — | `114-store-architecture-plan` | — | standard |
 | A — Remove the `gameStore.econ` facade | 1 | `114-a-remove-econ-facade` | Plan | standard: only forwarding is removed; `_game` coordinates the round commit as before |
-| B — Econ owns its history and draft | 2–5b | `114-b-econ-log-and-draft` | A | high: changes how rounds are committed to the transaction history, and the shape of the `Game` document |
+| B — Econ owns its history and draft | 2–5c | `114-b-econ-log-and-draft` | A | high: changes how rounds are committed to the transaction history, and the shape of the `Game` document |
 | B2 — Playwright tests for the econ flow | 6 | `114-b2-econ-playwright` | B, and the #137 PR that adds the rules wizard setup test | standard: tests only |
 | C — `_game` owns reference data | 7–10 | `114-c-game-reference-data` | B2 | high: `_game` coordination, and the math behind `cpBalance` |
 
@@ -73,7 +76,7 @@ Each branch is cut from the latest `origin/master` after the previous PR has mer
 
 ## Steps
 
-Only step 5b changes the backend, and only the shape of model classes that no endpoint uses yet, so `beacon-xunit` and `beacon-http-test-dev` get no new tests, and there are no new log lines or API error codes. They must still pass. No step adds a rule-driven value or action, so no ruletips are due.
+Only steps 5b and 5c change the backend, and only the shape of model classes that no endpoint uses yet, so `beacon-xunit` and `beacon-http-test-dev` get no new tests, and there are no new log lines or API error codes. They must still pass. No step adds a rule-driven value or action, so no ruletips are due.
 
 ### Step 1 — Remove the `gameStore.econ` facade (PR A)
 **Goal:** `EconPanel` and `TechTreeChart` call `useEconStore` for econ-only actions and state. Committing a round stays `gameStore.commitEconRound()`. The `econ` object is deleted from `_game`.
@@ -160,6 +163,8 @@ Only step 5b changes the backend, and only the shape of model classes that no en
 **Suggested commit message:** #114 Keep the econ wizard open exactly while a round is in progress
 
 ### Step 5 — Committed transactions never change (PR B)
+*Step 5b replaced this step's two lists with one, and changed the glossary's **Econ round**. The code review after it renamed the store's actions to `startEconRoundDraft`, `discardEconRoundDraft`, `commitEconRoundDraft`, `stageTechUpgrade` and `unstageTechUpgrade`; steps 2 to 5 use the older names.*
+
 **Goal:** `activeRound` becomes `econRoundDraft`, after the glossary's word for it. `commitActiveRound` becomes `commitDraft()`, which appends frozen, `readonly`-typed entries. Add `hydrate({ econRounds, techUpgrades })` (replaces the history, frozen, and leaves the draft alone) and `toSnapshot()` (the history only). `clearEconState` becomes `clear()`. No action edits or deletes a committed entry. Entries restored from the browser are frozen too, through the persistence plugin's `afterHydrate` hook.
 
 **Files:** `useEconStore.ts` + spec, `types.ts` (readonly types), `useGameStore.ts` and `EconPanel.vue` + spec (call sites), `TechTreeChart.spec.ts` (sets up past upgrades by committing them), `frontend/src/entities/README.md`, `GLOSSARY.md`
@@ -205,6 +210,23 @@ Only step 5b changes the backend, and only the shape of model classes that no en
 **Manual tests (user):** N/A. Checked by clicking through the running app with a script in the Playwright container: finish a round with one upgrade, start another and stage a second level of the same tech; the tech tree, "Pending Upgrades" and the CP balance are right in both rounds, and after a reload.
 
 **Suggested commit message:** #114 Keep an econ round's tech upgrades inside the round
+
+### Step 5c — An econ round holds only bought tech (PR B)
+**Goal:** the `spaceWreck` flag goes, because a space wreck's tech will be saved on its own in the tech store (#59; see Decisions). Nothing in the app sets it to true yet. An upgrade is then only its tech, so `techUpgrades` becomes a list of `TechKey` and `TechUpgrade` goes. `stageTechUpgrade(tech)` and `unstageTechUpgrade(tech)` take only the tech, and a tech can be staged once per round. Committed with the fixes from the branch's code review.
+
+**Files:** `EconRoundTransaction.cs`, `TechUpgrade.cs` (deleted), the generated TypeScript types, `useEconStore.ts` + spec, `types.ts`, `useGameStore.ts` + spec, `TechTreeChart.vue` + spec, `EconPanel.spec.ts`, `GLOSSARY.md`, `frontend/src/entities/README.md`
+
+**Seams (pre-agreed):** as in step 5b.
+
+**Automated tests:**
+- `beacon-vitest`: a round's `techUpgrades` lists its techs in the order they were bought; staging a tech twice is refused; unstaging removes only that tech; a committed round and its list are frozen; tech levels and `cpBalance` over several rounds and a draft.
+- `beacon-xunit`, `beacon-http-test-dev`: no new tests; both stay green.
+
+**Accessibility:** N/A · **Docs:** `GLOSSARY.md` (**Econ round**), `entities/README.md`
+
+**Manual tests (user):** N/A. Step 5b's scripted check in the running app is run again.
+
+**Suggested commit message:** #114 Address the code review and drop the space wreck flag
 
 ### Step 6 — Playwright tests for reloading and misuse (PR B2)
 **Goal:** end-to-end tests pin the econ flow before PR C reworks `_game`. Tests only, no app code. If one finds a bug, stop and ask whether to fix it here or ticket it.
@@ -257,7 +279,7 @@ Overspending isn't blocked until #115, so that test belongs there. The full-roun
 **Suggested commit message:** #114 Make _game the only owner of tech definitions
 
 ### Step 8 — One derivation of tech levels and CP (PR C)
-**Goal:** one derivation in `_game` works out each tech's committed level, staged level and CP spent (space wrecks are free). `techState` and `cpBalance` both read it. `cpBalance` is the sum of every committed transaction plus the draft. No numbers change.
+**Goal:** one derivation in `_game` works out each tech's committed level, staged level and CP spent. `techState` and `cpBalance` both read it. `cpBalance` is the sum of every committed transaction plus the draft. No numbers change.
 
 **Files:** `useGameStore.ts` + spec, `docs/adr/0003-cp-is-the-sum-of-transactions.md` (new), `_game/README.md`
 
@@ -265,14 +287,14 @@ Overspending isn't blocked until #115, so that test belongs there. The full-roun
 - `useGameStore.techState` and `useGameStore.cpBalance` — catch wrong costs, levels and totals; miss how they're displayed
 
 **Automated tests:**
-- `beacon-vitest`, characterization first, extending step 5b's test: CP is income minus upgrade costs over several committed rounds, plus the draft's income, minus staged costs; the second upgrade of a tech uses the second cost; staged costs follow the committed ones; space-wreck upgrades cost 0 but still raise the level; committing a draft doesn't change `cpBalance`; the bid doesn't change `cpBalance` (today's behavior; #116 fixes it and changes this test).
+- `beacon-vitest`, characterization first, extending step 5b's test: CP is income minus upgrade costs over several committed rounds, plus the draft's income, minus staged costs; the second upgrade of a tech uses the second cost; staged costs follow the committed ones; committing a draft doesn't change `cpBalance`; the bid doesn't change `cpBalance` (today's behavior; #116 fixes it and changes this test).
 - `beacon-playwright`: step 6 stays green.
 
 **Accessibility:** N/A
 
 **Docs:** `_game/README.md`. The ADR records:
-- the decision: CP is the running total of transactions, and any rule that adds or removes CP does so with a transaction;
-- the consequence: carry-over is the running total, and refits and the CP forfeited at the start of an econ round are transactions;
+- the decision: CP is the running total of transactions, and any rule that adds or removes CP records it in a transaction;
+- the consequence: carry-over is the running total, an econ round is one transaction that includes the CP forfeited at its start, and a refit is its own transaction;
 - the rejected option: an opening and closing balance per round, which stores or recalculates what the log already says and hides where CP went.
 
 **Manual tests (user):**
@@ -345,9 +367,10 @@ Whole plan (checked on PR C):
 - Correction transactions → #120
 
 ## Session handoff
-- **Where:** PR B, branch `114-b-econ-log-and-draft`, step 5b (PR B's last), on top of master 42ec011. The plan PR (#165) and PR A (#214, step 1) are merged. The last committed step is step 5 (4cfc920); the manual tests for steps 2–4 passed (2026-12-28).
-- **Done:** step 5b is implemented test-first and checked in a real browser.
-- **Next:** step 5b's commit, then close #222, since 5b covers the rename. Then bring the branch up to date with master, `beacon-code-review` on the whole branch, the ready stamp, the push and PR B (high risk: CodeRabbit after Kilo's findings are fixed).
-- **Waiting on the user:** step 5b's commit approval.
+- **Where:** PR B, branch `114-b-econ-log-and-draft`, with master a777ad2 merged in (dda34f8). The plan PR (#165) and PR A (#214, step 1) are merged. All of PR B's steps are committed, the last being 5b (66d0573). The user's manual tests for steps 2–4 passed (2026-12-28); steps 5 and 5b were checked in a real browser by script.
+- **Done:** #222 is closed, since 5b covers it. `beacon-code-review` ran on the whole branch and found nothing blocking; its fixes and step 5c are made.
+- **Next:** commit the review fixes and step 5c, review what changed since the first review, then the ready stamp, the push and PR B (high risk: CodeRabbit after Kilo's findings are fixed).
+- **Waiting on the user:** commit approval for the review fixes and step 5c.
+- **For #114's last PR:** add #207 to `roadmap.md`, between #114 and #116.
 - **After #114:** stop and tell Prime; don't start #207. The worktree slots are being renamed. The order stays B2 before C, and alpha finishes #137 (PR D included) first.
 - **Decided since planning:** compare Kilo's findings with `beacon-code-review` on every code PR. #207 (DevTools panel to load game states) comes after #114 and before #116 in delta's lane. Its backend PR waits for #29, and its storage should be easy to swap for #119's.

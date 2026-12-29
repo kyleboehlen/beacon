@@ -23,11 +23,11 @@ describe('EconPanel', () => {
 
   it('shows the wizard with the draft\'s values when there already is a draft', () => {
     const econStore = useEconStore()
-    econStore.startDraft()
+    econStore.startEconRoundDraft()
     econStore.setMineralIncome(7)
     econStore.setColonyIncome(3)
     econStore.setBid(2)
-    econStore.stageUpgrade(TechKey.Attack, false)
+    econStore.stageTechUpgrade(TechKey.Attack)
 
     const wrapper = mount(EconPanel)
 
@@ -36,7 +36,7 @@ describe('EconPanel', () => {
     expect(inputValue('#econ-round-mineral-income')).toBe('7')
     expect(inputValue('#econ-round-colony-income')).toBe('3')
     expect(inputValue('#econ-round-bid')).toBe('2')
-    expect(econStore.econRoundDraft?.techUpgrades).toEqual([{ tech: TechKey.Attack, spaceWreck: false }])
+    expect(econStore.econRoundDraft?.techUpgrades).toEqual([TechKey.Attack])
   })
 
   it('opens the econ round wizard when the button is clicked', async () => {
@@ -79,7 +79,7 @@ describe('EconPanel', () => {
     const wrapper = mount(EconPanel)
     await wrapper.get('#econ-new-round-button').trigger('click')
     await wrapper.get('#econ-round-mineral-income').setValue('7')
-    econStore.stageUpgrade(TechKey.Attack, false)
+    econStore.stageTechUpgrade(TechKey.Attack)
 
     await wrapper.get('#econ-cancel-round-button').trigger('click')
 

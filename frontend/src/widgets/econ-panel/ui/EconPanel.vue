@@ -25,11 +25,11 @@ const parseNonNegativeInt = (input: string) => {
 }
 
 const handleStartRound = () => {
-  econStore.startDraft()
+  econStore.startEconRoundDraft()
 }
 
 const handleCancelRound = () => {
-  econStore.discardDraft()
+  econStore.discardEconRoundDraft()
 }
 
 const handleMineralIncomeChange = (event: Event) => {

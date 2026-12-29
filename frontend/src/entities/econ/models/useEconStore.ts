@@ -15,7 +15,7 @@ import type {
 const toCommitted = (econRound: CommittedEconRound): CommittedEconRound =>
   Object.freeze({
     ...econRound,
-    techUpgrades: Object.freeze(econRound.techUpgrades.map(upgrade => Object.freeze({ ...upgrade }))),
+    techUpgrades: Object.freeze([...econRound.techUpgrades]),
   })
 
 export const useEconStore = defineStore('econ', () => {
@@ -30,8 +30,8 @@ export const useEconStore = defineStore('econ', () => {
     const committedUpgrades = econRoundTransactions.value.flatMap(econRound => econRound.techUpgrades)
     const stagedUpgrades = econRoundDraft.value?.techUpgrades ?? []
     return techDefinitions.value.map(definition => {
-      const committedCount = committedUpgrades.filter(upgrade => upgrade.tech === definition.key).length
-      const stagedCount = stagedUpgrades.filter(upgrade => upgrade.tech === definition.key).length
+      const committedCount = committedUpgrades.filter(tech => tech === definition.key).length
+      const stagedCount = stagedUpgrades.filter(tech => tech === definition.key).length
       return {
         definition,
         currentLevel: definition.startingLevel + committedCount,
@@ -51,7 +51,8 @@ export const useEconStore = defineStore('econ', () => {
     techDefinitions.value = definitions
   }
 
-  const startDraft = () => {
+  /** Starts an empty econ round. If one is already in progress, keeps it as it is. */
+  const startEconRoundDraft = () => {
     if (econRoundDraft.value) return
     econRoundDraft.value = {
       mineralIncome: 0,
@@ -61,50 +62,56 @@ export const useEconStore = defineStore('econ', () => {
     }
   }
 
-  const discardDraft = () => {
+  const discardEconRoundDraft = () => {
     econRoundDraft.value = null
   }
 
-  const requireDraft = (): EconRoundDraft => {
+  // Every action that edits or commits the draft goes through this, so none of them works without one.
+  const requireEconRoundDraft = (): EconRoundDraft => {
     if (!econRoundDraft.value) throw new Error('No econ round in progress')
     return econRoundDraft.value
   }
 
   const setMineralIncome = (value: number) => {
-    requireDraft().mineralIncome = value
+    requireEconRoundDraft().mineralIncome = value
   }
 
   const setColonyIncome = (value: number) => {
-    requireDraft().colonyIncome = value
+    requireEconRoundDraft().colonyIncome = value
   }
 
   const setBid = (value: number) => {
-    requireDraft().bid = value
+    requireEconRoundDraft().bid = value
   }
 
-  const stageUpgrade = (tech: TechKey, spaceWreck: boolean): boolean => {
-    const draft = requireDraft()
-    const isAlreadyStaged = draft.techUpgrades.some(
-      upgrade => upgrade.tech === tech && upgrade.spaceWreck === spaceWreck,
-    )
-    if (isAlreadyStaged) return false
-    draft.techUpgrades.push({ tech, spaceWreck })
+  /**
+   * Buys one level of a tech in the econ round in progress. A round can buy only one level of each tech (rule 9.1).
+   * @returns `false` if that tech is already staged
+   * @throws if no econ round is in progress
+   */
+  const stageTechUpgrade = (tech: TechKey): boolean => {
+    const draft = requireEconRoundDraft()
+    if (draft.techUpgrades.includes(tech)) return false
+    draft.techUpgrades.push(tech)
     return true
   }
 
-  const unstageUpgrade = (tech: TechKey, spaceWreck: boolean) => {
-    const draft = requireDraft()
-    draft.techUpgrades = draft.techUpgrades.filter(
-      upgrade => upgrade.tech !== tech || upgrade.spaceWreck !== spaceWreck,
-    )
+  const unstageTechUpgrade = (tech: TechKey) => {
+    const draft = requireEconRoundDraft()
+    draft.techUpgrades = draft.techUpgrades.filter(stagedTech => stagedTech !== tech)
   }
 
-  const commitDraft = () => {
+  /**
+   * Adds the econ round in progress to the history, where it can't change any more, and clears the draft.
+   * Only `_game` calls this; everything else uses `gameStore.commitEconRound()`.
+   * @throws if no econ round is in progress
+   */
+  const commitEconRoundDraft = () => {
     econRoundTransactions.value = [
       ...econRoundTransactions.value,
-      toCommitted({ round: currentRound.value, ...requireDraft() }),
+      toCommitted({ round: currentRound.value, ...requireEconRoundDraft() }),
     ]
-    discardDraft()
+    discardEconRoundDraft()
   }
 
   /** Replaces the history and leaves the draft alone. */
@@ -116,14 +123,14 @@ export const useEconStore = defineStore('econ', () => {
   const toSnapshot = (): { econRoundTransactions: EconRoundTransaction[] } => ({
     econRoundTransactions: econRoundTransactions.value.map(econRound => ({
       ...econRound,
-      techUpgrades: econRound.techUpgrades.map(upgrade => ({ ...upgrade })),
+      techUpgrades: [...econRound.techUpgrades],
     })),
   })
 
   const clear = () => {
     techDefinitions.value = []
     econRoundTransactions.value = []
-    discardDraft()
+    discardEconRoundDraft()
   }
 
   return {
@@ -134,14 +141,14 @@ export const useEconStore = defineStore('econ', () => {
     currentRound,
     fetchTechDefinitions,
     setTechDefinitions,
-    startDraft,
-    discardDraft,
+    startEconRoundDraft,
+    discardEconRoundDraft,
     setMineralIncome,
     setColonyIncome,
     setBid,
-    stageUpgrade,
-    unstageUpgrade,
-    commitDraft,
+    stageTechUpgrade,
+    unstageTechUpgrade,
+    commitEconRoundDraft,
     hydrate,
     toSnapshot,
     clear,

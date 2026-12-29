@@ -25,7 +25,7 @@ ships and fleets will follow it.
 | Kind | What it is | Example | Which store | How it changes |
 |---|---|---|---|---|
 | Reference data | What the game was set up with | The locked rules, the tech definitions | `_game` | Never, once the rules are locked |
-| History | What has already happened | Finished econ rounds, each with its tech upgrades | The entity it belongs to (`econ`) | Only by adding to the end |
+| History | What has already happened | Finished econ rounds, each with the tech bought in it | The entity it belongs to (`econ`) | Only by adding to the end |
 | Draft | What the player is entering right now | The econ round open in the wizard | The entity it belongs to (`econ`) | Freely, until it's committed or discarded. `null` when there isn't one |
 | Derived state | Anything worked out from the other three | Current round number, tech levels, CP balance | The entity, or `_game` if it needs more than one store | Never directly: it's a `computed`, not stored |
 
@@ -33,6 +33,8 @@ Three copies break this until #114 is finished. Don't read them or add another:
 - econ still stores `techDefinitions`
 - `_game` still copies econ's history
 - `rulesConfigStore` still holds the rules after they are locked
+
+Editing or committing a draft that doesn't exist throws an error. Start one first.
 
 Committed transactions never change:
 - Committing a draft adds to the end of the history. No action edits or deletes a committed transaction; `clear()` empties

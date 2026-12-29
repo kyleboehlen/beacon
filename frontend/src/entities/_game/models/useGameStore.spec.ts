@@ -41,39 +41,38 @@ describe('useGameStore', () => {
     const gameStore = useGameStore()
     const econStore = useEconStore()
 
-    econStore.startDraft()
+    econStore.startEconRoundDraft()
     econStore.setMineralIncome(50)
     econStore.setColonyIncome(5)
-    econStore.stageUpgrade(TechKey.Attack, false)
+    econStore.stageTechUpgrade(TechKey.Attack)
     gameStore.commitEconRound()
 
     // 55 income - 10 for Attack 1
     expect(gameStore.cpBalance).toBe(45)
 
-    econStore.startDraft()
+    econStore.startEconRoundDraft()
     econStore.setMineralIncome(30)
-    econStore.stageUpgrade(TechKey.Attack, false)
-    econStore.stageUpgrade(TechKey.Attack, true)
+    econStore.stageTechUpgrade(TechKey.Attack)
     gameStore.commitEconRound()
 
-    // 45 + 30 income - 20 for Attack 2 - nothing for Attack 3 (space wreck)
+    // 45 + 30 income - 20 for Attack 2
     expect(gameStore.cpBalance).toBe(55)
-    expect(levelsOf(TechKey.Attack)).toEqual({ currentLevel: 3, stagedLevel: 3 })
+    expect(levelsOf(TechKey.Attack)).toEqual({ currentLevel: 2, stagedLevel: 2 })
 
-    econStore.startDraft()
+    econStore.startEconRoundDraft()
     econStore.setMineralIncome(22)
-    econStore.stageUpgrade(TechKey.Attack, false)
-    econStore.stageUpgrade(TechKey.Move, false)
+    econStore.stageTechUpgrade(TechKey.Attack)
+    econStore.stageTechUpgrade(TechKey.Move)
 
-    // 55 + 22 income - 40 for Attack 4 - 20 for Move 2
-    expect(gameStore.cpBalance).toBe(17)
-    expect(levelsOf(TechKey.Attack)).toEqual({ currentLevel: 3, stagedLevel: 4 })
+    // 55 + 22 income - 30 for Attack 3 - 20 for Move 2
+    expect(gameStore.cpBalance).toBe(27)
+    expect(levelsOf(TechKey.Attack)).toEqual({ currentLevel: 2, stagedLevel: 3 })
     expect(levelsOf(TechKey.Move)).toEqual({ currentLevel: 1, stagedLevel: 2 })
 
     gameStore.commitEconRound()
 
-    expect(gameStore.cpBalance).toBe(17)
-    expect(levelsOf(TechKey.Attack)).toEqual({ currentLevel: 4, stagedLevel: 4 })
+    expect(gameStore.cpBalance).toBe(27)
+    expect(levelsOf(TechKey.Attack)).toEqual({ currentLevel: 3, stagedLevel: 3 })
     expect(levelsOf(TechKey.Move)).toEqual({ currentLevel: 2, stagedLevel: 2 })
   })
 })
