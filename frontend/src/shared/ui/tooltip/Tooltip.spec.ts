@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { DOMWrapper, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { h, nextTick, ref } from 'vue'
+import { SideDrawer } from '@/shared/ui/side-drawer'
 import Tooltip from './Tooltip.vue'
 
 describe('Tooltip', () => {
@@ -242,7 +243,7 @@ describe('Tooltip', () => {
     })
 
     it('keeps the key from what is behind it only while open', async () => {
-      // Listens where SideDrawer's focus trap does, and like it from before the tooltip opens
+      // Listens on `document` as the tooltip does, and from before it opens: the hardest listener to get ahead of
       const handleKeydownBehind = vi.fn()
       document.addEventListener('keydown', handleKeydownBehind)
       onTestFinished(() => document.removeEventListener('keydown', handleKeydownBehind))
@@ -254,6 +255,37 @@ describe('Tooltip', () => {
 
       await pressKey('Escape')
       expect(handleKeydownBehind).toHaveBeenCalledOnce()
+    })
+
+    it('closes before the drawer it is in, which closes on the next press', async () => {
+      const drawerWrapper = mount(SideDrawer, {
+        attachTo: document.body,
+        slots: {
+          default: () =>
+            h(Tooltip, null, {
+              default: () => h('button', { type: 'button', id: 'drawer-trigger' }, 'Buy'),
+              content: () => 'Costs 5 CP',
+            }),
+        },
+      })
+      onTestFinished(() => drawerWrapper.unmount())
+      const findDrawer = () => document.querySelector('[role="dialog"]')
+      drawerWrapper.vm.open()
+      await nextTick()
+      // The drawer's focus trap moves focus in one timer tick after it opens
+      await waitMilliseconds(0)
+      const trigger = document.querySelector<HTMLElement>('#drawer-trigger')!
+      trigger.focus()
+      await nextTick()
+      expect(findPopup().isVisible()).toBe(true)
+
+      await pressKey('Escape')
+      expect(findPopup().isVisible()).toBe(false)
+      expect(findDrawer()).not.toBeNull()
+      expect(document.activeElement).toBe(trigger)
+
+      await pressKey('Escape')
+      expect(findDrawer()).toBeNull()
     })
   })
 

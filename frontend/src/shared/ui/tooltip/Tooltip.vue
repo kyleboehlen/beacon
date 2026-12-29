@@ -167,7 +167,7 @@ const handleKeydown = (event: KeyboardEvent) => {
 
 // Listens on `document`, because a hovered trigger usually isn't where focus is, and with `capture`, to get the key
 // before whatever is behind the tooltip does. It only listens while open, so a closed tooltip never takes the key.
-// Presses are caught the same way, as `pointerdown`: a drawer's focus trap can stop a `click` before it gets here.
+// Presses are caught the same way, as `pointerdown`: a dialog's focus trap can stop a `click` before it gets here.
 // The cleanup runs when the popup closes or we unmount.
 watch(isOpen, (openNow, _previous, onCleanup) => {
   if (!openNow) return
