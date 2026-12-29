@@ -51,6 +51,7 @@ describe('Component', () => {
 ### What to Test
 - **DO test:** Behavior, events, computed state changes, user interactions, accessibility attributes
 - **DO NOT test:** Static text content, heading text, declarative markup structure
+  - Exception: the star positions in `StarryBackground` are content (they map a real place), so a test locks them
 - **DO NOT test:** Feature-level components that are primarily declarative (wizard steps like BasicStep, BeaconStep)
 
 ### Patterns

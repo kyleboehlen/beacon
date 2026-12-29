@@ -70,6 +70,12 @@ Repo conventions to apply as written:
 
 Do review `.aiassistant/plans/**`, `.agents/**` and other Markdown: they are rules this repo runs on.
 
+`.agents/skills/impeccable/**` is copied from upstream and stays unchanged, except the "Beacon" section of its `SKILL.md`, which overrides the rest. Review these files for how well they fit Beacon:
+
+- Look for advice that conflicts with Beacon's docs or that the "Beacon" section doesn't cover yet, and for tweaks that would make the guidance fit this codebase better.
+- Suggest each fix as a line for the "Beacon" section, never as an edit to the copied text. Don't comment on upstream's wording, style or typos.
+- Group findings that share a cause into one comment.
+
 ## 5. Sub-agents
 
 - Docs-only, lockfile-only or single-file typo changes: 0 sub-agents, but still check the Docs axis.
