@@ -41,3 +41,6 @@ storybook-static
 
 .pnpm-store
 .pnpm-store/*
+
+# Temporary design options (see .agents/skills/impeccable/SKILL.md)
+src/design-options/

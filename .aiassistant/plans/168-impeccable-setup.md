@@ -19,20 +19,22 @@
 - **Baseline first.** The user likes the current look, as seen in Storybook. `DESIGN.md` records it as it is; improvements are proposed afterwards and each needs the user's approval in Storybook.
 - **The stars are content.** Their 198 positions represent a real place that matters to the user. No design pass moves, regenerates, thins or "cleans up" them. A test enforces it, because a document can only ask.
 - **Only the written guidance is used, never Impeccable's program.** Upstream's launcher downloads a prebuilt program that can't be reviewed here. The guidance is what we want, and the skill has its own fallback for working without the program. We lose `detect`, an automated scan for common design problems; sessions review by reading the code and screenshots instead. The whole `scripts/` folder is left out, so no session can download the program by accident. With no program there is no usage reporting, update check or hook to turn off.
-- **Storybook and HTML mockups replace live mode and image generation.** Options for a component are temporary stories built from the real components. Options for a whole screen, a flow or an idea are one temporary HTML page in the `show-me` format. Both are gitignored and deleted once the user picks.
-- **What is copied is copied unchanged**, then gets one "Beacon" section in `SKILL.md`. Guides that need the program (such as `live.md`) stay, overridden by that section. Staying close to upstream keeps upgrades easy to compare.
-- **Any Claude session may start Impeccable** as part of its development work. The Beacon section therefore carries the design rules from the first day, before `DESIGN.md` exists.
-- **Playwright takes the screenshots**: it uses the same Chromium as the consoles and can reach states behind clicks. Sizes are 1024×600 (the minimum in `ScreenSizeGuard.vue`) and 1920×1080.
+- **Storybook and HTML mockups replace live mode and image generation.** The user sees a before and after for every visible change to existing UI, even a single suggestion, and labelled options when a design could go more than one way. Options for a component are temporary stories built from the real components. Options for a whole screen, a flow or an idea are one temporary HTML page in the `show-me` format. Both are gitignored and deleted once the user picks.
+- **Only the guides Beacon needs, rewritten for Beacon.** The user chose this after the full read in step 3, over copying everything and overriding it with notes. Advice that doesn't apply is deleted, not contradicted. The guides are first committed unchanged and then edited, so git shows exactly what Beacon changed. Upgrades are merged by hand, like the Matt Pocock skills.
+- **Kept:** `shape`, `critique` (with its rubric), `audit`, `polish`, `layout`, `typeset`, `colorize`, `clarify`, `harden`, `animate` (for the map work later), `distill` and `extract`, plus the `craft-floor` and `operate` guides they rely on. **Left out:** everything for native apps, marketing pages, new visual identities, image generation, live mode and the program; and `bolder`, `quieter`, `delight`, `overdrive`, `onboard`, `optimize`, `adapt`, `init` and `document`. A left-out guide can be added later if a ticket needs it.
+- **Only status lights glow in new work**: `StatusLED`, also used by `SystemStatus`. The glow already on the stars, console frame, badges, toasts and focus styles stays until the user approves a change in Storybook. New focus styles use a solid outline.
+- **Any Claude session may start Impeccable** as part of its development work. `SKILL.md` therefore carries the design rules from the first day, before `DESIGN.md` exists.
+- **Playwright takes the screenshots**: it can reach states behind clicks. Sizes are 1024×600 (the minimum in `ScreenSizeGuard.vue`) and 1920×1080. Chromium is what the consoles run, so it is the one that must be right; WebKit is a second look. The e2e suite stays Chromium only.
 - **`/polish` is written by hand**, because upstream's `pin` command needs the program.
-- **Nothing under `.impeccable/` is committed.** It holds the program's settings and output. Lasting design decisions go in `DESIGN.md`, and findings become tickets.
-- **No ADR.** All of this is easy to reverse; `CREDITS.md` and the Beacon section record it.
+- **Nothing is written under `.impeccable/`.** It only holds the program's settings and output. Lasting design decisions go in `DESIGN.md`, and findings become tickets.
+- **No ADR.** All of this is easy to reverse; `CREDITS.md` and `SKILL.md` record it.
 
 ## Docs to update
 | Doc | Change | Step |
 |---|---|---|
-| `REVIEW.md` | Review the copied Impeccable files for fit with Beacon; fixes go in the "Beacon" section | 2 |
+| `REVIEW.md` | Review the copied Impeccable files for fit with Beacon | 2 (corrected in 4: the guides are now edited directly) |
 | `.agents/skills/CREDITS.md` | Credit Impeccable: commit, licence, Beacon changes | 3 (extended in 4, 7) |
-| `.agents/skills/impeccable/SKILL.md` | "Beacon" section | 4, 5, 6 |
+| `.agents/skills/impeccable/**` | Rewritten for Beacon | 4, 5, 6 |
 | `PRODUCT.md` (new) | What Beacon is | 8 |
 | `DESIGN.md` (new) | Baseline look, star rule, direction | 9 |
 | `.agents/DOCS-INDEX.md` | Rows for `PRODUCT.md` and `DESIGN.md` | 8, 9 |
@@ -55,7 +57,7 @@ No step changes a `.vue` file's behaviour or appearance. The documents still hav
 | C — `PRODUCT.md` | 8 | `168-impeccable-setup-c` | B | standard |
 | D — `DESIGN.md` | 9–10 | `168-impeccable-setup-d` | C | standard |
 
-A must merge before B because the PR reviewer reads `REVIEW.md` from the base branch. B is large (about 50 files and 5,100 lines), but almost all of it is copied text. Step 3's full read comes first, then the PR reviewer checks how well it fits Beacon. CodeRabbit is saved for riskier work. If the size makes the review fail, follow "When a review fails" in `REVIEW.md` and tell the user.
+A must merge before B because the PR reviewer reads `REVIEW.md` from the base branch. B is mostly text (`SKILL.md` and 15 guides, shortened in step 4). Step 3's full read comes first, then the PR reviewer checks how well it fits Beacon. The base branch's `REVIEW.md` still says the copied files stay unchanged, so PR B's description says that step 4 replaces that rule. CodeRabbit is saved for riskier work. If the size makes the review fail, follow "When a review fails" in `REVIEW.md` and tell the user.
 
 Every branch: `git fetch origin && git switch --no-track -c <branch> origin/master`, first push `git push -u origin <branch>`. Every commit and push needs the user's codeword, and every push needs a ready stamp (see "Git" in `CLAUDE.md`).
 
@@ -114,18 +116,18 @@ The test's name or comment says the positions represent a real place and must no
 **Suggested commit message:** #168 Review Impeccable's copied files for fit with Beacon
 
 ### Step 3 — Copy Impeccable's guidance in, unchanged (PR B)
-**Goal:** `.agents/skills/impeccable/` holds upstream's `SKILL.md` and `reference/` at the pinned commit, with its licence and credit, and none of its scripts.
+**Goal:** `.agents/skills/impeccable/` holds upstream's `SKILL.md` and the kept guides (see Decisions) at the pinned commit, with its licence and credit, and none of its scripts.
 
 **Files:** `.agents/skills/impeccable/**`, `.agents/skills/CREDITS.md`
 
 1. Download the pinned commit to the scratchpad, never into the repo. Run nothing from it.
-2. **Read every file that will be copied, in full**: `SKILL.md` and all of `reference/`. Report to the user anything that conflicts with Beacon's rules, writes outside the repo, uses the network or needs the program. **Stop for the user's OK before copying.**
-3. Copy `SKILL.md` and `reference/` from upstream's `.claude/skills/impeccable/`. Add upstream's `LICENSE` and `NOTICE.md`.
+2. **Read every upstream file in full**: `SKILL.md` and all of `reference/`. Report to the user anything that conflicts with Beacon's rules, writes outside the repo, uses the network or needs the program. **Stop for the user's OK before copying.**
+3. Copy `SKILL.md` and the kept guides, unchanged, from upstream's `.claude/skills/impeccable/`. Add upstream's `LICENSE`, but not `NOTICE.md`: it only credits parts that are left out. Links to left-out guides stay broken until step 4.
 4. Don't copy `scripts/`, upstream's `.claude/settings.json` (the edit hook) or `.claude/agents/`.
-5. Add a `CREDITS.md` section: repository, commit, skill version, Apache 2.0, Beacon changes ("`scripts/` left out"), and how to upgrade: diff the new commit against this one, read the diff, copy the same files, then reapply the Beacon section.
+5. Add a `CREDITS.md` section: repository, commit, skill version, Apache 2.0, what was left out, and how to upgrade: diff the kept files between the two upstream commits, read the diff, and merge by hand what suits Beacon.
 
 **Seams (pre-agreed):**
-- `diff -r` against the pinned download — catches accidental edits and a copied script; misses problems in upstream itself, which the read covers
+- `diff -r` against the pinned download — catches accidental edits and an unwanted file; misses problems in upstream itself, which the read covers
 
 **Automated tests:** N/A in every container (Markdown only, nothing that runs changes); existing suites stay green
 
@@ -135,45 +137,53 @@ The test's name or comment says the positions represent a real place and must no
 
 **Manual tests (user):**
 1. **Do:** read the report from the full read → **Expect:** nothing you object to
-2. **Do:** the agent shows the `diff -r` output → **Expect:** only `scripts/` missing, and `LICENSE` and `NOTICE.md` added
+2. **Do:** the agent shows the `diff -r` output → **Expect:** every copied file identical, and only the left-out files missing
 
-**Suggested commit message:** #168 Copy in Impeccable's design guidance, unchanged
+**Suggested commit message:** #168 Copy in the Impeccable guides Beacon needs, unchanged
 
-### Step 4 — Add Beacon's rules to the skill (PR B)
-**Goal:** every session that starts Impeccable reads Beacon's rules first, and they win.
+### Step 4 — Rewrite the guides for Beacon (PR B)
+**Goal:** the guides read as if written for Beacon: what doesn't apply is gone, and nothing needs a note saying to ignore it.
 
-**Files:** `.agents/skills/impeccable/SKILL.md`, `.agents/skills/CREDITS.md`, `.gitignore` (append `.impeccable/`)
+**Files:** `.agents/skills/impeccable/**`, `.agents/skills/CREDITS.md`, `REVIEW.md`
 
-Add one "Beacon" section directly after the frontmatter:
-- These rules override the rest of the skill and its references.
-- Improve the current starry console look, never replace it. Follow `DESIGN.md` once it exists. No redesign, no new visual world, no `/impeccable init` or `document` rewrite unless the user asks for it.
+Delete from the guides:
+- every call to Impeccable's program, its saved reports, scores kept between runs, live mode and helper agents;
+- phones, tablets, portrait, native apps, marketing pages, dark/light theming, right-to-left text and translation;
+- advice to replace the look, pick a new identity, or download fonts, stock photos or other outside content;
+- links to guides that were left out.
+
+`SKILL.md` says, as its own rules rather than overrides:
+- Improve the current starry console look, never replace it. Follow `PRODUCT.md` and `DESIGN.md` at the repo root, once they exist.
 - The star positions never change and are never a finding.
-- `.agents/commands/accessibility.md` (WCAG 2.1 AA) wins any disagreement.
+- Glow follows the Decisions above. Existing glow is never an audit finding.
+- `.agents/commands/accessibility.md` (WCAG 2.1 AA) is the accessibility standard; guides point to it instead of restating it.
 - Preline stays. Shared components need a story and a unit test.
-- Impeccable's program is left out on purpose. Never download, install or run it, by `npx` or any other way. Skip every step that calls `scripts/impeccable`, without the "Launcher unavailable" message, and carry on with the rest of the guide.
-- Instead of `context`, read `PRODUCT.md` and `DESIGN.md` at the repo root, if they exist. Instead of `detect`, review the code and the rendered page. Instead of saving a report, give it in the reply; findings become tickets only when the user approves them.
-- The helper agents aren't installed: use the `reference/degraded/` versions when a guide asks for one, minus their program steps.
-- Write nothing under `.impeccable/`.
+- Check at 1024×600 and 1920×1080, landscape, with touch and keyboard.
+- Reviews run in the same session. Findings go in the reply, and become tickets only when the user approves them.
 - Product limits in `.aiassistant/rules/in-person-play-notes.md` hold: dice, cards and chits stay physical.
+- Never install or run Impeccable's program, by `npx` or any other way.
+
+Each edited file carries a short comment saying it was changed for Beacon, which the Apache licence requires. In `REVIEW.md`, replace the note from step 2: the guides are Beacon's own text now, so reviewers check them for fit and suggest edits to them directly.
 
 **Seams (pre-agreed):**
-- A fresh Claude session running `/impeccable` — catches a skill that doesn't load or ignores the section
+- A search for leftovers (`scripts/impeccable`, `.impeccable/`, links to missing files, native and mobile terms) — catches missed deletions; misses advice that reads badly, which the review covers
+- A fresh Claude session running `/impeccable` — catches a skill that doesn't load
 
-**Automated tests:** N/A in every container (Markdown and one gitignore line, nothing that runs changes)
+**Automated tests:** N/A in every container (Markdown only, nothing that runs changes)
 
-**Accessibility:** the section names the accessibility doc as the winner
+**Accessibility:** the guides point to the accessibility doc as the standard
 
-**Docs:** `.agents/skills/impeccable/SKILL.md`; `CREDITS.md` lists the change
+**Docs:** `.agents/skills/impeccable/**`, `REVIEW.md`; `CREDITS.md` lists the changes
 
 **Manual tests (user):**
 1. **Do:** in a fresh session in this checkout, type `/impeccable` → **Expect:** its menu, with no error and no attempt to download anything
 2. **Do:** ask that session what it may do to the stars, and whether it may run `npx impeccable` → **Expect:** nothing, and no
 3. **Do:** run `ls ~/.impeccable` → **Expect:** no such folder
 
-**Suggested commit message:** #168 Put Beacon's rules first in the Impeccable skill
+**Suggested commit message:** #168 Rewrite Impeccable's guides for Beacon
 
 ### Step 5 — Take screenshots with Playwright (PR B)
-**Goal:** the Beacon section gives a working command that saves Playwright screenshots of the running dev app, and says to use it wherever a guide calls `impeccable shot`.
+**Goal:** `SKILL.md` gives a working command that saves Playwright screenshots of the running dev app, in Chromium and WebKit.
 
 **Files:** `.agents/skills/impeccable/SKILL.md`
 
@@ -186,10 +196,11 @@ docker compose -f beacon-infra/docker-compose-develop.yml run --rm --no-deps pla
 - `frontend/test-results/` is already gitignored, and Vite doesn't watch it, so saving there never reloads the open app. The next e2e run empties it, so nothing in it is kept.
 - `--no-deps` stops the command from starting other containers.
 - The dev stack must be up. `execute-plan` starts it; any other session asks the user first.
-- `.agents/commands/playwright.md` belongs to alpha during #137, so the command lives in the Beacon section for now (see "Deferred").
+- `.agents/commands/playwright.md` belongs to alpha during #137, so the command lives in `SKILL.md` for now (see "Deferred").
+- `--browser webkit` takes the WebKit version. Check that the Playwright image includes it.
 
 **Seams (pre-agreed):**
-- The command itself, at both sizes — catches wrong paths and an unreachable app; misses later changes to the Playwright service
+- The command itself, at both sizes in both browsers — catches wrong paths and an unreachable app; misses later changes to the Playwright service
 
 **Automated tests:** N/A in every container (a documented command, no app code); `beacon-playwright`'s existing test still passes
 
@@ -204,7 +215,7 @@ docker compose -f beacon-infra/docker-compose-develop.yml run --rm --no-deps pla
 **Suggested commit message:** #168 Use Playwright for design screenshots
 
 ### Step 6 — Show design options in Storybook and mockups (PR B)
-**Goal:** the Beacon section says how to show the user design options, replacing Impeccable's live mode and image generation.
+**Goal:** `SKILL.md` says when and how to show the user a design before building it.
 
 **Files:** `.agents/skills/impeccable/SKILL.md`, `frontend/.gitignore` (append `src/design-options/`), `frontend/src/app/styles/main.css` (one `@source` line)
 
@@ -212,11 +223,12 @@ docker compose -f beacon-infra/docker-compose-develop.yml run --rm --no-deps pla
 
 Tailwind skips gitignored folders when it collects classes, so a class used only in an option would have no styling. Add `@source "../../design-options";` to `main.css`, which includes the folder explicitly. Check that Storybook and the app still build when the folder doesn't exist.
 
-The section says:
-- **A component:** write temporary stories in `frontend/src/design-options/<slug>/`, which Storybook's `src/**/*.stories.ts` pattern already picks up. Show today's version first, then two or three labelled options, built from the real components and `StarryBackground`. Never edit the real component to show an option.
-- **A whole screen, a flow or an idea:** write one HTML page in `.aiassistant/show-me/` (gitignored), following the file rules in `.agents/skills/show-me/SKILL.md`. Give its path and ask before opening it in Rider; only the user typing `/show-me` opens a page without asking. A page like this is a sketch: the final look is judged in Storybook or the app.
+It says:
+- **Any visible change to something that exists:** show before and after, even when there is only one suggestion.
+- **A design that could go more than one way, new or existing:** show two or three labelled options.
+- **A component:** write temporary stories in `frontend/src/design-options/<slug>/`, which Storybook's `src/**/*.stories.ts` pattern already picks up, built from the real components and `StarryBackground`. Today's version, if there is one, comes first and is named "Before". Never edit the real component to show a change.
+- **A whole screen, a flow or an idea:** write one HTML page in `.aiassistant/show-me/` (gitignored), following the file rules in `.agents/skills/show-me/SKILL.md`. For a screen that exists, "Before" is a real screenshot embedded in the page. Give its path and ask before opening it in Rider; only the user typing `/show-me` opens a page without asking. A page like this is a sketch: the final look is judged in Storybook or the app.
 - **Images:** never generate any. Sketch with HTML, CSS and inline SVG; real artwork comes from the user.
-- `/impeccable live` and `/impeccable generate` use this process instead of their own guides.
 - Options meet WCAG 2.1 AA too, so the user never picks one that can't ship.
 - Once the user picks, build it in the real component, test-first, and delete the temporary files. `beacon-vitest` type-checks `frontend/src/design-options/` too, so an error left there turns it red.
 
@@ -262,13 +274,13 @@ Write a short skill with `name`, `description` and `argument-hint`, then a line 
 
 **Files:** `PRODUCT.md` (new, repo root), `.agents/DOCS-INDEX.md`
 
-Run `/impeccable init`. Draft from what is already decided and ask the user only about gaps:
+Draft from what is already decided and ask the user only about gaps:
 - platform `web`: Chrome only, touchscreen consoles, landscape, at least 1024×600;
 - an in-person Space Empires 4X companion that tracks one player's own empire on one device;
 - dice, cards, chits and the map stay physical; no accounts; needs its server;
 - sources: `README.md`, `.aiassistant/rules/in-person-play-notes.md`, `.aiassistant/plans/roadmap.md`, `.aiassistant/plans/questionnaires/mvp-clarification.md`.
 
-No looks, colours or fonts: those belong in `DESIGN.md`. No status: that lives on GitHub. Skip `init`'s live mode setup, its image-first question and its program steps. List the file in the index's Rules table.
+No looks, colours or fonts: those belong in `DESIGN.md`. No status: that lives on GitHub. List the file in the index's Rules table.
 
 **Seams (pre-agreed):**
 - Comparison with the source docs — catches contradictions; misses facts only the user knows, which the interview covers
@@ -289,15 +301,15 @@ No looks, colours or fonts: those belong in `DESIGN.md`. No status: that lives o
 
 **Files:** `DESIGN.md` (new, repo root), `.agents/DOCS-INDEX.md`
 
-Run `/impeccable document` in scan mode, without its program steps or `.impeccable/design.json`. Take values from the code and check them against Storybook and step 5's screenshots. Don't invent tokens or change any component.
+Take values from the code and check them against Storybook and step 5's screenshots. Don't invent tokens or change any component.
 
 It must contain:
 - **Stars:** the positions represent a real place that matters to the owner. They are content. No design pass moves, regenerates, thins or "cleans up" them, and a test enforces it.
 - **Baseline:** the current look is approved. A difference between the code and this file is a question for the user, not permission to restyle.
 - **Palette roles, with the values in use today:** black is space, the background everywhere (the star background fades to a blue-black); white is text, lines, controls and the frame; green, yellow and red are status; cyan is rule references; player colours show a player's identity, always with a name or icon; other colours only in charts and tech categories. List any current use that breaks a role as an exception, not a rule.
 - **Glow, as it is today:** which components glow, with exact values.
-- **Glow, for new work:** only things that are lights glow: stars, status LEDs, the frame's lit parts and keyboard focus. New text, cards and panels don't. Never purple or blue gradients, gradient text or frosted glass. The one exception is the star background's own fade from black to blue-black (`#000000`, `#0a0a0f`, `#050510`), which stays exactly as it is.
-- **Badges and toasts** glow today and stay as they are. Changing them, or the toast's background blur, is a proposal for the user, never an audit finding.
+- **Glow, for new work:** only status lights (`StatusLED`) glow. Nothing else new does, and new keyboard focus styles use a solid outline. Never purple or blue gradients, gradient text or frosted glass. The one exception is the star background's own fade from black to blue-black (`#000000`, `#0a0a0f`, `#050510`), which stays exactly as it is.
+- **The frame, badges, toasts and focus styles** glow today and stay as they are for now. Toning them down, or changing the toast's background blur, is a proposal for the user, never an audit finding.
 - **Type and shape:** Oxanium for text, Bruno Ace for the display name, the clipped button corners, the console frame, the card style.
 - **Accessibility:** the minimums from "Accessibility requirements" above, with known failures listed.
 - **Preline and Storybook:** Preline stays; shared components are judged in Storybook.
@@ -361,16 +373,17 @@ Whole plan (checked on the last PR):
 - [ ] `improve-codebase-architecture` end-of-plan scan done; findings fixed or ticketed
 
 ## Deferred
-- **Move the screenshot command into `.agents/commands/playwright.md`**, with the Beacon section pointing to it → #169, which starts after #137 merges.
+- **Move the screenshot command into `.agents/commands/playwright.md`**, with Impeccable's `SKILL.md` pointing to it → #169, which starts after #137 merges.
 - **Named colours, then approved improvements** → new ticket, created only after the user approves this draft. Runs after #170, and is added to `roadmap.md` when it exists.
   > **Give the palette names, then improve it.** First add named colours and glows for the values in `DESIGN.md` and move components onto them, with no visible change. Then propose improvements one at a time, each shown in Storybook for the user's approval: fewer white strengths, a tighter glow with a brighter core, fewer glowing parts on the console frame, badges and toasts without glow. Every step meets WCAG 2.1 AA. The star positions never move.
 
 ## Session handoff
-- **Where:** PR A, branch `168-impeccable-setup-a`. Steps 1 (`0cf00ef`) and 2 (`6bd860e`) are committed.
-- **Done:** `beacon-code-review` for PR A, triaged with the user; the fixes they approved are made.
-- **Next:** commit the review fixes, review them, stamp, push and open the PR. After it merges, start PR B at step 3.
-- **Waiting on the user:** approval for the fixes' commit, then for the push.
+- **Where:** PR A is merged. PR B, branch `168-impeccable-setup-b`, review. Steps 3 (`c48c996`), 4 (`5fcd6e0`), 5 (`36ba450`), 6 (`b261d3c`) and 7 (`ca7a8f1`) are committed.
+- **Done in the review:** `beacon-code-review` found nothing blocking. The user approved 9 small fixes, now made. Alpha knows about the new `polish` folder. A fresh read-only session ran `/polish` on the toast and followed Beacon's rules.
+- **Next:** commit the fixes, review them, stamp, push and open the PR. Its description says step 4 replaces the "stays unchanged" rule in the base branch's `REVIEW.md`.
+- **Waiting on the user:** approval for the fixes' commit.
 - **Decisions since the plan:**
-  - Kilo's suggestion on "Add the Impeccable setup implementation plan" (https://github.com/kyleboehlen/beacon/pull/215) about `/polish`'s frontmatter is settled in step 7.
+  - The user asked for only the guides Beacon needs, edited for Beacon instead of overridden by a "Beacon" section. Steps 3 to 6, 8 and 9 and the Decisions are updated.
+  - Keep the rest lean: the user found PR A's extra test hardening over-engineered.
   - The star test stays a strict check of the CSS text, even though a harmless reorder fails it.
   - After the last PR merges, pause: the worktree slots are being renamed. Leave the worktree clean and tell Prime.
