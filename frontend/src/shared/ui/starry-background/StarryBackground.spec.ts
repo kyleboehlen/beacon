@@ -9,10 +9,10 @@ const STAR_MAP_DIGEST = '905e6675501ff91144b84764c6c7a06298f2a2e86800ac9e5b4d528
 
 const PLACEMENT =
   /^(position|inset|top|right|bottom|left|width|height|margin|transform|translate|scale|rotate|zoom|offset)/
-const COLOR = /#\w+|\w+\([^)]*\)/g
+const COLOR = /#\w+|\b(?!inset\b)[a-z-]+(\([^)]*\))?/g
 const COMMA_OUTSIDE_PARENTHESES = /,(?![^(]*\))/
 
-function readPlacementRules() {
+function readStarMap() {
   const styles = source
     .slice(source.indexOf('<style'))
     .replace(/\/\*.*?\*\//gs, '')
@@ -57,7 +57,7 @@ describe('StarryBackground', () => {
   })
 
   it('never moves the stars, because they map a real place', () => {
-    const rules = readPlacementRules()
+    const rules = readStarMap()
     expect(rules.filter(({ selector }) => /^\.stars\d+::before$/.test(selector))).toHaveLength(15)
     expect(rules.flatMap(({ stars }) => stars)).toHaveLength(198)
 

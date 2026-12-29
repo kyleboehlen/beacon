@@ -366,8 +366,11 @@ Whole plan (checked on the last PR):
   > **Give the palette names, then improve it.** First add named colours and glows for the values in `DESIGN.md` and move components onto them, with no visible change. Then propose improvements one at a time, each shown in Storybook for the user's approval: fewer white strengths, a tighter glow with a brighter core, fewer glowing parts on the console frame, badges and toasts without glow. Every step meets WCAG 2.1 AA. The star positions never move.
 
 ## Session handoff
-- **Where:** PR A, branch `168-impeccable-setup-a`, step 2. Step 1 is committed (`0cf00ef`).
-- **Done:** step 2's note is written in `REVIEW.md` section 4.
-- **Next:** commit step 2, run `beacon-code-review` for PR A, stamp, push and open the PR.
-- **Waiting on the user:** reading step 2's note, and its commit approval.
-- **Decisions since the plan:** Kilo's suggestion on PR #215 about `/polish`'s frontmatter is settled in step 7.
+- **Where:** PR A, branch `168-impeccable-setup-a`. Steps 1 (`0cf00ef`) and 2 (`6bd860e`) are committed.
+- **Done:** `beacon-code-review` for PR A, triaged with the user; the fixes they approved are made.
+- **Next:** commit the review fixes, review them, stamp, push and open the PR. After it merges, start PR B at step 3.
+- **Waiting on the user:** approval for the fixes' commit, then for the push.
+- **Decisions since the plan:**
+  - Kilo's suggestion on "Add the Impeccable setup implementation plan" (https://github.com/kyleboehlen/beacon/pull/215) about `/polish`'s frontmatter is settled in step 7.
+  - The star test stays a strict check of the CSS text, even though a harmless reorder fails it.
+  - After the last PR merges, pause: the worktree slots are being renamed. Leave the worktree clean and tell Prime.
