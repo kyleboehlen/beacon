@@ -3,7 +3,14 @@
 Each entity follows a two-layer pattern:
 
 ## `useEntityApi` — API layer
-Raw API calls only. Returns the response payload or `false` on failure. No state, no side effects.
+Raw API calls only. Returns the response payload or `false` on failure. No state.
+
+A failed call shows a toast by default. An API function may accept `onError` and pass it on to `beaconApiCall`. Then no
+toast shows, and `onError` gets the errors, each with its `ErrorCode`.
+
+An empty error list means we don't know whether the request worked: the backend may have saved the data before it
+crashed or the response was lost. Only retry a request that is safe to repeat. Creating a rules template isn't, because
+each call makes a new one.
 
 ## `useEntityStore` — State layer
 Pinia store (composition API). Owns state and actions that operate **only on that entity's own state**. Does not call other stores. See `_game/README.md` for the exception.

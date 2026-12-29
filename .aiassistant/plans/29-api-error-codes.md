@@ -324,10 +324,10 @@ Whole plan (checked on the last PR):
 - Retrying failed saves with `onError` → #119. It must first make saves safe to repeat: a save that looks failed may have worked, and retrying it could store the same thing twice
 
 ## Session handoff
-- **Where:** PR B, branch `29-api-error-codes-b`, worktree `beacon-bravo`. The plan PR (#163) and PR A (#209, steps 1–6) are merged. Step 7 finished but not committed.
-- **Done in step 7:** `beaconApiCall` catches a failed `fetch` and a 200 that isn't JSON, shows the generic toast and returns `false`.
-- **Next action:** once step 7 is committed, start step 8 from the lookahead in `.scratch/plans/29/step-8/`.
-- **Waiting on the user:** the step 7 commit.
+- **Where:** PR B, branch `29-api-error-codes-b`, worktree `beacon-bravo`. The plan PR (#163) and PR A (#209, steps 1–6) are merged. Step 7 (`6121f14`) committed. Step 8, the last in PR B, finished but not committed.
+- **Done in step 8:** `beaconApiCall` takes `onError` in a last options argument. Without it, toasts are unchanged. One test beyond the plan: a 415 whose JSON isn't a `BeaconResponse` gives an empty list.
+- **Next action:** once step 8 is committed, run `beacon-code-review` on PR B against `origin/master`, triage it with the user, run `.agents/scripts/push-ready.sh`, then ask to push and open PR B.
+- **Waiting on the user:** the step 8 commit.
 - **Decided in PR A's review:** the repeated catch blocks and id checks stay as they are. A shared helper for the catch blocks is harder to read.
 - **Plan changed since it merged:** step 6 (`no-store`) added to PR A; the old steps 6–8 are now 7–9. A failed call's outcome is unknown, so step 8 and "Deferred" now limit retries to requests that are safe to repeat.
 - **Running the stack:** started with plain compose, so `backend-dev` runs `dotnet watch`. When its log asks "Do you want to restart your app?", restart the `backend-dev` service.

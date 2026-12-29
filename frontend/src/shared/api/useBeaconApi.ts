@@ -1,7 +1,5 @@
-import { type BeaconResponse } from '@/shared/models'
+import { type BeaconError, type BeaconResponse } from '@/shared/models'
 import { useToast } from '@/shared/lib/composables/useToast'
-
-const unexpectedErrorMessage = 'An unexpected error occurred. Please try again.'
 
 export const useBeaconApi = () => {
   const baseUrl = import.meta.env.VITE_BEACON_API_URL
@@ -11,7 +9,11 @@ export const useBeaconApi = () => {
     method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     endpoint: string,
     body?: T,
+    { onError }: { onError?: (errors: BeaconError[]) => void } = {},
   ): Promise<R | false> => {
+    let errors: BeaconError[] = []
+    let isRejection = false
+
     try {
       const response = await fetch(baseUrl + endpoint, {
         method,
@@ -21,23 +23,25 @@ export const useBeaconApi = () => {
         body: body ? JSON.stringify(body) : undefined,
       })
 
-      if (!response.ok) {
-        toast.error(unexpectedErrorMessage)
-        return false
-      }
-
       const responseJson: BeaconResponse<R> = await response.json()
-      if (!responseJson.success) {
-        responseJson.errors?.forEach(error => toast.error(error.message))
-        return false
-      }
+      if (response.ok && responseJson.success) return responseJson.payload
 
-      return responseJson.payload as R
+      errors = responseJson.errors ?? []
+      isRejection = response.ok
     } catch {
-      // The backend couldn't be reached, or a 200 response wasn't JSON
-      toast.error(unexpectedErrorMessage)
-      return false
+      // The backend couldn't be reached, or the response wasn't JSON
     }
+
+    if (onError) {
+      onError(errors)
+    } else if (isRejection) {
+      errors.forEach(error => toast.error(error.message))
+    } else {
+      // Includes a malformed request (400): its messages are meant for developers, not players
+      toast.error('An unexpected error occurred. Please try again.')
+    }
+
+    return false
   }
 
   return {
