@@ -1,61 +1,37 @@
-# Operate mode depth (and Read notes)
+<!-- Changed for Beacon from Impeccable's original. See .agents/skills/CREDITS.md. -->
 
-When design SERVES the product: app UIs, admin dashboards, settings panels, data tables, tools, authenticated surfaces, anything where the user is in a task. Mode is per surface, not per project: a tool's landing page is still Persuade; a fashion house's documentation is still Read; a docs index is Read, not Persuade. The essentials live in SKILL.md's modes and [craft-floor.md](craft-floor.md); this file is extended depth, written for Operate surfaces. Read surfaces (docs, guides, long-form) take SKILL.md's Read mode plus this file's typography and consistency rules; their prose measure and navigation matter more than component density.
+# Designing for play
 
-## The product slop test
+Beacon is a tool used in the middle of a game. The player should be able to glance at it, trust it, act, and look back at the table. The console frame and stars give it character; the controls inside stay familiar.
 
-Familiarity is often a feature here. The test is whether a category-fluent user can trust the interface immediately or must pause at every subtly-off component.
-
-Product UI's failure mode isn't flatness, it's strangeness without purpose: over-decorated buttons, mismatched form controls, gratuitous motion, display fonts where labels should be, invented affordances for standard tasks. The bar is earned familiarity. The tool should disappear into the task.
+The usual failure isn't a plain interface. It's a strange one: over-decorated buttons, mismatched form controls, motion for its own sake, and invented ways to do standard things.
 
 ## Typography
 
-- **One family is often right.** Product UIs don't need display/body pairing. A well-tuned sans carries headings, buttons, labels, body, data.
-- **Fixed rem scale, not fluid.** Clamp-sized headings don't serve product UI. Users view at consistent DPI, and a fluid h1 that shrinks in a sidebar looks worse, not better.
-- **Tighter scale ratio.** 1.125–1.2 between steps is typical. More type elements here than on brand surfaces; exaggerated contrast creates noise.
-- **Line length still applies for prose** (65–75ch). Data and compact UI can run denser; tables at 120ch+ are fine.
+- Oxanium carries headings, buttons, labels, body text and data. Bruno Ace is only for the display name.
+- Use a fixed rem scale, not `clamp()`. Text then follows Chrome's font-size setting.
+- Keep steps between sizes modest (about 1.125–1.2). Exaggerated contrast adds noise.
+- Prose stays within 65–75 characters. Tables and compact data can run denser.
 
 ## Color
 
-Product defaults to Restrained. A single surface can earn Committed (a dashboard where one category color carries a report, an onboarding flow with a drenched welcome screen), but Restrained is the floor.
-
-- State-rich semantic vocabulary: hover, focus, active, disabled, selected, loading, error, warning, success, info. Standardize these.
-- Accent color used for primary actions, current selection, and state indicators only, not decoration.
-- A second neutral layer for sidebars, toolbars, and panels (slightly cooler or warmer than the content surface).
-
-## Layout
-
-- Responsive behavior is structural (collapse sidebar, responsive table, breakpoint-driven columns), not fluid typography.
+- Color marks actions, the current selection and state, not decoration.
+- Use the same color for the same state everywhere: hover, focus, active, disabled, selected, loading, error, warning, success, info.
+- No heavy color on inactive things.
 
 ## Components
 
-Every interactive component has: default, hover, focus, active, disabled, loading, error. Don't ship with half of these.
-
-- Skeleton states for loading, not spinners in the middle of content.
-- Empty states that teach the interface, not "nothing here."
-- Consistent affordances across the surface. Same button shape. Same form-control vocabulary. Same icon style.
-- Overlays escape their container. An absolutely positioned dropdown inside an `overflow: hidden` or `overflow: auto` ancestor gets clipped; reach for `<dialog>`, the popover API, `position: fixed`, or a portal.
+- Every interactive component has default, hover, focus, active, disabled, loading and error states.
+- Keep the same button shape, form controls and icon style on every screen. If "save" looks different in two places, one is wrong.
+- Use standard controls in standard ways. Reuse `frontend/src/shared/ui/` before building anything.
+- Empty states say what goes there and how to start.
+- For loading, keep the layout in place instead of putting a spinner in the middle of the content.
+- A dropdown inside an `overflow: hidden` or `overflow: auto` parent gets clipped. Use `<dialog>`, the popover API, `position: fixed` or `Teleport`.
+- A modal is the last choice. Try inline or step-by-step first.
 
 ## Motion
 
-- 150–250 ms on most transitions. Users are in flow; don't make them wait for choreography.
-- Motion conveys state, not decoration. State change, feedback, loading, reveal: nothing else.
-- No orchestrated page-load sequences. Product loads into a task; users don't want to watch it load.
+- Most transitions take 150–250 ms and show a change of state.
+- No staged page-load sequences. The player is in the middle of something.
 
-## Product constraints
-
-- Decorative motion that doesn't convey state.
-- Inconsistent component vocabulary across screens. If the "save" button looks different in two places, one is wrong.
-- Display fonts in UI labels, buttons, data.
-- Reinventing standard affordances for flavor (custom scrollbars, weird form controls, non-standard modals).
-- Heavy color or full-saturation accents on inactive states.
-- Modal as first thought. Modals are usually laziness. Exhaust inline / progressive alternatives first.
-
-## Product permissions
-
-Product can afford things brand surfaces can't.
-
-- System fonts and familiar sans defaults.
-- Standard navigation patterns: top bar + side nav, breadcrumbs, tabs, command palettes.
-- Density. Tables with many rows, panels with many labels, dense information when users need it.
-- Consistency over surprise. The same visual vocabulary screen to screen is a virtue; delight is saved for moments, not pages.
+Density is fine when the player needs the information. Consistency beats surprise.

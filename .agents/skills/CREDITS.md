@@ -54,6 +54,8 @@ Only `SKILL.md` and 15 of the guides in `reference/` are here. Left out on purpo
 - the guides for native apps, marketing pages, new visual identities, image generation and live mode
 - `NOTICE.md`, which only credits parts that are left out
 
+Every kept guide was then rewritten and shortened for Beacon: its look, screens, players, components and rules. The calls to Impeccable's program, saved scores, helper agents, phone and portrait layouts, themes, translation and outside content are gone. The commit that first added the files has them unchanged.
+
 To upgrade, compare the kept files between the two upstream commits, read the changes, and merge by hand what suits Beacon. Never run Impeccable's installer.
 
 ## Beacon skills

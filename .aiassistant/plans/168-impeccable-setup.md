@@ -376,10 +376,10 @@ Whole plan (checked on the last PR):
   > **Give the palette names, then improve it.** First add named colours and glows for the values in `DESIGN.md` and move components onto them, with no visible change. Then propose improvements one at a time, each shown in Storybook for the user's approval: fewer white strengths, a tighter glow with a brighter core, fewer glowing parts on the console frame, badges and toasts without glow. Every step meets WCAG 2.1 AA. The star positions never move.
 
 ## Session handoff
-- **Where:** PR A is merged. PR B, branch `168-impeccable-setup-b`, step 3.
-- **Done in step 3:** all 50 upstream files read, nothing malicious found; the kept guides copied unchanged and compared; credits written.
-- **Next:** commit step 3, then rewrite the guides (step 4).
-- **Waiting on the user:** approval for step 3's commit.
+- **Where:** PR A is merged. PR B, branch `168-impeccable-setup-b`, step 4. Step 3 (`c48c996`) is committed.
+- **Done in step 4:** every guide rewritten; no leftovers or broken links; `REVIEW.md` and `CREDITS.md` updated.
+- **Next:** commit step 4, then the screenshot command (step 5).
+- **Waiting on the user:** approval for step 4's commit, and a try of `/impeccable` in a fresh session.
 - **Decisions since the plan:**
   - The user asked for only the guides Beacon needs, edited for Beacon instead of overridden by a "Beacon" section. Steps 3 to 6, 8 and 9 and the Decisions are updated.
   - Keep the rest lean: the user found PR A's extra test hardening over-engineered.

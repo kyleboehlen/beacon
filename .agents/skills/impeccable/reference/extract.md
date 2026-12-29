@@ -1,69 +1,30 @@
-# Extract Flow
+<!-- Changed for Beacon from Impeccable's original. See .agents/skills/CREDITS.md. -->
 
-Identify reusable patterns, components, and design tokens, then extract and consolidate them into the design system for systematic reuse.
+# Extract
 
-## Step 1: Discover the Design System
+Turn repeated UI into shared components or shared values. Nothing changes on screen.
 
-Find the design system, component library, or shared UI directory. Understand its structure: component organization, naming conventions, design token structure, import/export conventions.
+## 1. Find
 
-If no design system exists, do not create one yet. Ask with the AskUserQuestion tool and wait for the answer before continuing. Understand the preferred location and structure first.
+Look in `frontend/src/shared/ui/` and `frontend/src/app/styles/main.css` first: it may already exist. Then look for:
 
-## Step 2: Identify Patterns
+- the same markup used three or more times with the same purpose;
+- the same color, spacing or timing written out in many places;
+- several versions of one idea.
 
-Look for extraction opportunities in the target area:
+Things that look alike but serve different purposes stay separate. Duplication is better than the wrong abstraction.
 
-- **Repeated components**: Similar UI patterns used 3+ times (buttons, cards, inputs)
-- **Hard-coded values**: Colors, spacing, typography, shadows that should be tokens
-- **Inconsistent variations**: Multiple implementations of the same concept
-- **Composition patterns**: Layout or interaction patterns that repeat (form rows, toolbar groups, empty states)
-- **Type styles**: Repeated font-size + weight + line-height combinations
-- **Animation patterns**: Repeated easing, duration, or keyframe combinations
+## 2. Plan
 
-Assess value: only extract things used 3+ times with the same intent. Premature abstraction is worse than duplication.
+List what to extract, its name, its props and variants, and every place that will use it. Match existing names. Show the user the list before building.
 
-## Step 3: Plan Extraction
+## 3. Build
 
-Create a systematic plan:
+- A shared component goes in `frontend/src/shared/ui/<name>/`, with its `.vue` file, story, unit test and `index.ts`, like its neighbors. Accessibility is built in.
+- Shared UI knows nothing about the game. A component that does belongs in its entity or feature.
+- A shared value is named for its job, not its look, and goes in `main.css`. Not every value needs a name.
+- Add only the variants in use today.
 
-- **Components to extract**: Which UI elements become reusable components?
-- **Tokens to create**: Which hard-coded values become design tokens?
-- **Variants to support**: What variations does each component need?
-- **Naming conventions**: Component names, token names, prop names that match existing patterns
-- **Migration path**: How to refactor existing uses to consume the new shared versions
+## 4. Move over
 
-Design systems grow incrementally. Extract what is clearly reusable now, not everything that might someday be reusable.
-
-## Step 4: Extract & Enrich
-
-Build improved, reusable versions:
-
-- **Components**: Clear props API with sensible defaults, proper variants for different use cases, accessibility built in (ARIA, keyboard navigation, focus management), documentation and usage examples
-- **Design tokens**: Clear naming (primitive vs semantic), proper hierarchy and organization, documentation of when to use each token
-- **Patterns**: When to use this pattern, code examples, variations and combinations
-
-## Step 5: Migrate
-
-Replace existing uses with the new shared versions:
-
-- **Find all instances**: Search for the patterns you extracted
-- **Replace systematically**: Update each use to consume the shared version
-- **Test thoroughly**: Ensure visual and functional parity
-- **Delete dead code**: Remove the old implementations
-
-## Step 6: Document
-
-Update design system documentation:
-
-- Add new components to the component library
-- Document token usage and values
-- Add examples and guidelines
-- Update any Storybook or component catalog
-
-**Avoid**:
-- Extract one-off, context-specific implementations without generalization
-- Create components so generic they are useless
-- Extract without considering existing design system conventions
-- Skip proper TypeScript types or prop documentation
-- Create tokens for every single value (tokens should have semantic meaning)
-- Extract things that differ in intent (two buttons that look similar but serve different purposes should stay separate)
-
+Replace every use, one at a time, with tests green in between. Compare before and after in Storybook. Delete the old code, and update any README that describes it.

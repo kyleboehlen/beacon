@@ -70,10 +70,10 @@ Repo conventions to apply as written:
 
 Do review `.aiassistant/plans/**`, `.agents/**` and other Markdown: they are rules this repo runs on.
 
-`.agents/skills/impeccable/**` is copied from upstream and stays unchanged, except the "Beacon" section of its `SKILL.md`, which overrides the rest. Review these files for how well they fit Beacon:
+`.agents/skills/impeccable/**` started as a copy of another project's guides and is now rewritten for Beacon. Review it for how well it fits:
 
-- Look for advice that conflicts with Beacon's docs or that the "Beacon" section doesn't cover yet, and for tweaks that would make the guidance fit this codebase better.
-- Suggest each fix as a line for the "Beacon" section, never as an edit to the copied text. Don't comment on upstream's wording, style or typos.
+- Look for advice that conflicts with Beacon's docs or code, and for tweaks that would make it fit this codebase better. Suggest them as direct edits.
+- Guides that were left out are listed in `.agents/skills/CREDITS.md`; don't suggest adding them back.
 - Group findings that share a cause into one comment.
 
 ## 5. Sub-agents

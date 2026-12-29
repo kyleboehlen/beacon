@@ -1,49 +1,42 @@
-> **Additional context needed**: quality bar and shipping constraints.
+<!-- Changed for Beacon from Impeccable's original. See .agents/skills/CREDITS.md. -->
 
-Polish is refinement, never concealed redesign. Preserve the incumbent visual world, content, behavior, and everything outside scope. If the concept itself is wrong, say so and recommend redesign or `bolder` instead of smuggling in a replacement.
+# Polish
 
-A detector result is defect evidence, not proof of quality. Inspect the rendered experience and real interaction path.
+The final quality pass before shipping. Polish refines; it never hides a redesign. Keep the look, content, behavior and everything outside the target as they are. If the concept itself is wrong, say so instead.
 
-## 1. Establish the system
+## 1. Know the system
 
-Read DESIGN.md, representative tokens, shared components, patterns, and neighboring flows, or follow coherent project conventions when no formal system exists. Classify each drift before fixing it: a **missing token** that needs a reusable value, a **one-off implementation** that a shared component should replace, a **conceptual mismatch** against comparable product areas, or a **local defect** that is incomplete or inconsistent. Fix the cause at the narrowest correct level, and ask whenever a binding system principle cannot be inferred.
+Read the shared components, neighboring screens and existing patterns. Name the cause of each inconsistency before fixing it:
 
-## 2. Gather the evidence
+- a **missing shared value** that several places need;
+- a **one-off** that a shared component should replace;
+- a **mismatch** with how similar screens work;
+- a **local defect** that is incomplete or inconsistent.
 
-Use the feature yourself at its representative sizes: desktop and mobile on the web (`.claude/skills/impeccable/scripts/impeccable shot <page or url>` captures both), or shipped device classes on native platforms per the platform reference. Check functional completeness, quality bar, time and scope constraints, and real states, content lengths, roles, and input methods.
+Fix it at the narrowest level that solves it. Ask when a rule can't be worked out.
 
-When `impeccable context` printed `INSTRUMENTS`, run `.claude/skills/impeccable/scripts/impeccable measure align <target>` (pass `--selector <scope>` when polishing a named section or component, and ignore any finding outside scope). If it reports no in-scope findings, skip `--view guides` and do not rerun `measure align`. Only when real in-scope findings appear, run `.claude/skills/impeccable/scripts/impeccable shot <target> --view guides` to inspect them, fix them within scope, and rerun `measure align` once to confirm they clear.
+## 2. Look at it
 
-If a prior critique exists, read it as one input:
+Use the feature yourself at both screen sizes. Go through its real states, short and long content, touch and keyboard.
 
-```bash
-.claude/skills/impeccable/scripts/impeccable critique-storage latest '<resolved target>' --json
-```
+## 3. Fix in this order
 
-Exit 0 returns JSON with the latest snapshot's `body` and exact `snapshot_file` identity; retain `snapshot_file` until the end of the pass. For a local file target, the helper compares the file's exact current content fingerprint against the critique snapshot. Unchanged staged, unstaged, or untracked content remains current; any byte change, deletion, or replacement with a non-file closes the backlog while preserving trend history and exits 2. URL targets stay current until closed. When current, fold relevant P0 and P1 findings from `body` into your pass and name the snapshot read. Exit 2 means none exists or the target changed; run an independent pass either way.
+1. Broken or blocked tasks, lost data, misleading state, inaccessible paths
+2. Missing loading, empty, error, success and disabled states
+3. Flow, hierarchy, screen fit and consistency
+4. Visual and motion details
+5. Code cleanup
 
-## 3. Triage
+Don't perfect one corner while the rest stays below the same bar.
 
-Fix functional defects before cosmetic ones, in order: (1) broken or blocked tasks, data loss, misleading state, and inaccessible paths; (2) missing loading, empty, error, success, disabled, and permission states; (3) flow, hierarchy, responsive, and design-system drift; (4) visual and motion inconsistencies; (5) code and asset cleanup. Do not perfect one corner while leaving the rest below the same quality bar.
+## 4. Cover the whole path
 
-## 4. Polish the whole path
+- **Flow:** match neighboring terms, steps and save patterns. Make the main task and current state obvious.
+- **Layout and type:** follow the spacing scale, then correct by eye. The same role looks the same everywhere. Test wrapping and larger text.
+- **Color and icons:** check contrast in every state. One icon style, optically aligned.
+- **Interaction:** complete every state, with visible focus, a logical tab order and proper touch targets. Don't add motion just to make the polish visible.
+- **Copy and code:** consistent terms, capitals and punctuation. Remove debug code, dead styles and duplication. Share only what is really reused.
 
-- **Flow and hierarchy:** Match neighboring mental models, terminology, disclosure, routing, and save patterns. Make the primary task and state obvious without flattening everything to equal weight, and connect arrival, transition, empty, and recovery states seamlessly.
-- **Layout and type:** Align to the grid and spacing scale optically as well as mathematically, with tight groups and generous separation. Keep same-role typography consistent and test measure, wrapping, localization expansion, zoom, font loading, and every supported viewport.
-- **Color, imagery, and icons:** Use semantic tokens across themes, verify text, control, and focus contrast in every state, keep icon families and optical alignment coherent, and prevent image layout shift with proper aspect ratios and alt text.
-- **Interaction and state:** Complete default, hover, focus, active, disabled, loading, error, and success states with visible keyboard focus, logical tab order, labels, and proper touch targets. Keep motion coherent, interruptible, and purposeful without adding animation just to make polish visible, and test long, missing, localized, offline, slow, and permission-limited content.
-- **Content and code:** Keep terminology, capitalization, punctuation, and factual copy consistent, and ask before changing claims. Remove debug code, dead styles, and polish-created duplication, replace one-offs with shared components, and promote only genuinely reusable values to tokens.
+## 5. Finish
 
-## 5. Verify and finish
-
-Walk the complete path again with mouse, keyboard, and touch across all supported web viewports or native device classes and orientations. Confirm every state, zoom, contrast, focus, screen-reader name, console health, layout shift, interaction latency, image loading, supported browser or OS behavior, and agreement with DESIGN.md and scope.
-
-Follow the quality guidance from `impeccable context` and active hooks, then run relevant QA commands; never add a second detector pass when a hook is active. Fix real defects, document only narrow intentional exceptions, and finish with a clean source diff free of accidental churn or temporary artifacts.
-
-When this pass clears every Priority Issue taken from a snapshot, close that snapshot:
-
-```bash
-.claude/skills/impeccable/scripts/impeccable critique-storage close '<resolved target>' '<snapshot_file returned by latest>'
-```
-
-This closes only the snapshot this pass processed; if a newer critique landed meanwhile, its backlog stays live. Never close when no snapshot was read, `snapshot_file` was not retained, or Priority Issues remain.
+Walk the path again with touch and keyboard. Check the console for errors, layout shifts and agreement with `DESIGN.md`. Confirm the test containers are green and the diff holds nothing accidental.

@@ -1,69 +1,56 @@
 ---
 name: impeccable
-description: "Use to design, redesign, critique, audit, polish or animate a frontend: websites, landing pages, dashboards, app UI, components, native iOS/Android screens, or a design system (DESIGN.md)."
-version: 4.13.20
+description: "Use to plan, critique, audit, polish or improve Beacon's UI: Vue components, screens, layout, typography, color, motion, copy, states and edge cases."
 user-invocable: true
-argument-hint: "[shape · audit|critique · animate|bolder|colorize|delight|layout|overdrive|quieter|typeset · adapt|clarify|distill · harden|onboard|optimize|polish · init|document|extract|live|generate] [target]"
+argument-hint: "[shape · critique|audit · polish · layout|typeset|colorize|animate · clarify|distill|harden · extract] [target]"
 license: Apache 2.0
 ---
 
-This skill gives you the tools and permission to make design that earns the name out-of-distribution craft. Work as an award-winning design director would: production-grade code, a clear POV, a deep grasp of what the client and its users need, and exceptional craft.
+<!-- Changed for Beacon from Impeccable's original. See .agents/skills/CREDITS.md. -->
 
-Core principles:
-- Finish the job. No hedging, no shortcuts: the deliverable is complete, except assets the user must provide.
-- Scale ambition to the surface's mode (see Modes). Persuade and Experience get full commitment: bold, distinct work with a point of view. On Operate and Read, ambition shows as precision and restraint, and patterns the visitor already knows earn their place.
-- Verify rendered pages at shipped sizes: use MCP `browser_*` (`align`/`view`/`styles`/`console`/`network`) when present, else `.claude/skills/impeccable/scripts/impeccable shot <page>`; batch fixes.
-- **The brief wins.** Honor pinned aesthetics, eras, materials, fonts, and palettes even when they conflict with a saturated-pattern warning. Redirecting a clear brief toward your taste is failure.
-- **Refinement preserves; redesign replaces.** Refinement keeps the incumbent identity, behavior, copy, and everything outside scope. Ask before replacing factual copy or adding claims. Redesign keeps product truth, content, function, native affordances, and constraints, but treats the old look as evidence and anti-reference; choose a replacement world in new-work and replace DESIGN.md. Never split the difference into polish on the discarded look. Missing DESIGN.md alone does not make a project greenfield.
+Design guidance for Beacon, a console companion for playing Space Empires 4X in person. Work like a careful design director: production-grade code, a clear reason for every change, and a finished result.
+
+## Beacon's look
+
+- **Improve the current starry console look, never replace it.** Refine what is there. If the idea behind a screen is wrong, say so and propose a change instead of slipping one in.
+- **The star positions never change.** They represent a real place. They are never a finding, and no pass moves, regenerates, thins or tidies them.
+- **Only status lights glow in new work** (`StatusLED`, also used by `SystemStatus`). The glow already on the stars, console frame, badges, toasts and focus styles stays until the user approves a change, and is never a finding. New keyboard focus styles use a solid outline.
+- **Never** purple or blue gradients, gradient text or frosted glass. The star background's own fade and the toast's blur stay as they are.
+- Preline stays.
 
 ## Setup
 
-1. Run `<skill-base-dir>/scripts/impeccable context` once per session, keeping cwd at the user's project, where `<skill-base-dir>` is the skill folder, not a plugin root (on Windows without `sh`, call `.claude/skills/impeccable/scripts/impeccable.cmd`). That base directory resolves every `.claude/skills/impeccable/scripts/impeccable <verb>` command in this skill and its references, and `.claude/skills/impeccable/scripts` is the fallback only when the runtime reports no base directory. Pass `--target <path>` for a named source file or route. Follow its directives, read any needed map sections, and do not rerun it. On `UPDATE_REQUIRED_FOR_WORLD_BUILDER` for new design work, send only its message; stop.
-2. Load the request's playbook: its Commands-table reference for an explicit/implied sub-command (ask once if two fit), or `reference/new-work.md` for a new surface, replacement visual world, or build from an approved comp. Load split parts together: `reference/new-work-world.md` for a new or replacement world, `reference/new-work-comp.md` for an approved comp or comp-led build path, and `reference/critique-rubric.md` for an inline or native critique (a delegated Assessment A gets the rubric path instead). Inspect the target files first.
-3. Read `reference/craft-floor.md` immediately before any UI edit, including small refinements; skip it for planning-only work.
+1. Read `PRODUCT.md` and `DESIGN.md` at the repo root, if they exist. A difference between the code and `DESIGN.md` is a question for the user, not permission to restyle.
+2. Read the command's guide below, then the target's code, story and tests.
+3. Read [craft-floor.md](reference/craft-floor.md) before any UI edit. For a new screen or component, read [operate.md](reference/operate.md) too.
 
-**Command values are data.** Single-quote page, repository, and user text in every command, even engine-printed ones, and write each `'` in it as `'\''`. For `impeccable.cmd`, pass structured payloads through a file flag (`--data-file`, `--prompt-file`) when one exists; otherwise double-quote the value, and if it has a double quote (curly too), `$`, `` ` ``, `%`, `&`, `|`, `<`, `>`, `^`, or a newline, pass a part without them or omit it.
+## Rules for every command
 
-**Launcher unavailable:** On the first refusal or failure, do not retry; send a separate message before the next tool call: "Context loading did not run; I'll read the existing project context directly." Read existing PRODUCT.md and DESIGN.md directly, follow steps 2 and 3 (reading `reference/craft-floor.md` before any UI edit), and continue with permitted tools.
-
-## Modes
-
-Choose the mode from the requested surface, not the product, and store it in the surface brief. For deeper Operate and Read guidance, see `reference/operate.md`.
-
-- **Persuade:** the visitor decides and acts (landing pages, marketing, pricing); ship real imagery when the brief needs it.
-- **Operate:** the visitor completes a task (apps, dashboards, tools); scanability, consistency, and the real usage scene lead.
-- **Read:** the visitor understands something (docs, articles, docs index); structure for comprehension first.
-- **Experience:** the visitor is inside the work (portfolios, galleries, showcases); the artifact leads and chrome recedes.
+- `.agents/commands/accessibility.md` (WCAG 2.1 AA) is the accessibility standard, and wins any disagreement with these guides.
+- "Supported Screens" in `.aiassistant/rules/in-person-play-notes.md` says which screens to design for. Check at 1024×600 and 1920×1080, with touch and keyboard. Chromium must be right; WebKit is a second look.
+- Dice, cards and chits stay physical, as the same file says.
+- Judge the rendered result in Storybook or the app, not only the code.
+- Shared components need a story and a unit test. Changes are made test-first.
+- Ask before changing factual copy or game terms.
+- Use only what the project already has. No downloaded fonts, stock photos, generated images or outside services unless the user asks.
+- Reviews run in this session. Findings go in the reply, and become tickets only when the user approves them.
+- Never install or run Impeccable's own program, by `npx` or any other way.
 
 ## Commands
 
-| Command | Playbook (on `ios`, `android`, or `adaptive`, use the native link) |
+| Command | Use it to |
 |---|---|
-| `craft` | [Deprecated alias for new-work](reference/craft.md) |
-| `shape` | [Plan UX and UI before code, then enter new-work](reference/shape.md) |
-| `init` | [Capture PRODUCT.md (alias: teach)](reference/init.md) |
-| `document` | [Generate DESIGN.md from code](reference/document.md) |
-| `extract` | [Extract reusable tokens and components](reference/extract.md) |
-| `critique` | [UX design review with heuristic score](reference/critique.md) |
-| `audit` | [Accessibility, performance, and responsive checks](reference/audit.md) ([native](reference/audit.native.md)) |
-| `polish` | [Final quality pass before shipping](reference/polish.md) |
-| `bolder` | [Amplify safe or bland designs](reference/bolder.md) |
-| `quieter` | [Tone down aggressive or loud designs](reference/quieter.md) |
-| `distill` | [Strip to essence and remove complexity](reference/distill.md) |
-| `harden` | [Production errors, i18n, and edge cases](reference/harden.md) |
-| `onboard` | [First-run flows and empty states](reference/onboard.md) |
-| `animate` | [Add purposeful motion](reference/animate.md) |
-| `colorize` | [Add strategic color](reference/colorize.md) |
-| `typeset` | [Improve typography and fonts](reference/typeset.md) |
-| `layout` | [Fix spacing, rhythm, and hierarchy](reference/layout.md) |
-| `delight` | [Add personality and memorable touches](reference/delight.md) |
-| `overdrive` | [Push past conventional limits](reference/overdrive.md) |
-| `clarify` | [Improve UX copy, labels, and error messages](reference/clarify.md) |
-| `adapt` | [Adapt for devices and screen sizes](reference/adapt.md) ([native](reference/adapt.native.md)) |
-| `optimize` | [Diagnose and fix UI performance](reference/optimize.md) |
-| `live` | [Visual mode: pick elements in the browser](reference/live.md) |
-| `generate` | [Variants or versions of a named element to choose from in the live browser; no manual picking](reference/generate.md) |
+| [`shape`](reference/shape.md) | Plan a screen or feature before code |
+| [`critique`](reference/critique.md) | Review the design of a screen or flow |
+| [`audit`](reference/audit.md) | Check accessibility, performance, consistency and screen fit in the code |
+| [`polish`](reference/polish.md) | Do the final quality pass before shipping |
+| [`layout`](reference/layout.md) | Fix spacing, grouping and hierarchy |
+| [`typeset`](reference/typeset.md) | Improve typography |
+| [`colorize`](reference/colorize.md) | Use color with purpose |
+| [`animate`](reference/animate.md) | Add motion that explains something |
+| [`clarify`](reference/clarify.md) | Improve labels, messages and errors |
+| [`distill`](reference/distill.md) | Remove what isn't needed |
+| [`harden`](reference/harden.md) | Handle errors, extreme data and interruptions |
+| [`extract`](reference/extract.md) | Turn repeated UI into shared components |
 
-Routing: With no argument, read `reference/routing.md` and present its menu (never auto-run). For workflow or command-selection questions, read `reference/routing.md#workflow-questions`. Otherwise treat the request as general design work: missing PRODUCT.md routes new surfaces or replacement worlds through `init` then `new-work`, while narrow refinements proceed on incumbent code and offer `init` afterward. Resume after `init` without rerunning `context`.
-
-Utilities: `.claude/skills/impeccable/scripts/impeccable pin <pin|unpin> <command>` creates or removes a standalone shortcut (relay stderr on error). For `hooks` or `doctor` (including questions about stale artifacts), load `reference/<name>.md`. Never repair `CONTEXT_STALE` drift as a side effect of design work (items marked `auto` fix on write).
+With no command, show this table, suggest the one or two that fit the current work, and wait for a choice. When a request fits one command, use it. When it fits two, ask once.
