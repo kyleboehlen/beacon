@@ -51,7 +51,7 @@ The board is **BEACON** (project #2 for `kyleboehlen`). Its Status options are B
 | When | Move to |
 |---|---|
 | Preflight passes, before the first step | **In progress**: the plan's issue, and its parent issue if the parent isn't already In progress |
-| A code PR for the issue is opened (the plan-only PR A leaves the issue in **Ready**) | **In Testing** (manual tests and review triage happen here) |
+| A code PR for the issue is opened (the plan PR leaves the issue in **Ready**) | **In Testing** (manual tests and review triage happen here) |
 | Work resumes on the next PR of a multi-PR plan | Back to **In progress** |
 | The last PR merges | **Done**: the PR body says `Closes #<issue>`, so GitHub closes the issue. Check that the board moved it; if not, move it. |
 
@@ -72,7 +72,7 @@ Before step 1, run a **lookahead** sub-agent (see below) for step 1. Time may ha
 
 ## 2. PR loop
 
-Plans are split into the smallest possible PRs (the plan's PRs table). PR A, the plan itself, has already merged (preflight checks it), so start from the next PR. Work one PR at a time, in merge order:
+Plans are split into the smallest possible PRs (the plan's PRs table). The plan PR has already merged (preflight checks it), so start from the first PR in the table that hasn't merged. Work one PR at a time, in merge order:
 
 1. Wait until the previous PR is merged; Beacon doesn't stack PRs. Then run `git fetch origin` and create the PR's branch yourself from `origin/master` as "Git" in `CLAUDE.md` says, using the branch name in the plan's PRs table. Never `git switch master`: in a dev worktree slot (`docs/worktrees.md`) `master` is checked out in the main checkout, and git refuses to check it out twice.
 2. Run the step loop (section 2.1) for that PR's steps only.
@@ -154,9 +154,9 @@ If the user answers "make it so" (or "mis"), make that one commit. Continue only
 
 ## 4. Pull request (every PR)
 
-1. Once the PR review above is done, do everything "Git" in `CLAUDE.md` asks of a push, ending with `.agents/scripts/push-ready.sh` to stamp the code as committed (the hook blocks a push without the stamp). Then end your message with "Can I push this branch?" on its own line ("Can I push this branch and open the PR?" when it has no PR yet); "make it so" approves it. After fixes from a review (steps 4 and 5 below), review and stamp again before the next push.
+1. Once the PR review above is done, do everything "Git" in `CLAUDE.md` asks of a push, ending with `.agents/scripts/push-ready.sh` to stamp the code as committed (the hook blocks a push without the stamp). Then end your message with "Can I push this branch?" on its own line ("Can I push this branch and open the PR?" when it has no PR yet). After fixes from a review (steps 4 and 5 below), review and stamp again before the next push.
 2. If the branch has no PR, offer to open one with `gh pr create`: title, link to the issue and plan, summary of steps, and the manual tests run. Use `Part of #<issue>` on every PR except the plan's last one, which says `Closes #<issue>`. No attribution lines. Then update the ticket status (see "Ticket status").
-3. Wait for the automated PR review (`REVIEW.md`; it runs on its own when the PR opens and on each push). Read its comments and check (`gh pr view <number> --comments`, `gh pr checks <number>` and `gh api repos/kyleboehlen/beacon/pulls/<number>/comments`). Don't poll in a tight loop. If it didn't run (for example the check says it's out of credits), tell the user and pause. If its check failed without leaving a review, follow "When a review fails" in `REVIEW.md`: check whether other PRs are failing too, and if not, propose the empty retry commit and ask "Can I make this scoped commit?", then "Can I push this branch?" (the ready stamp still holds, since no file changed).
+3. Wait for the automated PR review (`REVIEW.md`; it runs on its own when the PR opens and on each push). Read its comments and check (`gh pr view <number> --comments`, `gh pr checks <number>` and `gh api repos/kyleboehlen/beacon/pulls/<number>/comments`). Don't poll in a tight loop. If it didn't run (for example the check says it's out of credits), tell the user and pause. If its check failed without leaving a review, follow "When a review fails" in `REVIEW.md`.
 4. **Triage first. Don't fix anything yet.** Present a table of every review comment: file:line, its point, and your recommendation (**fix**, **won't fix** with a reason, **question**, or **already handled**). The user decides each one.
 5. You make the fixes the user approves (test-first), then run a verifier on them. Pause and ask "Can I make this scoped commit?"; then review and stamp again (step 1) and ask "Can I push this branch?".
 6. **CodeRabbit, high-risk PRs only.** CodeRabbit reviews are scarce and never run automatically (`.coderabbit.yaml`). Ask for one only when the plan's PRs table marks this PR **high** risk, or when `beacon-code-review` or the automated review found a blocking issue in one of `implementation-plan`'s risk areas (say which, and ask the user first). Ask after the fixes above are pushed, so it reviews the final version once: comment `@coderabbitai review`, wait for the review to land, then triage and fix as in steps 4 and 5.

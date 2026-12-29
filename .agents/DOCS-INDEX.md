@@ -57,7 +57,7 @@ When a change makes an architectural decision, the matching file above is update
 
 ## Test strategies (how tests run here)
 
-This table is the one list of test containers a plan must pass. Every other doc points here instead of listing which containers must pass.
+This table is the one list of test containers a plan must pass. Every other governing doc points here instead of listing which containers must pass.
 
 | File | Container | Required for done | How to read green |
 |---|---|---|---|

@@ -11,7 +11,7 @@ When exploring the codebase, read `GLOSSARY.md` (if it exists) so test names and
 
 ## Beacon: where tests run
 
-Tests in this repo run in Docker containers in watch mode. **Never run `npx vitest` or `dotnet test` directly.** "Red" and "green" mean what the container logs say. Before the first cycle, read the strategy file for every stack the slice touches and follow it, including its test conventions:
+Tests in this repo run in Docker containers (most in watch mode; the table says how to run each). **Never run `npx vitest` or `dotnet test` directly.** "Red" and "green" mean what the container logs say. Before the first cycle, read the strategy file for every stack the slice touches and follow it, including its test conventions:
 
 | Stack | Strategy file | Container | Read results |
 |---|---|---|---|

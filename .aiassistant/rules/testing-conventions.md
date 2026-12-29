@@ -77,6 +77,7 @@ Runs in the `beacon-playwright` container against the dev stack; see `.agents/co
 ### When a Flow Needs a Test
 - A step that adds or changes a user flow adds or updates a Playwright test in the same step
 - A user flow is a path a player completes through the UI that crosses panels or pages, or saves through the API. Behavior inside one component stays in vitest
+- The exception: behavior a real browser shows but jsdom can't (focus moving, Tab order, real key presses) gets a Playwright test even inside one component, and the rest of that component stays in vitest
 
 ### What to Test
 - **DO test:** A user flow end to end through the UI: navigation, form submission, what the user sees after an API call
