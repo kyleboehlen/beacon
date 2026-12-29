@@ -38,9 +38,13 @@ docker inspect "$(docker compose -f beacon-infra/docker-compose-develop.yml ps -
 docker compose -f beacon-infra/docker-compose-develop.yml restart backend-dev
 ```
 
-**Launched with plain compose** (entrypoint `[dotnet watch run --urls http://0.0.0.0:8080]`): `docker compose -f beacon-infra/docker-compose-develop.yml up --build backend-dev` builds the `development` target, which runs `dotnet watch` on the mounted source. Code changes reload on their own; wait for the reload in `docker compose -f beacon-infra/docker-compose-develop.yml logs backend-dev`. `--build` is only needed when `backend/Dockerfile` changes.
+**Launched with plain compose** (entrypoint `[dotnet watch run --urls http://0.0.0.0:8080]`): `docker compose -f beacon-infra/docker-compose-develop.yml up --build backend-dev` builds the `development` target, which runs `dotnet watch` on the mounted source. Code changes reload on their own; wait for the reload in `docker compose -f beacon-infra/docker-compose-develop.yml logs backend-dev`. `--build` is only needed when `backend/Dockerfile` changes. A `.csproj` change (a package added or bumped, including one that arrives by merging master) doesn't reload: `dotnet watch` logs "Restart is needed" and keeps running the old build. Restart the container:
 
-Signs of a stale backend: HTTP failures that contradict the code, such as a JSON error about a `required` property you already removed.
+```bash
+docker compose -f beacon-infra/docker-compose-develop.yml restart backend-dev
+```
+
+Signs of a stale backend: HTTP failures that contradict the code, such as a JSON error about a `required` property you already removed, or "Restart is needed" in the backend logs.
 
 Wait for the backend to be ready by checking logs:
 

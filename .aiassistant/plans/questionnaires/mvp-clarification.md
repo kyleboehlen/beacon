@@ -49,7 +49,7 @@ Replays (maintainer, 2026-12-20, answering a PR #145 review comment): requests *
 - The timestamp only bounds freshness (how long a signed request stays acceptable); it is not a replay guarantee.
 - Duplicates are the endpoint's job: it decides whether a request carries duplicate transactions and rejects them. Saves post the whole game anyway, and #119's save rule already handles this: an identical re-post is a no-op, and a stale or changed history fails the prefix check, so replaying an old save can't roll the game back.
 
-**Follow-up:** not applied yet. Implies: #128 scope is device-key restore only, no export. #128's design must not claim signing prevents replays; retries stay allowed, and duplicate handling lives in each endpoint (for saves, #119's prefix check and idempotent re-post).
+**Follow-up:** the 2026-12-26 decisions were applied on 2026-12-28: #153 (key transfer) closed as not planned, #211 (end-of-game PDF summary) and #212 (remove email) created, `roadmap.md` updated. The rest is not applied yet. Implies: #128 scope is device-key restore only, no export. #128's design must not claim signing prevents replays; retries stay allowed, and duplicate handling lives in each endpoint (for saves, #119's prefix check and idempotent re-post).
 
 ### A2. Will the local server serve HTTPS?
 
