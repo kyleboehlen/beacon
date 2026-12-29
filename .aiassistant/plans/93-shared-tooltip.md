@@ -112,7 +112,7 @@ No step touches the backend or a user flow, so `beacon-xunit`, `beacon-http-test
 **Files:** `Tooltip.vue`, `Tooltip.spec.ts`
 
 **Seams (pre-agreed):**
-- `Tooltip` rendered DOM plus `keydown` on `document` — catches closing and event consumption; misses the real drawer, covered by hand
+- `Tooltip` rendered DOM plus `keydown` on `document` — catches closing and event consumption, also inside the real `SideDrawer`; misses how a browser moves focus, covered by hand
 
 **Automated tests:**
 - `beacon-vitest`: Escape closes it when opened by hover with focus elsewhere, and when opened by focus; focus doesn't move; the key doesn't reach a listener behind it while open; it does when closed; it reopens on the next hover
@@ -313,14 +313,17 @@ Whole plan (checked on the last PR):
 - `TechLevelTree` accessibility, and whether it leaves Preline → #100. Tech tree findings made while executing this plan are added there as comments
 
 ## Session handoff
-- **Where:** PR A, branch `93-shared-tooltip-a` in `beacon-charlie`. Step 1 (open on hover) is committed as `1d564a3`. Step 2 (open on keyboard focus) is committed as `f24ec27`. Its verifier passed before the `:focus-visible` change, which was then checked in Chromium and WebKit. The stories now wrap badges instead of buttons, following the rule of thumb (`d0b2733`). `origin/master` is merged in (`c723bd4`). Step 3 (close on Escape) is committed as `6fbbc3b`, and was checked in Chromium and WebKit; the user did its manual test. Step 4 (click to keep open) is committed as `bdabecf`, and was checked in both browsers by mouse, keyboard and emulated touch. Step 5 (links inside the popup) is committed as `0ca49ba`, and was checked in both browsers. Step 6 (a disabled tab) is committed as `2f4fef2`; the user did its manual tests. `origin/master` is merged in again (`34a9faa`), with [#208 SideDrawer ignores Escape and doesn't trap focus](https://github.com/kyleboehlen/beacon/issues/208) fixed. A test with the real `Tooltip` inside a `SideDrawer` is written but not committed, and the drawer story was checked by keyboard in Chromium and WebKit. Nothing is pushed yet
-- **Next action:** once the drawer test is committed, PR A's review: `beacon-code-review`, all containers with the full frontend suite, Playwright, the Storybook build, then `push-ready.sh`
+- **Where:** PR A, branch `93-shared-tooltip-a` in `beacon-charlie`. Step 1 (open on hover) is committed as `1d564a3`. Step 2 (open on keyboard focus) is committed as `f24ec27`. Its verifier passed before the `:focus-visible` change, which was then checked in Chromium and WebKit. The stories now wrap badges instead of buttons, following the rule of thumb (`d0b2733`). `origin/master` is merged in (`c723bd4`). Step 3 (close on Escape) is committed as `6fbbc3b`, and was checked in Chromium and WebKit; the user did its manual test. Step 4 (click to keep open) is committed as `bdabecf`, and was checked in both browsers by mouse, keyboard and emulated touch. Step 5 (links inside the popup) is committed as `0ca49ba`, and was checked in both browsers. Step 6 (a disabled tab) is committed as `2f4fef2`; the user did its manual tests. `origin/master` is merged in again (`34a9faa`), with [#208 SideDrawer ignores Escape and doesn't trap focus](https://github.com/kyleboehlen/beacon/issues/208) fixed. A test with the real `Tooltip` inside a `SideDrawer` is committed as `c708977`; the user did the drawer story's manual test. PR A's `beacon-code-review` is done and triaged, and its fixes are in the working tree. Nothing is pushed yet
+- **Next action:** once the review fixes are committed, check the containers are green, run `push-ready.sh`, then ask to push and open the PR ("Part of #93"). Its description says that staying open on click is opt-in, unlike the issue's text
 - **After PR B merges:** stop. Don't start another plan or ticket. Leave the worktree clean and tell beacon prime this lane is paused, because prime is replacing the worktree slots with renamed ones
-- **Waiting on the user:** the drawer test's commit, step 5's drawer manual test, and step 2's VoiceOver test
+- **Waiting on the user:** the review fixes' commit, and step 2's VoiceOver test. If VoiceOver reads the story badges badly, give them a role
 - **Decisions since planning:**
   - A tooltip opened by focus stays open while the whole window loses focus, so opening a link in a new tab doesn't lose the user's place
   - Safari doesn't focus a button on click, and hides the focus ring when a script moves focus after a click. A tablist that uses the tooltip has to focus the clicked tab itself and pass `focusVisible: true` when an arrow key moves focus, as the `OnUnavailableTab` story does. `TabsNav` does neither yet
   - The `placement` prop is now `preferredPlacement`, because the popup moves when it doesn't fit
   - A dev warning covers text beside the trigger, which isn't rendered
   - Containers keep their old `node_modules` when rebuilt. After a dependency change, recreate the frontend services with `up -d --build -V --no-deps`; never install into the running `frontend-test`, because its type checker then writes `.js` files into `src`
-  - Step 3 needs a capture `keydown` listener on `document`, and step 4 `pointerdown` for outside clicks: `SideDrawer`'s focus trap intercepts the others
+  - Step 3 needs a capture `keydown` listener on `document`, because `SideDrawer` handles Escape itself and stops it at the dialog. Step 4 needs `pointerdown` for outside clicks, because a focus trap that doesn't allow outside clicks stops `click`
+  - Pressing a plain popup doesn't move focus, or the drawer it was opened from would miss the next Escape. Its text can't be selected with the mouse as a result
+  - A popup closes when its trigger is hidden, such as by a tab or wizard step with `v-show`, or a pinned one would stay on screen
+  - Frontend component props, emits and slots are described with `//` comments, not TSDoc (`.agents/commands/docs.md`)

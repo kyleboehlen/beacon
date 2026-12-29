@@ -67,11 +67,11 @@ Annotations are structured documentation on public/exported members that power I
 
 Uses `/** */` block comments with TSDoc tags. Expected on all public/exported members:
 - Exported functions and composables
-- Component props (via `defineProps` — annotate the interface/type)
-- Component emits (via `defineEmits` — annotate the interface/type)
 - Public store actions and getters
 - Exported utility functions
 - Exported types and interfaces
+
+Component props, emits and slots (`defineProps`, `defineEmits`, `defineSlots`) are the exception: describe them with a plain `//` comment above each one whose name doesn't say enough, not with TSDoc.
 
 ```typescript
 /**

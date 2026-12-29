@@ -144,6 +144,7 @@ const handleClick = () => {
 }
 
 const stopPropagation = (event: Event) => event.stopPropagation()
+const preventDefault = (event: Event) => event.preventDefault()
 
 // Closes a pinned popup when anything but the trigger or the popup is pressed. Without a pin, hover and focus decide.
 const handlePointerDown = (event: PointerEvent) => {
@@ -243,6 +244,14 @@ const TooltipTrigger: FunctionalComponent = (_props, { slots }) => {
 
 const updatePosition = async () => {
   if (!triggerElement.value || !popupElement.value) return
+  // Closes the popup when its trigger stops being displayed, whether the trigger or anything around it was hidden.
+  // Hiding is a layout change, so `autoUpdate` below runs this right away. Otherwise a pinned popup would stay open
+  // until the user dismissed it, and with no trigger to sit beside, it would jump to the corner of the screen.
+  // `checkVisibility` is the browser's own test for this. Older browsers and jsdom don't have it, so they skip this.
+  if (triggerElement.value.checkVisibility?.() === false) {
+    close()
+    return
+  }
   const { x, y } = await computePosition(triggerElement.value, popupElement.value, {
     placement: props.preferredPlacement,
     // Matches the popup's `fixed` class, so x and y are measured from the viewport
@@ -250,7 +259,7 @@ const updatePosition = async () => {
     // Applied in order: leave a gap, switch sides if the popup doesn't fit, then slide it back on screen
     middleware: [
       offset(gapPixels),
-      // Falls back to above or below when neither side of the trigger is wide enough
+      // Tries the opposite side first, then the other two, such as left and right when neither above nor below fits
       flip({ fallbackAxisSideDirection: 'start' }),
       shift({ padding: gapPixels }),
     ],
@@ -318,6 +327,8 @@ onMounted(() => {
         `v-show`, not `v-if`: the trigger's `aria-describedby` needs this element to exist while it's closed.
         The tooltip role must not hold links, so an interactive popup goes without it. It can also sit inside something
         clickable, such as a table row, and a click on its link must not click that too.
+        Pressing any other popup must not move focus (`mousedown` does that): the popup is in the body, so focus would
+        leave the drawer it was opened from, and the drawer would miss the next Escape. Its text can't be selected.
       -->
       <div
         v-show="isOpen"
@@ -330,7 +341,7 @@ onMounted(() => {
         @pointerleave="handlePointerLeave"
         @focusin="handleFocus"
         @focusout="handleBlur"
-        v-on="interactive ? { click: stopPropagation } : {}"
+        v-on="interactive ? { click: stopPropagation } : { mousedown: preventDefault }"
       >
         <slot name="content" />
       </div>

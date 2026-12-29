@@ -215,7 +215,7 @@ export const InsideSideDrawer: Story = {
 
         <SideDrawer ref="drawer">
           <template #header>
-            <h3 id="drawer-header" class="font-bold text-gray-800 dark:text-white">Fleet</h3>
+            <h2 id="drawer-header" class="font-bold text-gray-800 dark:text-white">Fleet</h2>
           </template>
           <div class="bg-black p-12 flex flex-wrap justify-center gap-6">
             <Tooltip>

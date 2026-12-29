@@ -8,7 +8,7 @@ import Tooltip from './Tooltip.vue'
 describe('Tooltip', () => {
   let wrapper: VueWrapper | undefined
 
-  const mountTooltip = (trigger: () => unknown = () => h('button', { type: 'button' }, 'Buy'), props = {}) => {
+  const mountTooltip = (trigger: () => unknown = () => h('button', { type: 'button' }, 'Details'), props = {}) => {
     wrapper = mount(Tooltip, {
       attachTo: document.body,
       props,
@@ -23,6 +23,24 @@ describe('Tooltip', () => {
 
   const waitMilliseconds = async (milliseconds: number) => {
     vi.advanceTimersByTime(milliseconds)
+    await nextTick()
+  }
+
+  // Calls focus() on the element, because trigger('focus') doesn't move focus
+  const focusElement = async (element: HTMLElement | null) => {
+    element?.focus()
+    await nextTick()
+  }
+
+  // jsdom counts all focus as keyboard focus, where a browser tells a mouse click apart
+  const treatFocusAsMouseFocus = (element: Element) => {
+    vi.spyOn(element, 'matches').mockImplementation((selector) => selector !== ':focus-visible')
+  }
+
+  // Presses the key on whatever has focus, the way a keyboard does
+  const pressKey = async (key: string) => {
+    const target = document.activeElement ?? document.body
+    target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
     await nextTick()
   }
 
@@ -87,12 +105,8 @@ describe('Tooltip', () => {
     })
   })
 
-  // Calls focus() and blur() on the element, because trigger('focus') doesn't move focus
   describe('Focus', () => {
-    const focusTrigger = async () => {
-      findTrigger().element.focus()
-      await nextTick()
-    }
+    const focusTrigger = () => focusElement(findTrigger().element)
 
     const blurTrigger = async () => {
       findTrigger().element.blur()
@@ -119,8 +133,7 @@ describe('Tooltip', () => {
 
     it('closes when the pointer leaves a trigger that was focused by a click', async () => {
       mountTooltip()
-      // jsdom counts all focus as keyboard focus, where a browser tells a mouse click apart
-      vi.spyOn(findTrigger().element, 'matches').mockImplementation((selector) => selector !== ':focus-visible')
+      treatFocusAsMouseFocus(findTrigger().element)
       await findTrigger().trigger('pointerenter')
       await focusTrigger()
 
@@ -152,10 +165,8 @@ describe('Tooltip', () => {
     })
 
     it('closes when focus moves to something inside the trigger', async () => {
-      mountTooltip(() => h('div', { tabindex: '0' }, h('button', { type: 'button' }, 'Buy')))
-      const outerTrigger = findTrigger().element.parentElement
-      outerTrigger?.focus()
-      await nextTick()
+      mountTooltip(() => h('div', { tabindex: '0' }, h('button', { type: 'button' }, 'Details')))
+      await focusElement(findTrigger().element.parentElement)
       expect(findPopup().isVisible()).toBe(true)
 
       await focusTrigger()
@@ -189,12 +200,6 @@ describe('Tooltip', () => {
   })
 
   describe('Escape', () => {
-    const pressKey = async (key: string) => {
-      const target = document.activeElement ?? document.body
-      target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
-      await nextTick()
-    }
-
     it('closes a hovered tooltip while focus is elsewhere', async () => {
       const input = document.body.appendChild(document.createElement('input'))
       onTestFinished(() => input.remove())
@@ -211,8 +216,7 @@ describe('Tooltip', () => {
 
     it('closes a focused tooltip without moving focus', async () => {
       mountTooltip()
-      findTrigger().element.focus()
-      await nextTick()
+      await focusElement(findTrigger().element)
       expect(findPopup().isVisible()).toBe(true)
 
       await pressKey('Escape')
@@ -263,7 +267,7 @@ describe('Tooltip', () => {
         slots: {
           default: () =>
             h(Tooltip, null, {
-              default: () => h('button', { type: 'button', id: 'drawer-trigger' }, 'Buy'),
+              default: () => h('button', { type: 'button', id: 'drawer-trigger' }, 'Details'),
               content: () => 'Costs 5 CP',
             }),
         },
@@ -274,9 +278,8 @@ describe('Tooltip', () => {
       await nextTick()
       // The drawer's focus trap moves focus in one timer tick after it opens
       await waitMilliseconds(0)
-      const trigger = document.querySelector<HTMLElement>('#drawer-trigger')!
-      trigger.focus()
-      await nextTick()
+      const trigger = document.querySelector<HTMLElement>('#drawer-trigger')
+      await focusElement(trigger)
       expect(findPopup().isVisible()).toBe(true)
 
       await pressKey('Escape')
@@ -287,15 +290,27 @@ describe('Tooltip', () => {
       await pressKey('Escape')
       expect(findDrawer()).toBeNull()
     })
+
+    // Focus would go to the page behind a drawer, where the drawer can't hear the next Escape
+    it('keeps focus where it is when the popup is pressed', async () => {
+      mountTooltip()
+      await findTrigger().trigger('pointerenter')
+
+      // A browser moves focus on `mousedown` unless it's cancelled, which jsdom doesn't imitate
+      const mouseDown = new MouseEvent('mousedown', { bubbles: true, cancelable: true })
+      findPopup().element.dispatchEvent(mouseDown)
+
+      expect(mouseDown.defaultPrevented).toBe(true)
+    })
   })
 
   describe('Staying open on click', () => {
     const mountStayingOpen = (trigger?: () => unknown) => mountTooltip(trigger, { staysOpenOnClick: true })
 
-    // Sends what a browser sends for a mouse click, in order. The focus isn't `:focus-visible`, which jsdom can't tell.
+    // Sends what a browser sends for a mouse click, in order
     const clickWithMouse = async () => {
       const trigger = findTrigger()
-      vi.spyOn(trigger.element, 'matches').mockImplementation((selector) => selector !== ':focus-visible')
+      treatFocusAsMouseFocus(trigger.element)
       await trigger.trigger('pointerenter')
       await trigger.trigger('pointerdown')
       trigger.element.focus()
@@ -376,7 +391,7 @@ describe('Tooltip', () => {
 
     it('stays open after a keyboard click when focus leaves', async () => {
       mountStayingOpen()
-      findTrigger().element.focus()
+      await focusElement(findTrigger().element)
       // Browsers turn Enter and Space on a button into a click, which jsdom doesn't
       await findTrigger().trigger('click')
 
@@ -389,8 +404,7 @@ describe('Tooltip', () => {
     it('no longer stays open once Escape has closed it', async () => {
       mountStayingOpen()
       await clickWithMouse()
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
-      await nextTick()
+      await pressKey('Escape')
       expect(findPopup().isVisible()).toBe(false)
 
       await findTrigger().trigger('pointerenter')
@@ -399,9 +413,23 @@ describe('Tooltip', () => {
       expect(findPopup().isVisible()).toBe(false)
     })
 
+    it('closes when the trigger is hidden, such as by a tab change', async () => {
+      mountStayingOpen()
+      await clickWithMouse()
+      await leaveTrigger()
+      expect(findPopup().isVisible()).toBe(true)
+
+      // jsdom has no layout, so it has neither `checkVisibility` nor the size change a browser reports
+      Object.assign(findTrigger().element, { checkVisibility: () => false })
+      window.dispatchEvent(new Event('resize'))
+      await nextTick()
+
+      expect(findPopup().isVisible()).toBe(false)
+    })
+
     it("still runs the trigger's own click handler", async () => {
       const handleClick = vi.fn()
-      mountStayingOpen(() => h('button', { type: 'button', onClick: handleClick }, 'Buy'))
+      mountStayingOpen(() => h('button', { type: 'button', onClick: handleClick }, 'Details'))
 
       await clickWithMouse()
 
@@ -415,7 +443,7 @@ describe('Tooltip', () => {
         isTriggerShown.value = false
       }
       mountStayingOpen(() =>
-        isTriggerShown.value ? h('button', { type: 'button', onClick: removeTrigger }, 'Buy') : [],
+        isTriggerShown.value ? h('button', { type: 'button', onClick: removeTrigger }, 'Details') : [],
       )
       vi.spyOn(console, 'warn').mockImplementation(() => {})
 
@@ -450,11 +478,6 @@ describe('Tooltip', () => {
       new DOMWrapper(document.getElementById(findTrigger().attributes('aria-describedby') ?? ''))
 
     const findLink = () => new DOMWrapper(document.querySelector('a'))
-
-    const focusElement = async (element: HTMLElement | null) => {
-      element?.focus()
-      await nextTick()
-    }
 
     const focusLink = async () => {
       await focusElement(findTrigger().element)
@@ -521,8 +544,7 @@ describe('Tooltip', () => {
 
     it('closes when the pointer leaves after a mouse click focused a link inside', async () => {
       mountInteractive()
-      // jsdom counts all focus as keyboard focus, where a browser tells a mouse click apart
-      vi.spyOn(findLink().element, 'matches').mockImplementation((selector) => selector !== ':focus-visible')
+      treatFocusAsMouseFocus(findLink().element)
       await findTrigger().trigger('pointerenter')
       await focusElement(findLink().element)
       expect(findInteractivePopup().isVisible()).toBe(true)
@@ -586,7 +608,7 @@ describe('Tooltip', () => {
 
     it('keeps its own listeners', async () => {
       const handlePointerEnter = vi.fn()
-      mountTooltip(() => h('button', { type: 'button', onPointerenter: handlePointerEnter }, 'Buy'))
+      mountTooltip(() => h('button', { type: 'button', onPointerenter: handlePointerEnter }, 'Details'))
 
       await findTrigger().trigger('pointerenter')
 
@@ -606,7 +628,7 @@ describe('Tooltip', () => {
     })
 
     it('keeps a description the trigger already has', () => {
-      mountTooltip(() => h('button', { type: 'button', 'aria-describedby': 'existing-hint' }, 'Buy'))
+      mountTooltip(() => h('button', { type: 'button', 'aria-describedby': 'existing-hint' }, 'Details'))
 
       const descriptionIds = findTrigger().attributes('aria-describedby')?.split(' ')
 
@@ -655,7 +677,7 @@ describe('Tooltip', () => {
 
     it('closes when the trigger is removed while hovered', async () => {
       const isTriggerShown = ref(true)
-      mountTooltip(() => (isTriggerShown.value ? h('button', { type: 'button' }, 'Buy') : []))
+      mountTooltip(() => (isTriggerShown.value ? h('button', { type: 'button' }, 'Details') : []))
       vi.spyOn(console, 'warn').mockImplementation(() => {})
       await findTrigger().trigger('pointerenter')
 
@@ -672,11 +694,11 @@ describe('Tooltip', () => {
 
     it.each([
       ['is missing', () => []],
-      ['is only text', () => 'Buy'],
-      ['is more than one element', () => [h('button', 'Buy'), h('button', 'Sell')]],
-      ['cannot take focus', () => h('span', 'Buy')],
-      ['is disabled', () => h('button', { disabled: true }, 'Buy')],
-      ['has text beside it', () => ['Cost: ', h('button', 'Buy')]],
+      ['is only text', () => 'Details'],
+      ['is more than one element', () => [h('button', 'Details'), h('button', 'More')]],
+      ['cannot take focus', () => h('span', 'Details')],
+      ['is disabled', () => h('button', { disabled: true }, 'Details')],
+      ['has text beside it', () => ['Cost: ', h('button', 'Details')]],
     ])('warns when the trigger %s', (_reason, trigger) => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
@@ -686,10 +708,10 @@ describe('Tooltip', () => {
     })
 
     it.each([
-      ['a button', () => h('button', { type: 'button' }, 'Buy')],
+      ['a button', () => h('button', { type: 'button' }, 'Details')],
       ['a roving tab', () => h('button', { type: 'button', role: 'tab', tabindex: '-1' }, 'Econ')],
       ['a focusable span', () => h('span', { tabindex: '0' }, 'Level 2')],
-      ['whitespace beside the trigger', () => [' ', h('button', 'Buy'), '\n']],
+      ['whitespace beside the trigger', () => [' ', h('button', 'Details'), '\n']],
     ])('does not warn about %s', (_description, trigger) => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
