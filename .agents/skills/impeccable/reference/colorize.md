@@ -26,7 +26,6 @@ Color in Beacon has jobs. Use it to show action, selection, state and identity, 
 
 - Reuse the exact values already used for the same role.
 - Keep the main action easy to find, and don't spend its color on decoration.
-- On a colored surface, tint secondary text from that color instead of using gray.
 - Prefer a solid color over stacked transparent layers, where contrast depends on what is behind.
 - In charts, also tell series apart by lightness, shape, pattern or label.
 

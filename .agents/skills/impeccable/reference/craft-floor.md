@@ -2,7 +2,7 @@
 
 # Craft floor
 
-The minimum for any UI edit. `DESIGN.md` wins where it says something different.
+The minimum for any UI edit. `DESIGN.md` wins where it says something different, except on accessibility.
 
 ## Verify
 
@@ -10,7 +10,7 @@ Check these together each time you look at the rendered result:
 
 - **Contrast:** body and placeholder text at least 4.5:1; large text and control edges at least 3:1. On a colored surface, tint secondary text from that color instead of using gray.
 - **Spacing:** tight groups, generous separation, more space above a heading than below it. Check computed values.
-- **Type:** prose 65–75 characters wide, clear steps in size and weight, real copy at both screen sizes, nothing overflowing.
+- **Type:** prose 45–75 characters wide, clear steps in size and weight, real copy at both screen sizes, nothing overflowing.
 - **Motion:** it explains a change, starts from a visible default, and respects reduced motion.
 - **States:** default, hover, keyboard focus, active, disabled, loading, error and empty, with real content.
 - **Numbers:** tabular numerals wherever values line up or change in place.

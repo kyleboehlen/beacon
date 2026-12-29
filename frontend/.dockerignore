@@ -5,6 +5,7 @@ dist-ssr
 storybook-static
 coverage
 test-results
+src/design-options
 playwright-report
 .wrangler
 .idea

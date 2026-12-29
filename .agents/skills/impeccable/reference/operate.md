@@ -11,7 +11,7 @@ The usual failure isn't a plain interface. It's a strange one: over-decorated bu
 - Oxanium carries headings, buttons, labels, body text and data. Bruno Ace is only for the display name.
 - Use a fixed rem scale, not `clamp()`. Text then follows Chrome's font-size setting.
 - Keep steps between sizes modest (about 1.125–1.2). Exaggerated contrast adds noise.
-- Prose stays within 65–75 characters. Tables and compact data can run denser.
+- Tables and compact data can run denser than prose.
 
 ## Color
 
@@ -21,7 +21,7 @@ The usual failure isn't a plain interface. It's a strange one: over-decorated bu
 
 ## Components
 
-- Every interactive component has default, hover, focus, active, disabled, loading and error states.
+- Every interactive component has default, hover, focus and active states. Add disabled, loading and error only where they can happen.
 - Keep the same button shape, form controls and icon style on every screen. If "save" looks different in two places, one is wrong.
 - Use standard controls in standard ways. Reuse `frontend/src/shared/ui/` before building anything.
 - Empty states say what goes there and how to start.
@@ -31,7 +31,7 @@ The usual failure isn't a plain interface. It's a strange one: over-decorated bu
 
 ## Motion
 
-- Most transitions take 150–250 ms and show a change of state.
+- Transitions are short and show a change of state. [animate.md](animate.md) has the timings.
 - No staged page-load sequences. The player is in the middle of something.
 
 Density is fine when the player needs the information. Consistency beats surprise.

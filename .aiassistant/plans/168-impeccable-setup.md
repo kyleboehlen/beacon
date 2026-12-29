@@ -378,10 +378,10 @@ Whole plan (checked on the last PR):
   > **Give the palette names, then improve it.** First add named colours and glows for the values in `DESIGN.md` and move components onto them, with no visible change. Then propose improvements one at a time, each shown in Storybook for the user's approval: fewer white strengths, a tighter glow with a brighter core, fewer glowing parts on the console frame, badges and toasts without glow. Every step meets WCAG 2.1 AA. The star positions never move.
 
 ## Session handoff
-- **Where:** PR A is merged. PR B, branch `168-impeccable-setup-b`, step 7. Steps 3 (`c48c996`), 4 (`5fcd6e0`), 5 (`36ba450`) and 6 (`b261d3c`) are committed.
-- **Done in step 7:** the `/polish` shortcut and its credit. A fresh read-only session ran it on the toast: it loaded `impeccable` and the polish guide, followed Beacon's rules and edited nothing.
-- **Next:** commit step 7, tell alpha about the new `polish` folder, then review PR B, triage, stamp and push.
-- **Waiting on the user:** approval for step 7's commit.
+- **Where:** PR A is merged. PR B, branch `168-impeccable-setup-b`, review. Steps 3 (`c48c996`), 4 (`5fcd6e0`), 5 (`36ba450`), 6 (`b261d3c`) and 7 (`ca7a8f1`) are committed.
+- **Done in the review:** `beacon-code-review` found nothing blocking. The user approved 9 small fixes, now made. Alpha knows about the new `polish` folder. A fresh read-only session ran `/polish` on the toast and followed Beacon's rules.
+- **Next:** commit the fixes, review them, stamp, push and open the PR. Its description says step 4 replaces the "stays unchanged" rule in the base branch's `REVIEW.md`.
+- **Waiting on the user:** approval for the fixes' commit.
 - **Decisions since the plan:**
   - The user asked for only the guides Beacon needs, edited for Beacon instead of overridden by a "Beacon" section. Steps 3 to 6, 8 and 9 and the Decisions are updated.
   - Keep the rest lean: the user found PR A's extra test hardening over-engineered.

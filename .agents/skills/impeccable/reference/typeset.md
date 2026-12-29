@@ -19,9 +19,9 @@ Name the roles the screen needs and how they should differ. Use as few as make t
 
 - Size text in rem, so it follows Chrome's font-size setting.
 - Body text is at least 1rem, unless a dense table or label needs less.
-- Prose stays within 45–75 characters. Longer lines need more line height.
+- Give longer lines more line height.
 - Light text on black needs slightly more line height and tracking than dark text on white.
-- Use weights that `main.css` actually sets up, so the browser doesn't fake them.
+- `main.css` sets up Oxanium only at weight 400, so the browser may be faking the heavier weights in use. Leave them as they are; changing them is a question for the user.
 - Use tabular numerals (`tabular-nums`) for CP, quantities and tables.
 - Separate paragraphs with space or an indent, not both.
 - Use `text-balance` on headings and `text-pretty` on body text. In a column too narrow for either, shorten the copy.

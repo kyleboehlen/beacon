@@ -26,7 +26,7 @@ Design guidance for Beacon, a console companion for playing Space Empires 4X in 
 
 ## Rules for every command
 
-- `.agents/commands/accessibility.md` (WCAG 2.1 AA) is the accessibility standard, and wins any disagreement with these guides.
+- `.agents/commands/accessibility.md` (WCAG 2.1 AA) is the accessibility standard, and wins any disagreement with these guides or `DESIGN.md`.
 - "Supported Screens" in `.aiassistant/rules/in-person-play-notes.md` says which screens to design for. Check at 1024×600 and 1920×1080, with touch and keyboard. Chromium must be right; WebKit is a second look.
 - Dice, cards and chits stay physical, as the same file says.
 - Judge the rendered result in Storybook or the app, not only the code.
