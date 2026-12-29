@@ -19,7 +19,7 @@
 - **Baseline first.** The user likes the current look, as seen in Storybook. `DESIGN.md` records it as it is; improvements are proposed afterwards and each needs the user's approval in Storybook.
 - **The stars are content.** Their 198 positions represent a real place that matters to the user. No design pass moves, regenerates, thins or "cleans up" them. A test enforces it, because a document can only ask.
 - **Only the written guidance is used, never Impeccable's program.** Upstream's launcher downloads a prebuilt program that can't be reviewed here. The guidance is what we want, and the skill has its own fallback for working without the program. We lose `detect`, an automated scan for common design problems; sessions review by reading the code and screenshots instead. The whole `scripts/` folder is left out, so no session can download the program by accident. With no program there is no usage reporting, update check or hook to turn off.
-- **Storybook and HTML mockups replace live mode and image generation.** Options for a component are temporary stories built from the real components. Options for a whole screen, a flow or an idea are one temporary HTML page in the `show-me` format. Both are gitignored and deleted once the user picks.
+- **Storybook and HTML mockups replace live mode and image generation.** The user sees a before and after for every visible change to existing UI, even a single suggestion, and labelled options when a design could go more than one way. Options for a component are temporary stories built from the real components. Options for a whole screen, a flow or an idea are one temporary HTML page in the `show-me` format. Both are gitignored and deleted once the user picks.
 - **Only the guides Beacon needs, rewritten for Beacon.** The user chose this after the full read in step 3, over copying everything and overriding it with notes. Advice that doesn't apply is deleted, not contradicted. The guides are first committed unchanged and then edited, so git shows exactly what Beacon changed. Upgrades are merged by hand, like the Matt Pocock skills.
 - **Kept:** `shape`, `critique` (with its rubric), `audit`, `polish`, `layout`, `typeset`, `colorize`, `clarify`, `harden`, `animate` (for the map work later), `distill` and `extract`, plus the `craft-floor` and `operate` guides they rely on. **Left out:** everything for native apps, marketing pages, new visual identities, image generation, live mode and the program; and `bolder`, `quieter`, `delight`, `overdrive`, `onboard`, `optimize`, `adapt`, `init` and `document`. A left-out guide can be added later if a ticket needs it.
 - **Only status lights glow in new work**: `StatusLED`, also used by `SystemStatus`. The glow already on the stars, console frame, badges, toasts and focus styles stays until the user approves a change in Storybook. New focus styles use a solid outline.
@@ -215,7 +215,7 @@ docker compose -f beacon-infra/docker-compose-develop.yml run --rm --no-deps pla
 **Suggested commit message:** #168 Use Playwright for design screenshots
 
 ### Step 6 — Show design options in Storybook and mockups (PR B)
-**Goal:** `SKILL.md` says how to show the user design options.
+**Goal:** `SKILL.md` says when and how to show the user a design before building it.
 
 **Files:** `.agents/skills/impeccable/SKILL.md`, `frontend/.gitignore` (append `src/design-options/`), `frontend/src/app/styles/main.css` (one `@source` line)
 
@@ -224,8 +224,10 @@ docker compose -f beacon-infra/docker-compose-develop.yml run --rm --no-deps pla
 Tailwind skips gitignored folders when it collects classes, so a class used only in an option would have no styling. Add `@source "../../design-options";` to `main.css`, which includes the folder explicitly. Check that Storybook and the app still build when the folder doesn't exist.
 
 It says:
-- **A component:** write temporary stories in `frontend/src/design-options/<slug>/`, which Storybook's `src/**/*.stories.ts` pattern already picks up. Show today's version first, then two or three labelled options, built from the real components and `StarryBackground`. Never edit the real component to show an option.
-- **A whole screen, a flow or an idea:** write one HTML page in `.aiassistant/show-me/` (gitignored), following the file rules in `.agents/skills/show-me/SKILL.md`. Give its path and ask before opening it in Rider; only the user typing `/show-me` opens a page without asking. A page like this is a sketch: the final look is judged in Storybook or the app.
+- **Any visible change to something that exists:** show before and after, even when there is only one suggestion.
+- **A design that could go more than one way, new or existing:** show two or three labelled options.
+- **A component:** write temporary stories in `frontend/src/design-options/<slug>/`, which Storybook's `src/**/*.stories.ts` pattern already picks up, built from the real components and `StarryBackground`. Today's version, if there is one, comes first and is named "Before". Never edit the real component to show a change.
+- **A whole screen, a flow or an idea:** write one HTML page in `.aiassistant/show-me/` (gitignored), following the file rules in `.agents/skills/show-me/SKILL.md`. For a screen that exists, "Before" is a real screenshot embedded in the page. Give its path and ask before opening it in Rider; only the user typing `/show-me` opens a page without asking. A page like this is a sketch: the final look is judged in Storybook or the app.
 - **Images:** never generate any. Sketch with HTML, CSS and inline SVG; real artwork comes from the user.
 - Options meet WCAG 2.1 AA too, so the user never picks one that can't ship.
 - Once the user picks, build it in the real component, test-first, and delete the temporary files. `beacon-vitest` type-checks `frontend/src/design-options/` too, so an error left there turns it red.
@@ -376,10 +378,10 @@ Whole plan (checked on the last PR):
   > **Give the palette names, then improve it.** First add named colours and glows for the values in `DESIGN.md` and move components onto them, with no visible change. Then propose improvements one at a time, each shown in Storybook for the user's approval: fewer white strengths, a tighter glow with a brighter core, fewer glowing parts on the console frame, badges and toasts without glow. Every step meets WCAG 2.1 AA. The star positions never move.
 
 ## Session handoff
-- **Where:** PR A is merged. PR B, branch `168-impeccable-setup-b`, step 5. Steps 3 (`c48c996`) and 4 (`5fcd6e0`) are committed.
-- **Done in step 5:** the screenshot command is in `SKILL.md`, tried on the title page, dashboard, open menu and a story, at both sizes in Chromium and WebKit.
-- **Next:** commit step 5, then the design options (step 6).
-- **Waiting on the user:** approval for step 5's commit, and a try of `/impeccable` in a fresh session.
+- **Where:** PR A is merged. PR B, branch `168-impeccable-setup-b`, step 6. Steps 3 (`c48c996`), 4 (`5fcd6e0`) and 5 (`36ba450`) are committed.
+- **Done in step 6:** the design options section and the `@source` line, tried with a throwaway story and sketch (both deleted); the app and Storybook build without the folder.
+- **Next:** commit step 6, then `/polish` (step 7).
+- **Waiting on the user:** approval for step 6's commit, and a try of `/impeccable` in a fresh session.
 - **Decisions since the plan:**
   - The user asked for only the guides Beacon needs, edited for Beacon instead of overridden by a "Beacon" section. Steps 3 to 6, 8 and 9 and the Decisions are updated.
   - Keep the rest lean: the user found PR A's extra test hardening over-engineered.

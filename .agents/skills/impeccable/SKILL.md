@@ -49,6 +49,21 @@ docker compose -f beacon-infra/docker-compose-develop.yml run --rm --no-deps pla
 - For a state behind a click, write a throwaway script in `frontend/test-results/screenshots/` that imports `chromium` or `webkit` from `@playwright/test`, and run it with `node` in place of `pnpm exec playwright screenshot`.
 - Pictures land in `frontend/test-results/screenshots/`, which git ignores and the next e2e run empties. Look at every picture before drawing conclusions from it.
 
+## Showing design changes
+
+Show the user the design before building it in the real component:
+
+- **Any visible change to something that exists:** show before and after, even when there is only one suggestion.
+- **A design that could go more than one way, new or existing:** show two or three labelled options instead of picking one.
+
+How to show it:
+
+- **A component:** write temporary stories in `frontend/src/design-options/<slug>/`, built from the real components on `StarryBackground`. Today's version, if there is one, comes first and is named "Before". Never edit the real component to show a change.
+- **A whole screen, a flow or an idea:** write one HTML page in `.aiassistant/show-me/`, following "Write the file" in `.agents/skills/show-me/SKILL.md`. For a screen that exists, "Before" is a real screenshot embedded in the page. Give its path and ask before opening it in Rider. It is a sketch; the final look is judged in Storybook or the app.
+- **Pictures:** sketch with HTML, CSS and inline SVG. Real artwork comes from the user.
+
+Everything suggested meets WCAG 2.1 AA, so the user can't pick something that can't ship. Git ignores both folders. Once the user approves one, build it in the real component, test-first, and delete the temporary files. `beacon-vitest` type-checks `design-options/` too, so an error left there turns it red.
+
 ## Commands
 
 | Command | Use it to |

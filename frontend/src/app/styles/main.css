@@ -5,6 +5,9 @@
 
 @source "../../node_modules/preline/dist/*.js";
 
+/* Temporary design options: gitignored, so Tailwind skips them unless they are named here */
+@source "../../design-options";
+
 /* Optional Preline UI Datepicker Plugin */
 /* @import "preline/src/plugins/datepicker/styles.css"; */
 
