@@ -113,8 +113,11 @@
     if (event.key === 'ArrowRight' || event.key === 'PageDown') { show(index + 1, true); event.preventDefault(); }
     if (event.key === 'ArrowLeft' || event.key === 'PageUp') { show(index - 1, true); event.preventDefault(); }
   });
-  previousButton.addEventListener('click', () => show(index - 1, true));
-  nextButton.addEventListener('click', () => show(index + 1, true));
+  function isUnavailable(button) {
+    return button.getAttribute('aria-disabled') === 'true';
+  }
+  previousButton.addEventListener('click', () => { if (!isUnavailable(previousButton)) show(index - 1, true); });
+  nextButton.addEventListener('click', () => { if (!isUnavailable(nextButton)) show(index + 1, true); });
   show(0, false);
 </script>
 </body>
