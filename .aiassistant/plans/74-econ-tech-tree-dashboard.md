@@ -107,7 +107,7 @@ Implements the design above. Summary of steps (full plan in #114):
 - Move purchasability out of `TechTreeChart` into `_game.techState`
 - CP affordability check; block commit on negative CP
 - Use `def.maxLevel` directly
-- Open question: can a tech gain more than one level per econ phase?
+- Only one level per tech can be bought per econ phase (9.1). Space wrecks add free levels on top, saved separately (#59)
 
 ## Phase 2b — 7-step layout (#116)
 

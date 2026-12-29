@@ -20,7 +20,9 @@ public class EconRoundTransaction
     [BsonElement("bid")]
     public int Bid { get; set; }
 
-    // Only the techs bought this round, one level each, in the order they were bought
+    /// <summary>
+    /// The techs bought this round, one level each, in the order they were bought. Tech gained for free isn't included.
+    /// </summary>
     [BsonElement("techUpgrades")]
     public TechKey[] TechUpgrades { get; set; } = [];
 }

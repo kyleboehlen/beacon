@@ -281,7 +281,7 @@ describe('useEconStore', () => {
     })
   })
 
-  it('freezes a committed round, its upgrade list and each upgrade', () => {
+  it('freezes a committed round and its upgrade list', () => {
     const store = useEconStore()
     store.startEconRoundDraft()
     store.setMineralIncome(8)

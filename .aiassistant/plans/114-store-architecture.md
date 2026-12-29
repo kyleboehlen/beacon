@@ -15,7 +15,8 @@ Every fact in the frontend game state has exactly one owner. `_game` owns refere
 - The carry-over limit (the forfeited amount) → #61. Refits → #146.
 - Bug: tech levels blocked by a switched-off rule can still be bought (Attack 4, Fast 2, Terraform 2, Exploration 2) → #119, which rewrites that filter on the backend
 - Bug: the bid is saved with the round but never deducted from CP → #116, which builds the Bid step. Step 8 leaves one place to add it.
-- Blocking overspending, and more than one level of a tech per round → #115
+- Blocking overspending → #115
+- Free tech levels from space wrecks, on top of the one level per tech a round can buy → #59
 - Correcting committed transactions → #120
 - `RulesConfig.Status` and `useRulesConfigStore.setStatus` → #118. Leave them alone here; whichever of the two PRs merges second rebases.
 - `shared/ui/tech-level-tree` → #100
@@ -48,6 +49,7 @@ Every fact in the frontend game state has exactly one owner. `_game` owns refere
 | `frontend/src/entities/README.md` | Store sections only: the four kinds of state; committed transactions are frozen and append-only; drafts are entity-owned; only `_game` calls `hydrate()`. **Don't touch the API layer section**: #29 is editing it; whoever merges second rebases | 5 |
 | `GLOSSARY.md` | New "Economy" section: Transaction, Econ round, Draft, Carry-over, Forfeited CP (text in step 5) | 5 |
 | `frontend/src/entities/README.md`, `GLOSSARY.md` | An econ round is one transaction that includes its tech upgrades, frozen all the way down | 5b |
+| `frontend/src/entities/README.md`, `GLOSSARY.md` | An econ round holds only the tech bought in it, not tech gained for free | 5c |
 | `frontend/src/entities/README.md` | Remove each line of the "Three copies break this" note as its copy goes: econ's `techDefinitions` in step 7, `_game`'s log in step 9, the locked rules in `rulesConfigStore` in step 10 | 7, 9, 10 |
 | `docs/adr/0003-cp-is-the-sum-of-transactions.md` | New ADR. If 0003 is taken by then, use the next free number | 8 |
 | `frontend/src/entities/_game/README.md` | `_game` owns reference data; CP is the sum of transactions (link the ADR); one derivation of tech levels and spend, so "Transactions and Derivation" no longer says econ tech state stays in econ | 8 |
@@ -363,14 +365,15 @@ Whole plan (checked on PR C):
 - Cutting tech levels that a switched-off rule blocks → #119
 - Deducting the bid from CP → #116
 - Carry-over limit (forfeited CP) → #61; refits → #146
-- Overspending, and several levels of one tech per round → #115
+- Overspending → #115
+- Free tech levels from space wrecks → #59
 - Correction transactions → #120
 
 ## Session handoff
-- **Where:** PR B, branch `114-b-econ-log-and-draft`, with master a777ad2 merged in (dda34f8). The plan PR (#165) and PR A (#214, step 1) are merged. All of PR B's steps are committed, the last being 5b (66d0573). The user's manual tests for steps 2–4 passed (2026-12-28); steps 5 and 5b were checked in a real browser by script.
-- **Done:** #222 is closed, since 5b covers it. `beacon-code-review` ran on the whole branch and found nothing blocking; its fixes and step 5c are made.
-- **Next:** commit the review fixes and step 5c, review what changed since the first review, then the ready stamp, the push and PR B (high risk: CodeRabbit after Kilo's findings are fixed).
-- **Waiting on the user:** commit approval for the review fixes and step 5c.
+- **Where:** PR B, branch `114-b-econ-log-and-draft`, with master a777ad2 merged in (dda34f8). The plan PR (#165) and PR A (#214, step 1) are merged. All of PR B's steps are committed, the last being 5c (81b31a7). The user's manual tests for steps 2–4 passed (2026-12-28); steps 5, 5b and 5c were checked in a real browser by script (5c on 2026-12-29).
+- **Done:** #222 is closed, since 5b covers it. `beacon-code-review` ran on the whole branch twice and found nothing blocking; both rounds of findings are triaged and fixed.
+- **Next:** a last `beacon-code-review` of the second round's fixes, then the ready stamp, the push and PR B (high risk: CodeRabbit after Kilo's findings are fixed).
+- **Waiting on the user:** approval to push and open PR B.
 - **For #114's last PR:** add #207 to `roadmap.md`, between #114 and #116.
 - **After #114:** stop and tell Prime; don't start #207. The worktree slots are being renamed. The order stays B2 before C, and alpha finishes #137 (PR D included) first.
 - **Decided since planning:** compare Kilo's findings with `beacon-code-review` on every code PR. #207 (DevTools panel to load game states) comes after #114 and before #116 in delta's lane. Its backend PR waits for #29, and its storage should be easy to swap for #119's.
