@@ -32,7 +32,7 @@ cd beacon-infra
 # Run HTTP tests against the dev environment (container beacon-http-test-dev, env docker-dev)
 docker compose -f docker-compose-develop.yml up http-test
 
-# Rebuild the backend-dev image first (only needed after a backend Dockerfile change; dotnet watch reloads code)
+# Rebuild the backend-dev image first (only needed after a backend Dockerfile change; dotnet watch reloads code, but a .csproj change needs a restart: .agents/commands/http-tests.md)
 docker compose -f docker-compose-develop.yml up --build http-test
 
 # Run HTTP tests against the preview environment (container beacon-http-test-preview, env docker-preview)

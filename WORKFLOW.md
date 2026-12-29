@@ -37,7 +37,8 @@ source of truth. When a stage changes, change its own doc and this summary in th
    (#169, once it lands).
 7. **Ready stamp, push and PR.** The session stamps the reviewed code (see "Commits, pushes and the ready stamp"),
    then ends its message with "Can I push this branch and open the PR?". The PR opens with `Part of #<issue>`, or
-   `Closes #<issue>` on the plan's last PR, and the ticket moves to **In Testing**.
+   `Closes #<issue>` on the plan's last PR, ends with its `Worktree:` line (see "Rules across every stage"), and the
+   ticket moves to **In Testing**.
 8. **Automated review.** Kilo reviews every push using `REVIEW.md`. Every comment is triaged with the user first (fix,
    won't fix, question, already handled), then the session fixes what they approve, runs a verifier on the fixes,
    reviews and stamps again, and asks for the next push. Replies to review threads are posted only when the user says
@@ -130,6 +131,9 @@ The plan's `## Session handoff` section is kept current, so a new session can re
 - **Ask before posting to GitHub** (comments, replies, resolving threads), and before opening a file in Rider unless
   edit mode is on (`CLAUDE.md`).
 - **Ticket and PR references** always carry a short title and the full URL.
+- **Every PR description ends with the checkout it came from**, as its last line: `Worktree: <folder>`, the
+  checkout's folder name (`basename "$(git rev-parse --show-toplevel)"`), for example `Worktree: beacon-alpha`, or
+  `Worktree: beacon` for Prime.
 - **Docs change with the code** they describe (`AGENTS.md`, `.agents/DOCS-INDEX.md`). WCAG 2.1 AA is mandatory for
   every `.vue` change.
 - **Board status** moves as work happens: Ready → In progress → In Testing → Done (`execute-plan`'s "Ticket
