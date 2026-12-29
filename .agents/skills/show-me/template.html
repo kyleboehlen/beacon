@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TITLE</title>
+<style>
+  :root { --bg: #0f1420; --fg: #e8ecf4; --muted: #b4bccc; --accent: #8fc1ff; --card: #1a2233; --line: #34405a; --focus: #ffd479; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 18px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  section { display: none; min-height: 100vh; padding: 48px 64px 96px; max-width: 1100px; margin: 0 auto; position: relative; }
+  section.active { display: block; }
+  h1 { font-size: 2.2em; margin: 0 0 .4em; }
+  h2 { font-size: 1.6em; margin: 0 0 .6em; color: var(--accent); }
+  h3 { font-size: 1.15em; margin: 1em 0 .3em; }
+  .muted { color: var(--muted); }
+  a { color: var(--accent); }
+  a:focus, button:focus { outline: 3px solid var(--focus); outline-offset: 2px; }
+  table { border-collapse: collapse; width: 100%; margin: .5em 0 1em; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--card); }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin: .6em 0; }
+  pre { background: var(--card); border: 1px solid var(--line); border-left: 4px solid #8a94a8; border-radius: 6px; padding: 10px 14px; white-space: pre-wrap; font-size: .78em; margin: .4em 0; }
+  pre.before { border-left-color: #ff9b9b; }
+  pre.after { border-left-color: #9fe0b0; }
+  code { background: #26304a; padding: 1px 5px; border-radius: 4px; font-size: .92em; }
+  pre code { background: none; padding: 0; }
+  .tag { display: inline-block; font-weight: 700; border: 2px solid currentColor; border-radius: 4px; padding: 0 6px; font-size: .8em; margin-right: 6px; }
+  .critical { color: #ff9b9b; }
+  .warning { color: #ffd479; }
+  .suggestion { color: #9fe0b0; }
+  .decline { color: #c9b6ff; }
+  .counter { position: absolute; bottom: 24px; right: 64px; margin: 0; color: var(--muted); }
+  nav { position: fixed; bottom: 18px; left: 64px; }
+  nav button { background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 14px; font: inherit; cursor: pointer; margin-right: 8px; }
+</style>
+</head>
+<body>
+
+<section aria-labelledby="slide-1">
+  <h1 id="slide-1">TITLE</h1>
+  <p class="muted">Worktree: <code>WORKTREE</code> at <code>~/RiderProjects/WORKTREE</code>, branch <code>BRANCH</code></p>
+  <div class="box">
+    <p>One or two lines on what this covers.</p>
+  </div>
+  <p class="muted">Arrow keys or Page Up/Down to move between slides.</p>
+</section>
+
+<section aria-labelledby="slide-2">
+  <h2 id="slide-2">One idea per slide</h2>
+  <table>
+    <tr><th scope="col">#</th><th scope="col">Severity</th><th scope="col">Finding</th><th scope="col">My call</th></tr>
+    <tr><td>1</td><td><span class="tag warning">WARNING</span></td><td>Short finding</td><td>Fix</td></tr>
+  </table>
+  <h3>Before and after</h3>
+  <pre class="before">old text</pre>
+  <pre class="after">new text</pre>
+</section>
+
+<section aria-labelledby="slide-3">
+  <h2 id="slide-3">Summary</h2>
+  <ul>
+    <li>What happens next</li>
+  </ul>
+</section>
+
+<nav aria-label="Slide controls">
+  <button type="button" id="previous" aria-label="Previous slide">&larr; Prev</button>
+  <button type="button" id="next" aria-label="Next slide">Next &rarr;</button>
+</nav>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('section'));
+  let index = 0;
+  slides.forEach((slide, position) => {
+    const counter = document.createElement('p');
+    counter.className = 'counter';
+    counter.textContent = (position + 1) + ' / ' + slides.length;
+    slide.appendChild(counter);
+  });
+  function show(next) {
+    index = Math.max(0, Math.min(slides.length - 1, next));
+    slides.forEach((slide, position) => slide.classList.toggle('active', position === index));
+  }
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowRight' || event.key === 'PageDown') { show(index + 1); event.preventDefault(); }
+    if (event.key === 'ArrowLeft' || event.key === 'PageUp') { show(index - 1); event.preventDefault(); }
+  });
+  document.getElementById('previous').addEventListener('click', () => show(index - 1));
+  document.getElementById('next').addEventListener('click', () => show(index + 1));
+  show(0);
+</script>
+</body>
+</html>
