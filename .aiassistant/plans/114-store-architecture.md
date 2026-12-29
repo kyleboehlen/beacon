@@ -31,7 +31,7 @@ Every fact in the frontend game state has exactly one owner. `_game` owns refere
 - **After the rules lock, `game.rules` is the only source of truth.** `rulesConfigStore` is the rules wizard's draft and is cleared once the lock succeeds.
 - **Separate entity stores, called directly** (user, 2026-12-23). If something touches only one domain, call that entity's store. If it touches more than one, call `_game`. So the `gameStore.econ` facade is removed: it only forwarded calls, and it caused the stale-object bug. This reverses the `_game/README.md` line about orchestration facades. Rejected: keeping the facade (every new econ, ship and fleet action would be written twice), and one store split across files (it loses entity ownership, and parallel lanes would collide in it).
 - **`loadGame(game)` and `toGame()` use the backend `Game` shape exactly,** so #119 can save and load without changing `_game`.
-- **Resuming a draft:** if a non-empty draft exists, the econ button reads "Resume Econ Round" and opens the wizard on it. "Cancel Round" is the only way to discard a draft. With no draft, the button reads "New Econ Round" (2026-12-12).
+- **The econ wizard is open exactly when there is a draft** (user, 2026-12-28; replaces the "Resume Econ Round" button from 2026-12-12). The draft is `null` until the player presses "New Econ Round". A page reload keeps the draft, so the wizard is still open afterwards. Cancelling discards the draft and finishing commits it, and both close the wizard. Rejected: working out whether a draft exists from its values, because every new input would have to be added to that check.
 - **Loading a game clears every store first** (user, 2026-12-23). `loadGame` starts with `clearGame()`, so nothing from another game, drafts included, is left behind.
 - **Players never see the storage mechanism** (user, 2026-12-23). No error handling or UI for a game that can't be restored; starting over gives them a new game.
 - **No handling of old saved data anywhere** (user, 2026-12-24). Nothing is deployed, so no code or test covers a save written by an older version.
@@ -52,8 +52,8 @@ Every fact in the frontend game state has exactly one owner. `_game` owns refere
 `AGENTS.md` and `.agents/skills/` belong to the alpha lane; this plan doesn't touch them.
 
 ## Accessibility requirements
-No new elements. Steps 1–4 change `.vue` bindings and one button's label.
-- The econ button stays the same native `<button>` in the same place in the tab order. Its visible text is its accessible name, so it must say what it does: "New Econ Round" or "Resume Econ Round" (WCAG 2.4.6, 4.1.2). No `aria-label` that differs from the visible text (2.5.3).
+No new elements. Steps 1–4 change `.vue` bindings only.
+- The "New Econ Round" button stays the same native `<button>` in the same place in the tab order. Its visible text is its accessible name (WCAG 2.4.6, 4.1.2). No `aria-label` that differs from the visible text (2.5.3).
 - Playwright tests find controls by role and accessible name. A control that can't be found that way is reported as an accessibility bug.
 - The `beacon-code-review` Accessibility axis runs on every `.vue` file touched. Problems that predate #114 are ticketed, not fixed here.
 
@@ -132,29 +132,29 @@ No step changes the backend, so `beacon-xunit` and `beacon-http-test-dev` get no
 
 **Suggested commit message:** #114 Store staged tech upgrades as an array
 
-### Step 4 — Resume or discard a draft (PR B)
-**Goal:** a half-entered round is only ever lost by cancelling it. Econ gets `hasDraft` (any income or bid above 0, or any staged upgrade) and `discardDraft()`, which replaces `createNewRound()`. `EconPanel` shows "Resume Econ Round" when `hasDraft` is true, and opening the wizard no longer resets the draft.
+### Step 4 — The wizard is open exactly when there is a draft (PR B)
+**Goal:** a half-entered round is only ever lost by cancelling it. `activeRound` is `null` when there is no draft. `startDraft()` creates an empty one and leaves an existing one alone; `discardDraft()` removes it and its staged upgrades. Together they replace `createNewRound()`. Entering a value, staging an upgrade or committing without a draft throws. `EconPanel` drops its own `isWizardOpen` flag and shows the wizard whenever `activeRound` isn't `null`.
 
-**Files:** `useEconStore.ts` + spec, `EconPanel.vue` + spec
+**Files:** `useEconStore.ts` + spec, `useGameStore.ts` (`cpBalance` reads the draft), `EconPanel.vue` + spec, `TechTreeChart.spec.ts` (starts a draft before staging)
 
 **Seams (pre-agreed):**
-- `useEconStore` public interface — catches what counts as a draft and what a discard resets
-- `EconPanel` component spec — catches the label, resuming and cancelling; misses a real reload (step 6)
+- `useEconStore` public interface, with the persistence plugin installed for the restore test — catches when a draft exists and what a discard resets
+- `EconPanel` component spec — catches the wizard following the draft; misses a real reload (step 6)
 
 **Automated tests:**
-- `beacon-vitest`: `hasDraft` is false for an untouched draft and true for each kind of input; `discardDraft` resets inputs and staged upgrades and leaves the committed log alone; the button label follows `hasDraft`; resuming opens the wizard with the values unchanged; Cancel Round discards.
+- `beacon-vitest`: there is no draft at first, after a commit or after a discard; `startDraft` creates an empty draft and leaves an existing one unchanged; each edit, and a commit, throws without a draft; `discardDraft` leaves the committed log alone; a draft survives a persist and restore round trip, even with nothing entered; the wizard is open with the draft's values when the panel mounts on one; Cancel Round discards and closes.
 - `beacon-playwright`: N/A (step 6)
 
-**Accessibility:** the button label rules above.
+**Accessibility:** the button rules above.
 
 **Docs:** N/A
 
 **Manual tests (user):**
-1. **Do:** Enter income, then reload the page and open the Econ tab. → **Expect:** the button reads "Resume Econ Round" and the wizard opens with your values. This works now, because econ still persists its whole store.
-2. **Do:** Press Cancel Round. → **Expect:** the button reads "New Econ Round" and the wizard opens empty.
-3. **Do:** With the keyboard only, Tab to the button and press Enter. → **Expect:** it opens the wizard in both states.
+1. **Do:** Enter income, then reload the page and open the Econ tab. → **Expect:** the wizard is still open, on its first step, with your values. This works now, because econ still persists its whole store.
+2. **Do:** Press Cancel Round, then reload. → **Expect:** the "New Econ Round" button shows both times, and pressing it opens the wizard with zeros.
+3. **Do:** With the keyboard only, Tab to "New Econ Round" and press Enter. → **Expect:** the wizard opens.
 
-**Suggested commit message:** #114 Resume an unfinished econ round and discard it only on cancel
+**Suggested commit message:** #114 Keep the econ wizard open exactly while a round is in progress
 
 ### Step 5 — Committed transactions never change (PR B)
 **Goal:** `commitActiveRound` becomes `commitDraft()`, which appends frozen, `readonly`-typed entries. Add `hydrate({ econRounds, techUpgrades })` (replaces the log, frozen, and leaves the draft alone) and `toSnapshot()` (the committed log only). `clearEconState` becomes `clear()`. No action edits or deletes a committed entry. Entries restored from the browser are frozen too, through the persistence plugin's `afterHydrate` hook.
@@ -196,7 +196,7 @@ No step changes the backend, so `beacon-xunit` and `beacon-http-test-dev` get no
 - `beacon-vitest`: N/A. Calculations are tested in the store specs, not here.
 - `beacon-playwright`, restoring:
   - commit a round with income and one upgrade, reload: the tech tree still shows the upgrade, the next wizard header says "Econ Round 2", and the CP balance is unchanged
-  - enter income and stage an upgrade, reload: "Resume Econ Round" opens the wizard with both
+  - enter income and stage an upgrade, reload: the wizard is still open with both
 - `beacon-playwright`, misuse:
   - before rules are locked, the Econ tab can't be opened (starts from an empty `storageState`)
   - a negative or empty income counts as 0 in the summary
@@ -321,9 +321,9 @@ Whole plan (checked on PR C):
 - Correction transactions → #120
 
 ## Session handoff
-- **Where:** PR B, branch `114-b-econ-log-and-draft`, step 3, on top of master 42ec011. The plan PR (#165) and PR A (#214, step 1) are merged. The last committed step is step 2 (1842577); its manual test passed (2026-12-28).
-- **Done:** step 3 is implemented test-first. The summary's visible label still reads "Pending Upgrades"; only the code was renamed.
-- **Next:** step 3's commit, then step 4.
-- **Waiting on the user:** step 3's manual test and commit approval.
+- **Where:** PR B, branch `114-b-econ-log-and-draft`, step 4, on top of master 42ec011. The plan PR (#165) and PR A (#214, step 1) are merged. The last committed step is step 3 (df3d76e); the manual tests for steps 2 and 3 passed (2026-12-28).
+- **Done:** step 4 is implemented test-first, after the user replaced the "Resume Econ Round" design (see Decisions). The step 5 lookahead in `.scratch/` predates that change.
+- **Next:** step 4's commit, then step 5.
+- **Waiting on the user:** step 4's manual tests and commit approval.
 - **After #114:** stop and tell Prime; don't start #207. The worktree slots are being renamed. The order stays B2 before C, and alpha finishes #137 (PR D included) first.
 - **Decided since planning:** compare Kilo's findings with `beacon-code-review` on every code PR. #207 (DevTools panel to load game states) comes after #114 and before #116 in delta's lane. Its backend PR waits for #29, and its storage should be easy to swap for #119's.

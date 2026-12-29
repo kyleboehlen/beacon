@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useGameStore } from '@/entities/_game'
 import { useEconStore } from '@/entities/econ'
 import { TechTreeChart } from '@/features/tech-tree'
@@ -9,7 +9,6 @@ import { useToast } from '@/shared/lib/composables/useToast'
 const gameStore = useGameStore()
 const econStore = useEconStore()
 const toast = useToast()
-const isWizardOpen = ref(false)
 
 const steps = [
   { id: 'income', label: 'Income' },
@@ -27,13 +26,11 @@ const parseNonNegativeInt = (input: string) => {
 }
 
 const handleStartRound = () => {
-  econStore.createNewRound()
-  isWizardOpen.value = true
+  econStore.startDraft()
 }
 
 const handleCancelRound = () => {
-  econStore.createNewRound()
-  isWizardOpen.value = false
+  econStore.discardDraft()
 }
 
 const handleMineralIncomeChange = (event: Event) => {
@@ -54,7 +51,6 @@ const handleBidChange = (event: Event) => {
 const handleCompleted = () => {
   try {
     gameStore.commitEconRound()
-    isWizardOpen.value = false
   } catch {
     toast.error('Failed to commit econ round. Please try again.')
   }
@@ -63,7 +59,7 @@ const handleCompleted = () => {
 
 <template>
   <section class="w-full h-full overflow-y-auto p-6">
-    <div v-if="!isWizardOpen" class="flex items-center justify-end">
+    <div v-if="!activeRound" class="flex items-center justify-end">
       <button
         id="econ-new-round-button"
         type="button"

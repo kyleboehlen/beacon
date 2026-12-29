@@ -16,11 +16,7 @@ export const useEconStore = defineStore('econ', () => {
   const techDefinitions = ref<TechDefinition[]>([])
   const econRounds = ref<EconTransaction[]>([])
   const techUpgrades = ref<TechUpgradeTransaction[]>([])
-  const activeRound = ref<EconRoundDraft>({
-    mineralIncome: 0,
-    colonyIncome: 0,
-    bid: 0,
-  })
+  const activeRound = ref<EconRoundDraft | null>(null)
   const stagedUpgrades = ref<StagedUpgrade[]>([])
 
   const currentRound = computed(() => econRounds.value.length + 1)
@@ -48,28 +44,39 @@ export const useEconStore = defineStore('econ', () => {
     techDefinitions.value = definitions
   }
 
-  const createNewRound = () => {
+  const startDraft = () => {
+    if (activeRound.value) return
     activeRound.value = {
       mineralIncome: 0,
       colonyIncome: 0,
       bid: 0,
     }
+  }
+
+  const discardDraft = () => {
+    activeRound.value = null
     stagedUpgrades.value = []
   }
 
+  const requireDraft = (): EconRoundDraft => {
+    if (!activeRound.value) throw new Error('No econ round in progress')
+    return activeRound.value
+  }
+
   const setMineralIncome = (value: number) => {
-    activeRound.value.mineralIncome = value
+    requireDraft().mineralIncome = value
   }
 
   const setColonyIncome = (value: number) => {
-    activeRound.value.colonyIncome = value
+    requireDraft().colonyIncome = value
   }
 
   const setBid = (value: number) => {
-    activeRound.value.bid = value
+    requireDraft().bid = value
   }
 
   const stageUpgrade = (tech: TechKey, spaceWreck: boolean): boolean => {
+    requireDraft()
     const isAlreadyStaged = stagedUpgrades.value.some(
       upgrade => upgrade.tech === tech && upgrade.spaceWreck === spaceWreck,
     )
@@ -85,9 +92,10 @@ export const useEconStore = defineStore('econ', () => {
   }
 
   const commitActiveRound = () => {
+    const draft = requireDraft()
     // Read before the push below, which advances currentRound.
     const round = currentRound.value
-    econRounds.value.push({ ...activeRound.value, round })
+    econRounds.value.push({ ...draft, round })
 
     for (const upgrade of stagedUpgrades.value) {
       techUpgrades.value.push({
@@ -96,19 +104,14 @@ export const useEconStore = defineStore('econ', () => {
       })
     }
 
-    createNewRound()
+    discardDraft()
   }
 
   const clearEconState = () => {
     techDefinitions.value = []
     econRounds.value = []
     techUpgrades.value = []
-    activeRound.value = {
-      mineralIncome: 0,
-      colonyIncome: 0,
-      bid: 0,
-    }
-    stagedUpgrades.value = []
+    discardDraft()
   }
 
   return {
@@ -121,7 +124,8 @@ export const useEconStore = defineStore('econ', () => {
     stagedUpgrades,
     fetchTechDefinitions,
     setTechDefinitions,
-    createNewRound,
+    startDraft,
+    discardDraft,
     setMineralIncome,
     setColonyIncome,
     setBid,

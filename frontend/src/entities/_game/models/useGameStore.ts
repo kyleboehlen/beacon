@@ -77,7 +77,9 @@ export const useGameStore = defineStore(
         return sum + (def.upgradeCosts[count] ?? 0)
       }, 0)
 
-      const currentRoundIncome = econStore.activeRound.mineralIncome + econStore.activeRound.colonyIncome
+      const currentRoundIncome = econStore.activeRound
+        ? econStore.activeRound.mineralIncome + econStore.activeRound.colonyIncome
+        : 0
 
       // Staged upgrades are indexed starting after any already-committed upgrades for that tech.
       const stagedCountByTech = new Map<number, number>()

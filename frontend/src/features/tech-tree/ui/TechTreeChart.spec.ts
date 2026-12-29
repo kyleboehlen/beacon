@@ -51,6 +51,7 @@ describe('TechTreeChart', () => {
   it('stages upgrade from purchasable node in edit mode', () => {
     const econStore = seedAttackTech()
     econStore.techUpgrades.push({ round: 1, tech: TechKey.Attack, spaceWreck: false })
+    econStore.startDraft()
     const stageSpy = vi.spyOn(econStore, 'stageUpgrade')
 
     const wrapper = mount(TechTreeChart, {
@@ -68,6 +69,7 @@ describe('TechTreeChart', () => {
 
   it('does not mark next level as purchasable when an upgrade is already staged', () => {
     const econStore = seedAttackTech()
+    econStore.startDraft()
     econStore.stageUpgrade(TechKey.Attack, false)
 
     const wrapper = mount(TechTreeChart, { props: { mode: 'edit' } })
@@ -79,6 +81,7 @@ describe('TechTreeChart', () => {
   it('unstages upgrade from staged node in edit mode', () => {
     const econStore = seedAttackTech()
     econStore.techUpgrades.push({ round: 1, tech: TechKey.Attack, spaceWreck: false })
+    econStore.startDraft()
     econStore.stageUpgrade(TechKey.Attack, false)
     const unstageSpy = vi.spyOn(econStore, 'unstageUpgrade')
 

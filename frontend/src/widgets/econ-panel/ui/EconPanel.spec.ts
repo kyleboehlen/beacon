@@ -3,7 +3,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import EconPanel from './EconPanel.vue'
 import { useGameStore } from '@/entities/_game'
-import { useEconStore } from '@/entities/econ'
+import { TechKey, useEconStore } from '@/entities/econ'
 import { StepWizard } from '@/shared/ui/step-wizard'
 import { TechTreeChart } from '@/features/tech-tree'
 
@@ -12,18 +12,38 @@ describe('EconPanel', () => {
     setActivePinia(createPinia())
   })
 
-  it('renders new econ round button', () => {
+  it('offers a new round when there is no draft', () => {
     const wrapper = mount(EconPanel)
-    expect(wrapper.text()).toContain('New Econ Round')
+
+    const button = wrapper.get('#econ-new-round-button')
+    expect(button.text()).toBe('New Econ Round')
+    expect(button.attributes('aria-label')).toBeUndefined()
+    expect(wrapper.findComponent(StepWizard).exists()).toBe(false)
   })
 
-  it('opens econ round wizard when new round button is clicked', async () => {
-    const createRoundSpy = vi.spyOn(useEconStore(), 'createNewRound')
+  it('shows the wizard with the draft\'s values when there already is a draft', () => {
+    const econStore = useEconStore()
+    econStore.startDraft()
+    econStore.setMineralIncome(7)
+    econStore.setColonyIncome(3)
+    econStore.setBid(2)
+    econStore.stageUpgrade(TechKey.Attack, false)
+
+    const wrapper = mount(EconPanel)
+
+    expect(wrapper.find('#econ-new-round-button').exists()).toBe(false)
+    const inputValue = (selector: string) => (wrapper.get(selector).element as HTMLInputElement).value
+    expect(inputValue('#econ-round-mineral-income')).toBe('7')
+    expect(inputValue('#econ-round-colony-income')).toBe('3')
+    expect(inputValue('#econ-round-bid')).toBe('2')
+    expect(econStore.stagedUpgrades).toEqual([{ tech: TechKey.Attack, spaceWreck: false }])
+  })
+
+  it('opens the econ round wizard when the button is clicked', async () => {
     const wrapper = mount(EconPanel)
 
     await wrapper.get('#econ-new-round-button').trigger('click')
 
-    expect(createRoundSpy).toHaveBeenCalledOnce()
     expect(wrapper.findComponent(StepWizard).exists()).toBe(true)
     expect(wrapper.findComponent(TechTreeChart).props('mode')).toBe('edit')
   })
@@ -42,7 +62,7 @@ describe('EconPanel', () => {
     expect(wrapper.findComponent(StepWizard).exists()).toBe(false)
   })
 
-  it('reflects mineral income entered after a new round is created', async () => {
+  it('reflects mineral income entered in the wizard', async () => {
     const gameStore = useGameStore()
     gameStore.setGame()
     const wrapper = mount(EconPanel)
@@ -51,17 +71,21 @@ describe('EconPanel', () => {
     await wrapper.get('#econ-round-mineral-income').setValue('7')
 
     expect((wrapper.get('#econ-round-mineral-income').element as HTMLInputElement).value).toBe('7')
-    expect(useEconStore().activeRound.mineralIncome).toBe(7)
+    expect(useEconStore().activeRound).toEqual({ mineralIncome: 7, colonyIncome: 0, bid: 0 })
   })
 
-  it('closes wizard and resets round when canceled', async () => {
-    const createRoundSpy = vi.spyOn(useEconStore(), 'createNewRound')
+  it('discards the draft and closes the wizard when canceled', async () => {
+    const econStore = useEconStore()
     const wrapper = mount(EconPanel)
-
     await wrapper.get('#econ-new-round-button').trigger('click')
+    await wrapper.get('#econ-round-mineral-income').setValue('7')
+    econStore.stageUpgrade(TechKey.Attack, false)
+
     await wrapper.get('#econ-cancel-round-button').trigger('click')
 
-    expect(createRoundSpy).toHaveBeenCalledTimes(2)
     expect(wrapper.findComponent(StepWizard).exists()).toBe(false)
+    expect(wrapper.find('#econ-new-round-button').exists()).toBe(true)
+    expect(econStore.activeRound).toBeNull()
+    expect(econStore.stagedUpgrades).toEqual([])
   })
 })
