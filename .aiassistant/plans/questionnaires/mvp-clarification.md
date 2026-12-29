@@ -18,7 +18,7 @@ One question at a time, in order. "I don't know" and partial answers are fine. R
 - One game per device per player.
 - Not MVP: saving custom rules templates (a few default templates to pick from come later), battles between players, linked games.
 - Later, linked games: 2–4 players join one game by a random join code; each player still has their own game document.
-- No user accounts if it can be avoided: a player proves a game is theirs by signing requests with a key created on their device (A1).
+- No user accounts (A1): a player proves a game is theirs by signing requests with a key created on their device.
 - Tickets written from these decisions: #60 (buy ships), #64 (ship groups: group counters and hex), #127 (per-ship tech), #55 (colony income plus upgrade reminder), #128 (restore a game with a device key), #106 (templates, post-MVP), split comments on #73 and #119.
 
 ## Cross-cutting requirements (decided during this questionnaire)
@@ -42,13 +42,14 @@ Gaps found (2026-12-20), to fix when applied:
 
 **Affects:** new ticket (restore a game), #119, #73 · **Proposed:** the device creates a key pair the first time it starts a game, stores the private key and its game ids in local storage, and the server stores the public key on the game. Every request for that game is signed over the method, path, body and a timestamp. (Corrected 2026-12-20: the original text claimed this stops captured requests being replayed; it doesn't, and replay prevention isn't wanted. See the Answer.) Losing the device's storage loses access to the game unless the key is exported (for example as a QR code the barcode scanner can read).
 
-**Answer:** Yes, restore uses a device key (2026-12-15). No QR export. Moving to a new device, post-MVP: the new device shows a login code, the player enters it on the old device, and the old device sends the private key over. That is the only way a player would export their "account".
+**Answer:** Yes, restore uses a device key (2026-12-15). No QR export. A key never moves to another device (maintainer, 2026-12-26, replacing the 2026-12-15 plan to send it to a new device with a login code). Losing the device, or its browser storage, loses the game.
+No accounts, ever (maintainer, 2026-12-26). Each device, and later each player's seat in a linked game, has its own key. The server exists for multiplayer: linked games, player intel and battle calculations. Nothing planned needs an identity beyond a key, and Beacon stores no personal data, so it sends no email. No backups: a player has one game going at a time, and a lost device loses its game. Resuming a stopped game on another day only makes sense once the map is digital (#20), because a physical map can't be set up again; it's planned with the map. Reviewing a finished game in the app isn't planned; the end-of-game summary is a PDF the server generates (#211).
 Replays (maintainer, 2026-12-20, answering a PR #145 review comment): requests **should** be replayable, so a client can retry when something went wrong the first time. No nonce or duplicate-request rejection at the signing layer. What each part does:
 - The signature proves the request comes from the device holding the game's key.
 - The timestamp only bounds freshness (how long a signed request stays acceptable); it is not a replay guarantee.
 - Duplicates are the endpoint's job: it decides whether a request carries duplicate transactions and rejects them. Saves post the whole game anyway, and #119's save rule already handles this: an identical re-post is a no-op, and a stale or changed history fails the prefix check, so replaying an old save can't roll the game back.
 
-**Follow-up:** not applied yet. Implies: #128 scope is device-key restore only, no export; a new post-MVP ticket for device-to-device key transfer by login code (it will need its own questions: how the code pairs the devices, and how the key is protected while it is sent). #128's design must not claim signing prevents replays; retries stay allowed, and duplicate handling lives in each endpoint (for saves, #119's prefix check and idempotent re-post).
+**Follow-up:** not applied yet. Implies: #128 scope is device-key restore only, no export. #128's design must not claim signing prevents replays; retries stay allowed, and duplicate handling lives in each endpoint (for saves, #119's prefix check and idempotent re-post).
 
 ### A2. Will the local server serve HTTPS?
 

@@ -50,10 +50,12 @@ Epic #74. #116 layout (7.1–7.7), #100 tech tree audit before #115 tech step, t
 Each dev worktree slot (`docs/worktrees.md`) works its lane one ticket at a time, in order. A ticket branches from the latest `origin/master` only after the one before it has merged; a blocked-by link still wins over this order. Status lives on GitHub.
 
 - **alpha** (how we build): #137 Playwright required now, with #139 (PRs A–C) → #195 disabled controls stay focusable → #137 PR D → #158 ruletips → #100 tech tree audit → #115 tech step rules → #58 tech purchase step
-- **bravo** (backend, then saving games): #29 API error codes → #24 logging → #118 values-only rules request → #119 Game API → #128 device-key restore → #47 player setup → #48 standard PvP scenario
+- **bravo** (backend, then saving games): #29 API error codes → #198 health check reports failures → #212 remove email → #24 logging → #118 values-only rules request → #119 Game API → #128 device-key restore → #47 player setup → #48 standard PvP scenario
 - **charlie** (shared UI, catalogs, rules wizard): #93 shared tooltip → #147 catalog corrections → #123 Replicators relationships → #121 rules wizard fixes → #148 player order by bid → #122 locked rules view → #57 maintenance step → #60 ship purchases
-- **delta** (frontend stores, then the econ wizard): #114 store refactor → #116 econ wizard layout → #55 colony income → #59 space wreck → #56 minerals step → #54 wizard shell audit → #61 summary and full-round test
+- **delta** (frontend stores, then the econ wizard): #114 store refactor → #207 load saved game states in development → #116 econ wizard layout → #55 colony income → #59 space wreck → #56 minerals step → #54 wizard shell audit → #61 summary and full-round test
 - **echo** (design quality): #168 Impeccable setup → #169 Impeccable in planning and review (after #137 merges) → #170 UI audit
+
+When every lane has finished its current plan and paused, Prime renames the slots to starships and grows them to nine (#216); the lanes then continue in the new slots.
 
 File ownership while lanes run in parallel: alpha owns `AGENTS.md` and `.agents/skills/` (other lanes' changes to them wait for alpha's current ticket to merge). Two exceptions: echo's #168 adds the new `.agents/skills/impeccable/` and `.agents/skills/polish/` folders and a line in `.agents/skills/CREDITS.md` alongside #137, and #169 edits the planning skills only after #137 merges.
 
@@ -69,4 +71,4 @@ File ownership while lanes run in parallel: alpha owns `AGENTS.md` and `.agents/
 1. Real-time battles and real-time enemy intel tracking (#73, #7, #13, #21, #3).
 2. Fully electronic play: touchscreen consoles and a big shared touchscreen map (#20, #120).
 
-Then, unordered: linked-game configuration #157, key transfer #153, scenarios #154, Replicators #150, Alternate Empires #151, Unique Ships #82, lower-tech builds #152, searchable rules #156, counter audit #155, charts and widgets (#43, #45, #72, #39), templates #106, and the rest of the Post-MVP phase on the board.
+Then, unordered: linked-game configuration #157, end-of-game PDF summary #211, scenarios #154, Replicators #150, Alternate Empires #151, Unique Ships #82, lower-tech builds #152, searchable rules #156, counter audit #155, charts and widgets (#43, #45, #72, #39), templates #106, and the rest of the Post-MVP phase on the board.
