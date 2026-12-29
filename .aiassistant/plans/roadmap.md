@@ -57,7 +57,7 @@ Each dev worktree slot (`docs/worktrees.md`) works its lane one ticket at a time
 
 When every lane has finished its current plan and paused, Prime renames the slots to starships and grows them to nine (#216 starship slots); the lanes then continue in the new slots.
 
-File ownership while lanes run in parallel: alpha owns `AGENTS.md` and `.agents/skills/` (other lanes' changes to them wait for alpha's current ticket to merge). Two exceptions: echo's #168 adds the new `.agents/skills/impeccable/` and `.agents/skills/polish/` folders and a line in `.agents/skills/CREDITS.md` alongside #137, and #169 edits the planning skills only after #137 merges.
+File ownership while lanes run in parallel: alpha owns `AGENTS.md` and `.agents/skills/` (other lanes' changes to them wait for alpha's current ticket to merge). Two exceptions: echo's #168 adds the new `.agents/skills/impeccable/` and `.agents/skills/polish/` folders and a line in `.agents/skills/CREDITS.md` alongside #137, and #169 edits the planning skills only after #137 merges. After #137 merges, Prime also points `execute-plan`'s pull request step to WORKFLOW.md's `Worktree:` rule.
 
 ## Open decisions
 - Shipyard capacity method without hexes: settle when planning #60.
