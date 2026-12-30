@@ -51,6 +51,7 @@ builder.Services.AddScoped<HealthCheckService>();
 builder.Services.AddScoped<EmailService>();
 builder.Services.AddScoped<Features.Game.Services.GameService>();
 builder.Services.AddScoped<Features.Rules.Services.RulesService>();
+builder.Services.AddScoped<E2eDatabaseService>();
 
 var connectionString = builder.Configuration.GetConnectionString("MongoDB");
 

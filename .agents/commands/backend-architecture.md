@@ -30,6 +30,7 @@ To check, list directories under `Controllers/` and `Features/` and verify they 
 
 **Exceptions**:
 - Cross-cutting concerns (`Logging/`, `Email/`, `SignalR/`, `Reporting/`) live at the root level and do not need a matching `Controllers/` directory.
+- **E2e test support**: `Controllers/E2e/` pairs with the root-level `E2e/` folder instead of a `Features/E2e/` (why: `backend/ProjectStructure.md`).
 - **Catalog-only features** (static data models with no service or API surface, e.g. `Features/Units/`) do not require a `Controllers/` directory. Flag only if a service exists but no controller does.
 - **In-progress features** (service or models exist but controller scaffolding is deferred) should be noted as Minor, not Critical.
 
@@ -95,7 +96,7 @@ Domain models in `Features/{Feature}/Models/` must follow:
 ### 6. Separation of Concerns (Critical)
 The API layer (`Controllers/`) and business layer (`Features/`) must be properly separated:
 
-- **Controllers** may reference: their own DTOs, feature services, `BeaconResponse<T>`, `Common/Models/`
+- **Controllers** may reference: their own DTOs, feature services, `BeaconResponse<T>`, `Common/Models/` (and `Controllers/E2e/` the services in root `E2e/`, as Rule 1's exception says)
 - **Services** may reference: their own models, other services, MongoDB driver, cross-cutting services, `Common/Models/`
 - **Models** may reference: MongoDB attributes, other domain models within the same feature, `Common/Models/`
 

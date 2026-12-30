@@ -6,6 +6,16 @@ The choice is made in one place, the `IMongoDatabase` factory in `Program.cs`, t
 
 Production always refuses, even with the flag set, so a stray environment variable can't send real saves to another database. Only the develop compose sets the flag.
 
+## The cleanup route
+
+`DELETE /api/E2e/Database` drops `beacon-e2e` and nothing else; it never takes a database name. Only Playwright's global setup and global teardown call it, and the run fails unless it answers 200.
+
+- **404** when the e2e database isn't enabled, with ASP.NET's standard not-found body and no `BeaconResponse`.
+- **200** with `success: true` once `beacon-e2e` is dropped. Dropping a database that doesn't exist also succeeds.
+- **500** if the drop fails. It isn't caught: a failed drop is a crash, so there is no `BeaconResponse` body (ADR 0004).
+
+It has no caller check. Anything that can reach a backend with the flag on can drop `beacon-e2e`, which is only the develop stack on our own hardware.
+
 ## Considered Options
 
 - **Mark e2e records with a field and delete them afterwards**: rejected. Every domain model would carry a test-only field, every new collection would have to remember it, and a missed delete would leave test data among real data.

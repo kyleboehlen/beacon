@@ -15,7 +15,8 @@ Project/
 │       ├── Events/
 │       └── Repositories/
 ├── E2e/
-│   └── E2eDatabase.cs       ← which database a request uses: beacon, or beacon-e2e for Playwright runs
+│   ├── E2eDatabase.cs        ← which database a request uses: beacon, or beacon-e2e for Playwright runs
+│   └── E2eDatabaseService.cs ← drops beacon-e2e for the cleanup route
 ├── Logging/
 │   │── LoggingCodes.cs
 │   │── LoggingCodes.md
@@ -41,4 +42,4 @@ Other features must not import from each other directly.
 
 ## E2e
 
-`E2e/` holds test infrastructure, not a feature: it has no domain models and no service that features call, so it sits at the root next to the other cross-cutting folders instead of under `Features/`. `E2eDatabase` decides whether the e2e database is enabled (`E2E_DATABASE_ENABLED` is true and the environment isn't Production) and which database a request gets: `beacon-e2e` when it's enabled and the request carries `X-Beacon-E2E`, otherwise `beacon`. The `IMongoDatabase` factory in `Program.cs` asks it on every request, so features and services never know which database they use. Why: `docs/adr/0003-e2e-database.md`.
+`E2e/` holds test infrastructure, not a feature: it has no domain models and no service that features call, so it sits at the root next to the other cross-cutting folders instead of under `Features/`. `E2eDatabase` decides whether the e2e database is enabled (`E2E_DATABASE_ENABLED` is true and the environment isn't Production) and which database a request gets: `beacon-e2e` when it's enabled and the request carries `X-Beacon-E2E`, otherwise `beacon`. The `IMongoDatabase` factory in `Program.cs` asks it on every request, so features and services never know which database they use. `E2eDatabaseService` drops `beacon-e2e` for the route in `Controllers/E2e/`, which wipes it between Playwright runs; that controller has no `Features/` folder because `E2e/` isn't a feature. Why: `docs/adr/0003-e2e-database.md`.
