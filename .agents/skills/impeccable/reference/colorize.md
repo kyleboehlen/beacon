@@ -20,7 +20,7 @@ Color in Beacon has jobs. Use it to show action, selection, state and identity, 
 - **Player colors** show whose thing it is, always with a name or icon.
 - **Other colors** belong only in charts and tech categories.
 
-`DESIGN.md` has the exact values once it exists. A new color, or a new job for an existing one, needs the user's approval.
+`DESIGN.md` has the exact values. A new color, or a new job for an existing one, needs the user's approval.
 
 ## Apply
 

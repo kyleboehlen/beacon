@@ -380,11 +380,10 @@ Whole plan (checked on the last PR):
   > **Give the palette names, then improve it.** First add named colours and glows for the values in `DESIGN.md` and move components onto them, with no visible change. Then propose improvements one at a time, each shown in Storybook for the user's approval: fewer white strengths, a tighter glow with a brighter core, fewer glowing parts on the console frame, badges and toasts without glow. Every step meets WCAG 2.1 AA. The star positions never move.
 
 ## Session handoff
-- **Where:** PRs A and B are merged. PR C, branch `168-impeccable-setup-c`, step 8.
-- **Done in step 8:** `PRODUCT.md`, from the source docs and the user's answers, and its line in the docs index. Two fixes carried over from PR B's review: `craft-floor.md` names the accessibility checklist, and step 2 says step 4 replaced it.
-- **Review:** step 8 is committed (`947f6d0`). The review found nothing blocking; its one content fix (what Beacon stores about a player) is made.
-- **Next:** stamp, push and open PR C, triage its automated review, then step 9 (`DESIGN.md`, PR D) after it merges. PR descriptions now end with `Worktree: beacon-echo`.
-- **Waiting on the user:** approval to push PR C, then the merge.
+- **Where:** PRs A, B and C are merged. PR D, the last one, branch `168-impeccable-setup-d`, step 9.
+- **Done in step 9:** `DESIGN.md`, with values taken from the code and contrast measured in Chromium, and its line in the docs index. Two fixes carried over from PR C's review: `craft-floor.md` names the WCAG rules, and the guides no longer say `PRODUCT.md` and `DESIGN.md` might not exist.
+- **Next:** commit step 9, then step 10 (`REVIEW.md`), the end-of-plan architecture scan, review, push. The PR says `Closes #168` and ends with `Worktree: beacon-echo`. `beacon-playwright` is now a required container.
+- **Waiting on the user:** a read of `DESIGN.md`, and approval for step 9's commit.
 - **Decisions since the plan:**
   - The user asked for only the guides Beacon needs, edited for Beacon instead of overridden by a "Beacon" section. Steps 3 to 6, 8 and 9 and the Decisions are updated.
   - Keep the rest lean: the user found PR A's extra test hardening over-engineered.

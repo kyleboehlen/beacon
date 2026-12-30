@@ -20,7 +20,7 @@ Design guidance for Beacon, a console companion for playing Space Empires 4X in 
 
 ## Setup
 
-1. Read `PRODUCT.md` and `DESIGN.md` at the repo root, if they exist. A difference between the code and `DESIGN.md` is a question for the user, not permission to restyle.
+1. Read `PRODUCT.md` and `DESIGN.md` at the repo root. A difference between the code and `DESIGN.md` is a question for the user, not permission to restyle.
 2. Read the command's guide below, then the target's code, story and tests.
 3. Read [craft-floor.md](reference/craft-floor.md) before any UI edit. For a new screen or component, read [operate.md](reference/operate.md) too.
 

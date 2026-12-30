@@ -38,7 +38,7 @@ Nielsen's ten heuristics:
 
 ## Players
 
-Pick the two or three that fit the target and walk the main task as each. Use the players in `PRODUCT.md` too, once it exists.
+Pick the two or three that fit the target and walk the main task as each. Use the players in `PRODUCT.md` too.
 
 - **Knows the game well:** wants to finish the round quickly. Look for extra steps, slow motion, needless confirmations and one-at-a-time entry.
 - **New to the game:** reads everything and takes labels literally. Look for unexplained terms, unlabeled icons, unclear next steps and missing confirmation.
