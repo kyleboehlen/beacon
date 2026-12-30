@@ -12,7 +12,7 @@ An empty error list means we don't know whether the request worked: the backend 
 crashed or the response was lost. Only retry a request that is safe to repeat. Creating a rules template isn't, because
 each call makes a new one.
 
-API types that no entity owns (`BeaconResponse`, `BeaconError`, `ErrorCode`) are imported from `@/shared/models`.
+Import the types every API response shares (`BeaconResponse`, `BeaconError`, `ErrorCode`) from `@/shared/models`.
 
 ## `useEntityStore` — State layer
 Pinia store (composition API). Owns state and actions that operate **only on that entity's own state**. Does not call other stores. See `_game/README.md` for the exception.
@@ -39,8 +39,8 @@ entities/
 ```
 
 ## Barrel rule
-`index.ts` exports types and `use<Entity>Store`. Consumers outside the entity must import generated types and stores
-from the entity barrel, not from internal entity paths or `shared/models/generated/`.
+`index.ts` exports types and `use<Entity>Store`. Consumers outside the entity must import the entity's generated types and
+store from the entity barrel, not from internal entity paths or `shared/models/generated/`.
 
 Entity-internal files may import their own API composables and generated DTOs directly when that keeps the API layer
 clear. Generated domain types that consumers need must still be re-exported from `models/types.ts`.
