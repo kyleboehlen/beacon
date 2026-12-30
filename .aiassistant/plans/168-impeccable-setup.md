@@ -12,7 +12,7 @@
 ## Out of scope
 - Auditing the existing UI → #170
 - Changing `implementation-plan`, `execute-plan` or `beacon-code-review`, and the `/polish` line in `WORKFLOW.md` that waits for it → #169
-- Named colours in code, and any visual improvement → new ticket, drafted under "Deferred"
+- Named colours in code, and any visual improvement → #230
 - Impeccable's program and everything that needs it (installer, edit hook, `detect`, live mode, image generation, account features), and its five helper agents → not wanted, no ticket. If #170 shows a real need for `detect`, that is a new decision for the user
 
 ## Decisions
@@ -376,15 +376,14 @@ Whole plan (checked on the last PR):
 
 ## Deferred
 - **Move the screenshot command into `.agents/commands/playwright.md`**, with Impeccable's `SKILL.md` pointing to it → #169, which starts after #137 merges.
-- **Named colours, then approved improvements** → new ticket, created only after the user approves this draft. Runs after #170, and is added to `roadmap.md` when it exists.
-  > **Give the palette names, then improve it.** First add named colours and glows for the values in `DESIGN.md` and move components onto them, with no visible change. Then propose improvements one at a time, each shown in Storybook for the user's approval: fewer white strengths, a tighter glow with a brighter core, fewer glowing parts on the console frame, badges and toasts without glow. Every step meets WCAG 2.1 AA. The star positions never move.
+- **Named colours, then approved improvements** → #230 (Name the color palette, then improve it), the last sub-issue of #170, as the user asked.
 
 ## Session handoff
 - **Where:** PRs A, B and C are merged. PR D, the last one, branch `168-impeccable-setup-d`, review. Steps 9 (`c704d5c`) and 10 (`5adc1d5`) are committed.
 - **Done in the review:** the architecture scan found nothing (no `.vue` file and almost no app code changed). The user approved 8 fixes from `beacon-code-review`: `DESIGN.md` corrected and its known failures completed, facts kept there instead of repeated in the guides, and `REVIEW.md` covering the two style files. Skipped, as the user agreed: the README's contrast wording, and gitignoring `.impeccable/`, which nothing creates.
 - **Done in step 9:** `DESIGN.md`, with values taken from the code and contrast measured in Chromium, and its line in the docs index. Two fixes carried over from PR C's review: `craft-floor.md` names the WCAG rules, and the guides no longer say `PRODUCT.md` and `DESIGN.md` might not exist.
-- **Next:** commit the review fixes, verify them, stamp, push, open the PR. The PR says `Closes #168` and ends with `Worktree: beacon-echo`. `beacon-playwright` is now a required container.
-- **Waiting on the user:** approval for the review fixes' commit, and a decision on the named colours ticket drafted under "Deferred".
+- **Next:** the review fixes are committed (`d651b25`) and verified. Commit two small follow-ups with the #230 roadmap line, stamp, push, open the PR. The PR says `Closes #168` and ends with `Worktree: beacon-echo`. `beacon-playwright` is now a required container.
+- **Waiting on the user:** approval to push PR D, then the merge.
 - **Decisions since the plan:**
   - The user asked for only the guides Beacon needs, edited for Beacon instead of overridden by a "Beacon" section. Steps 3 to 6, 8 and 9 and the Decisions are updated.
   - Keep the rest lean: the user found PR A's extra test hardening over-engineered.

@@ -84,7 +84,7 @@ WCAG 2.1 AA wins over anything else in this file. The checklist is `.agents/comm
 | Tech tree info icon | It is `white/30` (about 2.6:1) and 14px wide; focus only brightens it |
 | Econ panel | Input borders are `white/20` (about 1.8:1), and focus only brightens the border. Inputs and buttons are about 40px high |
 | Wizard steps | Completed steps, which can be pressed, are 28px high |
-| Attention dot | It keeps pulsing with reduced motion on |
+| Attention dot, toasts, rule switches | They keep pulsing or sliding with reduced motion on |
 | Rule switches | The track is `white/20` when off (about 1.9:1) |
 | Title page info button | The focus ring is `white/30` (about 2.6:1), and the button is 40px |
 | Toasts | The close button is 24px |

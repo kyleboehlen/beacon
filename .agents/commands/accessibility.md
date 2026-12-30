@@ -85,7 +85,8 @@ Do not proceed until the user has selected a scope.
 
 Look at existing components for reference patterns:
 
-- **StepWizard** (`frontend/src/shared/ui/step-wizard/`): `role="tablist"`, `role="tab"`, `aria-selected`, keyboard navigation
+- **TabsNav** (`frontend/src/shared/ui/tabs-nav/`): `role="tablist"`, `role="tab"`, `aria-selected`, arrow key navigation
+- **StepWizard** (`frontend/src/shared/ui/step-wizard/`): a `<nav>` with a list of steps, `aria-current="step"`
 - **ColoredAvatar** (`frontend/src/shared/ui/colored-avatar/`): a solid focus-visible ring, the pattern for new focus styles
 - **BasicButton** (`frontend/src/shared/ui/basic-button/`): semantic `<button>`, disabled state handling
 - **SideDrawer** (`frontend/src/shared/ui/side-drawer/`): dialog semantics, focus trap, Escape (nested Escape above), a
