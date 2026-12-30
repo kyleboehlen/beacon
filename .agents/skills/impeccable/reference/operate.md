@@ -8,7 +8,7 @@ The usual failure isn't a plain interface. It's a strange one: over-decorated bu
 
 ## Typography
 
-- Oxanium carries headings, buttons, labels, body text and data. Bruno Ace is only for the display name.
+- "Type" in `DESIGN.md` says which font and size each role uses.
 - Use a fixed rem scale, not `clamp()`. Text then follows Chrome's font-size setting.
 - Keep steps between sizes modest (about 1.125–1.2). Exaggerated contrast adds noise.
 - Tables and compact data can run denser than prose.

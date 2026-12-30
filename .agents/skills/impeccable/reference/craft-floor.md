@@ -8,7 +8,7 @@ The minimum for any UI edit. `DESIGN.md` wins where it says something different,
 
 Check these together each time you look at the rendered result:
 
-- **Contrast** (WCAG 2.1 AA, checked with `.agents/commands/accessibility.md`): body and placeholder text at least 4.5:1; large text and control edges at least 3:1. On a colored surface, tint secondary text from that color instead of using gray.
+- **Contrast** (WCAG 2.1 AA, 1.4.3 and 1.4.11): body and placeholder text at least 4.5:1; large text and control edges at least 3:1. On a colored surface, tint secondary text from that color instead of using gray.
 - **Spacing:** tight groups, generous separation, more space above a heading than below it. Check computed values.
 - **Type:** prose 45–75 characters wide, clear steps in size and weight, real copy at both screen sizes, nothing overflowing.
 - **Motion:** it explains a change, starts from a visible default, and respects reduced motion.

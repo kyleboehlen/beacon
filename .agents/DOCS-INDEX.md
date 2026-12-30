@@ -34,6 +34,7 @@ If the scan finds a doc that is not listed here, add it to this index in the sam
 | `backend/Features/Rules/README.md` | Rules templates and which rules config fields the client and server own |
 | `docs/adr/*.md` | Recorded architecture decisions (created lazily by `domain-modeling`) |
 | `GLOSSARY.md` | Domain language (created lazily by `domain-modeling`) |
+| `DESIGN.md` | How the UI looks: the star rule, colors, glow, type, shapes, contrast minimums and known accessibility failures |
 | `README.md` | Project overview and setup |
 | `docs/worktrees.md` | Dev worktree slots: the slot table, `.agents/scripts/worktree.sh`, per-checkout compose and HTTP settings |
 

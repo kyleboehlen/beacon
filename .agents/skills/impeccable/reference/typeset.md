@@ -18,10 +18,10 @@ Name the roles the screen needs and how they should differ. Use as few as make t
 ## Apply
 
 - Size text in rem, so it follows Chrome's font-size setting.
-- Body text is at least 1rem, unless a dense table or label needs less.
+- Use the sizes "Type" in `DESIGN.md` gives each role.
 - Give longer lines more line height.
 - Light text on black needs slightly more line height and tracking than dark text on white.
-- `main.css` sets up Oxanium only at weight 400, so the browser may be faking the heavier weights in use. Leave them as they are; changing them is a question for the user.
+- Leave the font weights in use as they are. `DESIGN.md` says which are really set up; changing them is a question for the user.
 - Use tabular numerals (`tabular-nums`) for CP, quantities and tables.
 - Separate paragraphs with space or an indent, not both.
 - Use `text-balance` on headings and `text-pretty` on body text. In a column too narrow for either, shorten the copy.
