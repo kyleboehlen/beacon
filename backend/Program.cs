@@ -1,5 +1,6 @@
 using Common.Models;
 using Controllers;
+using E2e;
 using Email;
 using Features.HealthCheck.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -72,10 +73,15 @@ else
     builder.Services.AddSingleton<IMongoClient>(serviceProvider => { return new MongoClient(connectionString); });
 }
 
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IMongoDatabase>(serviceProvider =>
 {
     var client = serviceProvider.GetRequiredService<IMongoClient>();
-    return client.GetDatabase("beacon");
+    var databaseName = E2eDatabase.DatabaseNameFor(
+        serviceProvider.GetRequiredService<IHostEnvironment>(),
+        serviceProvider.GetRequiredService<IConfiguration>(),
+        serviceProvider.GetRequiredService<IHttpContextAccessor>().HttpContext);
+    return client.GetDatabase(databaseName);
 });
 
 var app = builder.Build();
@@ -110,3 +116,6 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+// Lets the tests host the app with WebApplicationFactory<Program>
+public partial class Program;

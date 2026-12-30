@@ -118,6 +118,7 @@ Infrastructure services that are shared across features live at the root level:
 | `Email/` | Email service and templates |
 | `SignalR/` | Real-time communication (hubs, clients, groups) |
 | `Reporting/` | Report generation (models, services, generators) |
+| `E2e/` | Test infrastructure for Playwright runs, such as which database a request uses (`backend/ProjectStructure.md`) |
 
 These should not be nested inside a feature directory. If a feature needs logging, it should reference `Logging/LoggingService.cs`, not create its own.
 

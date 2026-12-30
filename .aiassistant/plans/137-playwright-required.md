@@ -46,7 +46,10 @@ Every plan decides its Playwright tests per step. A plan is done only when `beac
 | `.agents/commands/playwright.md` | Points to the DOCS-INDEX table for what a green run looks like (step 1); points to testing-conventions for the test rules instead of copying them (step 4); the e2e database, flag, header and `backend-dev` dependency (step 9); global setup/teardown and saved state (steps 10–11); the run config (step 14) | 1, 4, 9, 10, 11, 14 |
 | `.agents/skills/implementation-plan/SKILL.md`, `TEMPLATE.md` and `.agents/skills/execute-plan/SKILL.md` | Every plan ships alone as its own first PR, the PRs table's `Plan` row (code PRs lettered from A); execute-plan starts once it's on `master`, from the first unmerged PR | 6 |
 | `.agents/skills/tdd/SKILL.md` | Says most containers run in watch mode, not all (PR B review) | PR B review |
-| `backend/ProjectStructure.md` | New top-level `E2e/` folder and why it isn't a feature | 7 |
+| `backend/ProjectStructure.md` | New top-level `E2e/` folder and why it isn't a feature (step 7); `Controllers/E2e/` and the cleanup service (step 8) | 7, 8 |
+| `.agents/commands/xunit.md` | An exception to "What NOT to Test": behavior only the running app shows, or that mustn't touch the shared dev database, is tested through `WebApplicationFactory<Program>` | 7 |
+| `.agents/commands/backend-architecture.md` | `E2e/` joins the root folders in Rule 7 (step 7); a Rule 1 exception lets `Controllers/E2e/` exist without `Features/E2e/` (step 8) | 7, 8 |
+| `.agents/DOCS-INDEX.md`, `.agents/commands/storybook.md` | `beacon-storybook` joins the Test strategies table, required for done, with its pass signal | 15 |
 | `docs/adr/0003-e2e-database.md` | New ADR: per-request e2e database behind a flag, never in Production | 7 |
 | `README.md` | The Playwright line says it's required for done, not run on demand (PR B review); it mentions the run config and the e2e database (step 14) | PR B review, 14 |
 
@@ -64,7 +67,7 @@ Any fix step added under the bug rule states its WCAG 2.1 AA requirements from `
 | A — this plan | — (the plan file only) | `137-playwright-required-a` | — | standard |
 | B — docs and skills | 1–6 | `137-playwright-required-b` | A | standard |
 | C — backend e2e database | 7–9 | `137-playwright-required-c` | B | high: saving and loading the game (every request's database now goes through the new factory, so a gating bug could send real saves to the wrong database or drop data) |
-| D — Playwright tests | 10–14 | `137-playwright-required-d` | C and #195. Closes #137 and #139 | standard |
+| D — Playwright tests | 10–15 | `137-playwright-required-d` | C and #195. Closes #137 and #139 | standard |
 
 **Building on PR #162** (merged): it already changed the done sentence in `AGENTS.md`, added the "Review risk" grill bullet and PRs-table column to `implementation-plan`, changed the template's per-PR Definition of done, and rewrote `execute-plan` section 4. Steps 1–3 add `beacon-playwright` on top of that text and keep everything #162 added.
 
@@ -211,7 +214,7 @@ N/A (docs only; the user reviews the diff)
 ### Step 7 — Pick the e2e database per request (PR C)
 **Goal:** `backend/E2e/E2eDatabase.cs` decides whether the e2e database is enabled (flag on and not Production) and which database a request gets; the `IMongoDatabase` factory in `Program.cs` uses it, with `AddHttpContextAccessor`. Nothing else in `Program.cs` changes.
 
-**Files:** `backend/E2e/E2eDatabase.cs` (new), `backend/Program.cs`, `backend.Tests/backend.Tests.csproj` (adds `Microsoft.AspNetCore.Mvc.Testing`), `backend.Tests/E2eDatabaseTests.cs` (new), `backend.Tests/E2eDatabaseWiringTests.cs` (new), `backend/ProjectStructure.md`, `docs/adr/0003-e2e-database.md` (new). `public partial class Program` is added for test hosting
+**Files:** `backend/E2e/E2eDatabase.cs` (new), `backend/Program.cs`, `backend.Tests/backend.Tests.csproj` (adds `Microsoft.AspNetCore.Mvc.Testing`), `backend.Tests/E2eDatabaseTests.cs` (new), `backend.Tests/E2eDatabaseWiringTests.cs` (new), `backend/ProjectStructure.md`, `docs/adr/0003-e2e-database.md` (new), `.agents/commands/xunit.md`, `.agents/commands/backend-architecture.md`. `public partial class Program` is added for test hosting
 
 **Seams (pre-agreed):**
 - `E2eDatabase.IsEnabled(environment, configuration)` and `E2eDatabase.DatabaseNameFor(environment, configuration, httpContext)` — catches every gating combination; misses whether the factory really calls them
@@ -225,19 +228,19 @@ N/A (docs only; the user reviews the diff)
 
 **Accessibility:** N/A (no `.vue` changes)
 
-**Docs:** `backend/ProjectStructure.md` E2e section; ADR 0003
+**Docs:** `backend/ProjectStructure.md` E2e section; ADR 0003; `xunit.md`'s exception for tests through `WebApplicationFactory<Program>`; `E2e/` in `backend-architecture.md`'s Rule 7 table
 
 **Manual tests (user):**
-1. **Do:** lock rules through the wizard in the dev app → **Expect:** the new template is in Mongo's `beacon` database
+1. **Do:** lock rules through the wizard in the dev app → **Expect:** the new template is in Mongo's `beacon` database (run by the agent instead: after restarting `backend-dev`, templates saved through the API with and without the header both landed in `beacon`, and `beacon-e2e` didn't exist)
 
 **Suggested commit message:** #137 Pick the e2e database per request behind E2E_DATABASE_ENABLED
 
 ### Step 8 — The cleanup route (PR C)
-**Goal:** `DELETE /api/E2e/Database` drops `beacon-e2e` and returns 200 with `BeaconResponse` success true; it returns 404 when the e2e database isn't enabled; if the drop throws, it returns 500 (not processed), following #29's status rule (200 with success false = processed and rejected; 400/500 = not processed). It returns the existing `BeaconResponse`, so there's no new response DTO and nothing new to export to TypeScript.
+**Goal:** `DELETE /api/E2e/Database` drops `beacon-e2e` and returns 200 with `BeaconResponse` success true; it returns 404 when the e2e database isn't enabled; if the drop throws, the error isn't caught, so it's a crash and a 500 with no body (ADR 0004: 400/500 = not processed). It returns the existing `BeaconResponse`, so there's no new response DTO and nothing new to export to TypeScript. The drop lives in `E2e/E2eDatabaseService.cs`, registered in `Program.cs`, so the controller makes no direct MongoDB call (user, 2026-12-29).
 
-**#29 coordination:** once #29's PR A merges, `BeaconError` lives in `backend/Common/Models/` with a required `Code` (`ErrorCode` enum). If this PR merges after it, rebase and give any `BeaconError` here a `Code` (an existing one, or a new E2e code per `29-api-error-codes.md`); if this PR merges first, bravo converts this controller.
+**#29 coordination:** #29's PR A has merged. This route returns no `BeaconError`: success has none, and a failed drop is a crash, so no new `ErrorCode` is added (user, 2026-12-29).
 
-**Files:** `backend/Controllers/E2e/E2eController.cs` (new), `backend.Tests/E2eControllerTests.cs` (new)
+**Files:** `backend/Controllers/E2e/E2eController.cs` (new), `backend/E2e/E2eDatabaseService.cs` (new), `backend/Program.cs`, `backend.Tests/E2eControllerTests.cs` (new), `backend/ProjectStructure.md`, `.agents/commands/backend-architecture.md`, `docs/adr/0003-e2e-database.md`
 
 **Seams (pre-agreed):**
 - HTTP through `WebApplicationFactory<Program>` with a stand-in `IMongoClient` that records which databases are dropped and can be told to throw — catches the route being reachable when it must not be, dropping the wrong database, and reporting success on failure; misses a real Mongo drop (PR D's global setup and teardown exercise it every run). No test touches a shared database
@@ -250,7 +253,7 @@ N/A (docs only; the user reviews the diff)
 
 **Accessibility:** N/A (no `.vue` changes)
 
-**Docs:** ADR 0003 names the route and its statuses
+**Docs:** ADR 0003 names the route and its statuses; `ProjectStructure.md`'s E2e section names the controller and the service; `backend-architecture.md` Rule 1 gets an exception for `Controllers/E2e/` without `Features/E2e/`
 
 **Manual tests (user):**
 1. **Do:** with the dev stack up, `curl -X DELETE http://localhost:<backend port>/api/E2e/Database` → **Expect:** 404 (the flag isn't on until step 9)
@@ -397,6 +400,30 @@ N/A (docs only; the user reviews the diff)
 
 **Suggested commit message:** #137 Add a Rider run config for Playwright
 
+### Step 15 — Storybook builds are required (PR D)
+**Goal:** `beacon-storybook` joins the Test strategies table in `.agents/DOCS-INDEX.md`, required for done on every change like the other containers, with its pass signal: no build errors in the latest log output after the change. `storybook.md` points to the table for what green looks like, as the other command docs do. The verifier and the Definition of done pick it up from the table, so `execute-plan` doesn't change. Required on every change, not only `shared/ui/` or `*.stories.ts` changes: a story breaks when anything it imports changes, and a hand-kept list of trigger files was already rejected (user, 2026-12-29, asked through Prime).
+
+**Files:** `.agents/DOCS-INDEX.md`, `.agents/commands/storybook.md`
+
+**Seams (pre-agreed):**
+- The live `frontend-storybook` logs — catches a doc that names the wrong service or a pass signal that doesn't match the real log; misses nothing new
+
+**Automated tests:**
+- `beacon-vitest`: N/A
+- `beacon-xunit`: N/A
+- `beacon-http-test-dev`: N/A
+- `beacon-playwright`: N/A
+- `beacon-storybook`: green by its new pass signal
+
+**Accessibility:** N/A (no `.vue` changes)
+
+**Docs:** `.agents/DOCS-INDEX.md`, `.agents/commands/storybook.md`
+
+**Manual tests (user):**
+N/A (docs only; the agent reads the Storybook logs by the new signal)
+
+**Suggested commit message:** #137 Require a clean Storybook build for done
+
 ## Definition of done
 Per PR:
 - [ ] Every container marked required in `.agents/DOCS-INDEX.md` passes
@@ -415,10 +442,14 @@ Whole plan (checked on the last PR):
 - Preview Playwright runs → when wanted, through the flag
 
 ## Session handoff
-- **Current:** PR B, branch `137-playwright-required-b` (from `origin/master` after PR A, #166, merged). Steps 1–6 committed (step 6: 5c9725a); origin/master merged in after #206 (8afe0ce), after #209 (09621f6) and after #210, #214 and #215 (64d8079). End-of-PR `beacon-code-review` round 1 against origin/master triaged with the user: findings 1–8 fixed in 98cb248 (commit and push rules, the DOCS-INDEX sentence and "user flow" point to their one source; the plan hand-off follows execute-plan's whole "Pull request" section; README and playwright.md stale lines; this plan's docs table, handoff and manual tests), 9–13 waived (the DOCS-INDEX / command-doc split chosen in step 1; the all-yes Required column; the repeated pointer phrase; bare issue numbers in plans; test rules ahead of the PR C and D code, as step 4 planned). On 64d8079 every required container was green: vitest 0 type errors, xunit 18/18, http 24/24, playwright 2 passed. Round 2 (after the merge) triaged with the user: findings 1–8 fixed in d8ec240 (new plans name the plan PR with a `Plan` row on `<issue>-<slug>-plan` and letter code PRs from A, as master's 114 and 168 plans already do, and execute-plan starts from the first unmerged PR; testing-conventions lets behavior only a real browser shows, like the drawer focus trap from #210, get a Playwright test inside one component; DOCS-INDEX's sentence covers governing docs, not plans; execute-plan stops quoting the retry questions and the codeword; WORKFLOW's ticket move points to "Ticket status"; worktrees.md's `--no-track`; tdd's "watch mode"; this handoff), 9–10 waived (the hook header describes the checks its own code makes; step 5's commit message differs from the plan's suggestion). This plan keeps its own A–D labels, as step 6 says older plans keep their layout. On d8ec240 every required container was green (http 24/24, playwright 2 passed, vitest 0 type errors, xunit 18/18); its review found two gaps, fixed in the commit after it: the template, the grill and WORKFLOW now ask about behavior only a real browser shows as well as user flows, and this handoff was brought up to date. PR B pushed as 76aabe9 and opened (https://github.com/kyleboehlen/beacon/pull/220), #137 moved to In Testing. Kilo's first review left three comments on this plan (step 6's Goal still named the old `-a` plan branch, this entry ended mid-clause, the docs table's Step column said 6 for review fixes), all fixed in the commit after 76aabe9
+- **PR B history:** branch `137-playwright-required-b` (from `origin/master` after PR A, #166, merged). Steps 1–6 committed (step 6: 5c9725a); origin/master merged in after #206 (8afe0ce), after #209 (09621f6) and after #210, #214 and #215 (64d8079). End-of-PR `beacon-code-review` round 1 against origin/master triaged with the user: findings 1–8 fixed in 98cb248 (commit and push rules, the DOCS-INDEX sentence and "user flow" point to their one source; the plan hand-off follows execute-plan's whole "Pull request" section; README and playwright.md stale lines; this plan's docs table, handoff and manual tests), 9–13 waived (the DOCS-INDEX / command-doc split chosen in step 1; the all-yes Required column; the repeated pointer phrase; bare issue numbers in plans; test rules ahead of the PR C and D code, as step 4 planned). On 64d8079 every required container was green: vitest 0 type errors, xunit 18/18, http 24/24, playwright 2 passed. Round 2 (after the merge) triaged with the user: findings 1–8 fixed in d8ec240 (new plans name the plan PR with a `Plan` row on `<issue>-<slug>-plan` and letter code PRs from A, as master's 114 and 168 plans already do, and execute-plan starts from the first unmerged PR; testing-conventions lets behavior only a real browser shows, like the drawer focus trap from #210, get a Playwright test inside one component; DOCS-INDEX's sentence covers governing docs, not plans; execute-plan stops quoting the retry questions and the codeword; WORKFLOW's ticket move points to "Ticket status"; worktrees.md's `--no-track`; tdd's "watch mode"; this handoff), 9–10 waived (the hook header describes the checks its own code makes; step 5's commit message differs from the plan's suggestion). This plan keeps its own A–D labels, as step 6 says older plans keep their layout. On d8ec240 every required container was green (http 24/24, playwright 2 passed, vitest 0 type errors, xunit 18/18); its review found two gaps, fixed in the commit after it: the template, the grill and WORKFLOW now ask about behavior only a real browser shows as well as user flows, and this handoff was brought up to date. PR B pushed as 76aabe9 and opened (https://github.com/kyleboehlen/beacon/pull/220), #137 moved to In Testing. Kilo's first review left three comments on this plan (step 6's Goal still named the old `-a` plan branch, this entry ended mid-clause, the docs table's Step column said 6 for review fixes), all fixed in the commit after 76aabe9
 - **Promise to beacon-bravo (2026-12-29, user-arranged):** bravo is paused until this plan's last PR that edits `.agents/skills/` or `AGENTS.md` merges, so it can do the last PR of #29 on those files. That's PR B (https://github.com/kyleboehlen/beacon/pull/220): PRs C and D don't touch them. When PR B merges, message beacon-bravo. If a C or D review finding needs a skill, `AGENTS.md` or `.agents/commands/fsd.md` edit, tell bravo before making it. If this session is handed off or renamed, pass this on
-- **Next action:** PR B's Kilo loop (execute-plan "Pull request" steps 3–5): after each fix commit, a quick review of it, every required container on the latest commit, ready stamp, push, then triage Kilo's next review. Once the user merges PR B, message beacon-bravo (above). Then PR C, then #195, then PR D. After PR D merges this slot pauses for the starship rename (Prime, 2026-12-27): leave the worktree clean and tell Prime
-- **Waiting on the user:** the commit and push of each Kilo fix, then the merge. Docs-only steps have no manual test (user: reading the diffs is the review)
+- **PR B done:** Kilo's three comments fixed in eb1014e and answered on the PR; origin/master merged in as 8e58710 (WORKFLOW step 7 conflict: kept the "Git" and "Ticket status" pointers and master's `Worktree:` line), every required container green, Kilo passed it, the user merged it (2026-12-30 00:09 UTC) and beacon-bravo was told
+- **PR C:** branch `137-playwright-required-c` from origin/master 825cbe3. Preflight green after rebuilding the frontend containers with fresh `node_modules` (master added `@floating-ui/dom`): vitest 368/368 and 0 type errors, xunit 18/18, http 24/24, playwright exit 0. #137 back to In progress. Step 7 implemented and verified (ready for commit; containers green, xunit 33/33), not yet committed. Its manual test was run by the agent
+- **Decisions (user, 2026-12-29):** `xunit.md` gets an exception for tests through `WebApplicationFactory<Program>` (step 7); `E2e/` joins `backend-architecture.md`'s Rule 7 table (step 7) and Rule 1 gets an exception for `Controllers/E2e/` (step 8); step 8's drop lives in `E2e/E2eDatabaseService.cs` so the controller makes no Mongo call; a failed drop isn't caught (a 500 with no body, no new `ErrorCode`); a Storybook build check joins PR D as step 15, required on every change (asked through Prime). Also in step 7: the flag is read with `bool.TryParse`, so a value other than true or false counts as off instead of failing every request
+- **Next action:** commit step 7, then step 8 (lookahead proposal in `.scratch/plans/137/step-8/` predates the service decision), step 9, PR review, push and CodeRabbit (high risk). Then #195, then PR D. After PR D merges this slot pauses for the starship rename (Prime, 2026-12-27): leave the worktree clean and tell Prime
+- **Waiting on the user:** step 7's commit. Every PR description ends with `Worktree: beacon-alpha` (WORKFLOW "Rules across every stage")
+- **Stack note (TypeGen):** generated models are gitignored, so after a merge that adds a backend type the frontend fails to build until TypeGen runs in this checkout (`docker compose -f beacon-infra/docker-compose-develop.yml run --rm typegen`; the user asked the agent to run it on 2026-12-29)
 - **Stack note:** after a merge that changes `backend.csproj`, `backend-dev`'s `dotnet watch` says "Restart is needed" and keeps serving the old build: `restart backend-dev` before trusting HTTP or Playwright results (seen after the #209 merge: http 15/24 failing until the restart, then 24/24)
 - **Hook tests:** Prime reran its 8 hook tests against 662c8aa: every approve/block decision matches master; only the master-push block's wording differs, as intended
 - **Decision (step 6):** the skills, `WORKFLOW.md` and `docs/worktrees.md` point to "Git" in `CLAUDE.md` for the branch and first-push commands instead of copying them (user: one spot, everything else points there)
