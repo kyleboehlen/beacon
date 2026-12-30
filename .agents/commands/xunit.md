@@ -24,6 +24,8 @@ The container will automatically pick up test file changes.
 
 Wait a few seconds after file changes for tests to re-run, then read logs again.
 
+What a green run looks like is defined once, in the Test strategies table of `.agents/DOCS-INDEX.md`.
+
 ## Troubleshooting
 
 ### Container not running

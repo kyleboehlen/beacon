@@ -48,8 +48,8 @@ Every error the API returns in a `BeaconResponse` carries a machine-readable cod
 | `docs/adr/0004-coded-errors-in-beacon-response.md` | Why every `/api` response is `no-store`: a rejection is a 200, so a cache can't tell it from a normal page | 6 |
 | `.agents/commands/backend-architecture.md` | "Response wrapping" rule: `/api` responses are `no-store`, set in one place in `Program.cs`, with a link to the ADR | 6 |
 | `frontend/src/entities/README.md` | API layer: failures return `false` and toast by default; an API function may accept and pass on `onError`; an empty error list means the outcome is unknown, so only retry requests that are safe to repeat | 8 |
-| `.agents/skills/implementation-plan/SKILL.md`, `TEMPLATE.md` | Each step decides its error codes | 9 |
-| `AGENTS.md`, `.agents/commands/fsd.md` | The rules that generated types come from an entity point to the exception in `frontend/src/entities/README.md` | 9 |
+| `.agents/skills/implementation-plan/SKILL.md`, `TEMPLATE.md`, `WORKFLOW.md` | Each step decides its error codes | 9 |
+| `AGENTS.md`, `REVIEW.md`, `.agents/commands/fsd.md`, `frontend/src/entities/README.md` | The types every API response shares come from `@/shared/models`, not from an entity | 9 |
 
 ## Accessibility requirements
 N/A: no `.vue` changes. Errors keep using the existing toast component.
@@ -57,7 +57,7 @@ N/A: no `.vue` changes. Errors keep using the existing toast component.
 ## Working beside other branches
 - **#137 (alpha)** adds `backend/Controllers/E2e/` returning `BeaconResponse<T>`. If it merges before PR A, step 3 also gives a code to any error that controller returns (the compiler finds them, because `Code` is `required`). If PR A merges first, alpha rebases onto this shape. That controller has no `.http` test, so if step 3 has to add a code there, settle with the user how to test it.
 - **#137 also edits `backend/Program.cs`** (the `IMongoDatabase` factory and one route block). Step 3 only touches the `InvalidModelStateResponseFactory` block, and step 6 adds one middleware before `app.UseCors()`.
-- **#137 owns `.agents/skills/` and `AGENTS.md`** until it merges, so step 9 waits for it.
+- **#137 owned `.agents/skills/` and `AGENTS.md`** until its PR B (#220) merged on 2026-12-29, so step 9 waited for that PR.
 - **#114 (delta)** owns the stores. This plan doesn't touch them. Delta also edits the store sections of `frontend/src/entities/README.md`, so step 8 changes only its API layer section. Whoever merges second rebases.
 
 ## PRs
@@ -68,7 +68,7 @@ Smallest possible PRs, in merge order. Each one merges to `master` on its own an
 | Plan — this file only, no code | — | `29-api-error-codes-plan` | — | standard |
 | A — Backend error codes | 1–6 | `29-api-error-codes-a` | Plan | standard |
 | B — Frontend `onError` | 7–8 | `29-api-error-codes-b` | A | standard |
-| C — Planning skill asks for error codes | 9 | `29-api-error-codes-c` | B and #137 | standard |
+| C — Planning skill asks for error codes | 9 | `29-api-error-codes-c` | B and #137's PR B (#220) | standard |
 
 All of them are standard risk: they change how errors are reported, not how a game is saved, loaded or validated, nor any rule math, device keys or `_game` coordination.
 
@@ -286,13 +286,12 @@ A 200 response whose body isn't JSON is handled the same way.
 ### Step 9 — Plans decide their error codes (PR C)
 **Goal:** The `implementation-plan` skill settles each step's error codes, as it does tests.
 
-**Blocked:** starts only after #137 merges, because it owns `.agents/skills/` and `AGENTS.md` until then. `beacon prime` says when it's clear.
-
-**Files:** `.agents/skills/implementation-plan/SKILL.md`, `.agents/skills/implementation-plan/TEMPLATE.md`, `AGENTS.md`, `.agents/commands/fsd.md`
+**Files:** `.agents/skills/implementation-plan/SKILL.md`, `.agents/skills/implementation-plan/TEMPLATE.md`, `WORKFLOW.md`, `AGENTS.md`, `REVIEW.md`, `.agents/commands/fsd.md`, `frontend/src/entities/README.md`
 
 - `SKILL.md`, grilling checklist: for every step that adds or changes an endpoint, which `ErrorCode`s it returns and when. A new code ships with the endpoint that returns it.
 - `TEMPLATE.md`, each step: an `**Error codes:**` line, or N/A.
-- `AGENTS.md` ("Frontend type re-exports") and `fsd.md` ("Entities") say generated types always come from an entity. Point both to the exception in the API layer section of `frontend/src/entities/README.md`. Added in PR B's review.
+- `WORKFLOW.md`, "Inside implementation-plan": error codes join its summary of what every step settles. Added in step 9's review.
+- `AGENTS.md` ("Frontend type re-exports") and `fsd.md` ("Entities") say generated types always come from an entity. Both now name the exception: the types every API response shares (`BeaconResponse`, `BeaconError`, `ErrorCode`) come from `@/shared/models`. `frontend/src/entities/README.md` gets the same wording, and `REVIEW.md`'s blocking rule allows it. Added in PR B's and PR C's reviews.
 
 **Seams (pre-agreed):** N/A (docs only)
 
@@ -300,7 +299,7 @@ A 200 response whose body isn't JSON is handled the same way.
 
 **Accessibility:** N/A (no `.vue` changes)
 
-**Docs:** the four files above
+**Docs:** the seven files above
 
 **Manual tests (user):**
 1. **Do:** read the `SKILL.md` and `TEMPLATE.md` changes → **Expect:** they read like the existing test and accessibility lines
@@ -309,7 +308,7 @@ A 200 response whose body isn't JSON is handled the same way.
 
 ## Definition of done
 Per PR:
-- [ ] `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` all pass
+- [ ] Every test container marked required in `.agents/DOCS-INDEX.md` (Test strategies) passes
 - [ ] Manual tests for the PR's steps done by the user
 - [ ] `beacon-code-review` against `origin/master` done; findings fixed, ticketed or waived
 - [ ] Automated PR review (`REVIEW.md`) triaged
@@ -326,11 +325,10 @@ Whole plan (checked on the last PR):
 - Retrying failed saves with `onError` → #119. It must first make saves safe to repeat: a save that looks failed may have worked, and retrying it could store the same thing twice
 
 ## Session handoff
-- **Where:** PR B, branch `29-api-error-codes-b`, worktree `beacon-bravo`. The plan PR (#163) and PR A (#209, steps 1–6) are merged. Steps 7 (`6121f14`) and 8 (`fbe7dc3`), all of PR B, are committed.
-- **Done in step 8:** `beaconApiCall` takes `onError` in a last options argument. Without it, toasts are unchanged. One test beyond the plan: a 415 whose JSON isn't a `BeaconResponse` gives an empty list.
-- **PR B's review:** `beacon-code-review` found no bugs. Its three small findings (where to import the API types, a TSDoc comment on `beaconApiCall`, this section) are fixed in the commit after `fbe7dc3`.
-- **Next action:** run `.agents/scripts/push-ready.sh`, then ask to push and open PR B. PR C starts after PR B and #137 merge. Once PR C has merged, this slot pauses, because the slots are being renamed; don't start another ticket.
-- **Waiting on the user:** approval to push PR B.
+- **Where:** PR C, the plan's last, branch `29-api-error-codes-c`, worktree `beacon-bravo`. The plan PR (#163), PR A (#209, steps 1–6) and PR B (#217, steps 7–8) are merged. Step 9 is written.
+- **End of plan:** the architecture scan found nothing to fix here; its findings are in a comment on #119. PR C's `beacon-code-review` is triaged and its fixes are made. Waived: `execute-plan`'s preflight doesn't check for error codes, because that would stop older plans.
+- **Next action:** run `.agents/scripts/push-ready.sh`, then ask to push and open PR C (`Closes #29`, last line `Worktree: beacon-bravo`). Once PR C has merged, this slot pauses, because the slots are being renamed; don't start another ticket.
+- **Waiting on the user:** approval to push PR C.
 - **Decided in PR A's review:** the repeated catch blocks and id checks stay as they are. A shared helper for the catch blocks is harder to read.
 - **Plan changed since it merged:** step 6 (`no-store`) added to PR A; the old steps 6–8 are now 7–9. A failed call's outcome is unknown, so step 8 and "Deferred" now limit retries to requests that are safe to repeat.
 - **Running the stack:** started with plain compose, so `backend-dev` runs `dotnet watch`. When its log asks "Do you want to restart your app?", restart the `backend-dev` service.

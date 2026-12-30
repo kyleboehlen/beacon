@@ -14,7 +14,7 @@ Accessibility (WCAG 2.1 AA, `.agents/commands/accessibility.md`) is mandatory fo
 Skills live in `.agents/skills/` (`.claude/skills` is a symlink to it). Third-party skill credits are in `.agents/skills/CREDITS.md`.
 - Plan an issue with the `implementation-plan` skill. Plans are written to `.aiassistant/plans/<issue>-<slug>.md` and committed.
 - Execute a plan with the `execute-plan` skill: one test-first step at a time, pausing for the user's manual tests and their approval of each commit (`WORKFLOW.md` gives the whole order).
-- A plan is done only when `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` all pass, `beacon-code-review` is clean, the automated PR review (`REVIEW.md`) has been triaged, and, on high-risk PRs only, CodeRabbit's review has been triaged. CodeRabbit reviews are scarce and never run automatically (`.coderabbit.yaml`); `implementation-plan` decides which PRs are high risk.
+- A plan is done only when every test container marked required in `.agents/DOCS-INDEX.md` (Test strategies) passes, `beacon-code-review` is clean, the automated PR review (`REVIEW.md`) has been triaged, and, on high-risk PRs only, CodeRabbit's review has been triaged. CodeRabbit reviews are scarce and never run automatically (`.coderabbit.yaml`); `implementation-plan` decides which PRs are high risk.
 
 ## Frontend package management
 This project uses **pnpm** as its package manager. Never use `npm` or `yarn`. Always use `pnpm` for installing dependencies, running scripts, etc:
@@ -38,6 +38,7 @@ Address dev containers by their Compose service, never by container name: `docke
 When adding or modifying generated TypeScript types (from `shared/models/generated/`), always re-export them from the owning entity's `models/types.ts` file.
 Consumers should import from the entity barrel (`@/entities/<entity>`) rather than directly from `shared/models/generated/`.
 This includes the store within the entity the type belongs to.
+The types every API response shares (`BeaconResponse`, `BeaconError`, `ErrorCode`) are the exception: import them from `@/shared/models`.
 
 ## Frontend architecture
 @frontend/src/entities/README.md

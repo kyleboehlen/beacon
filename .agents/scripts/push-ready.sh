@@ -2,9 +2,7 @@
 # Stamps this checkout's committed code as ready to push. git-permission-hook.sh blocks `git push` unless the stamp
 # matches the code being pushed (see "Git" in CLAUDE.md).
 #
-# Run it only after, for the code as committed now:
-#   - beacon-code-review ran against origin/master and every finding was triaged with the user
-#   - beacon-vitest (tests and type check), beacon-xunit and beacon-http-test-dev are all green
+# Run it only once the code as committed now has met everything "Git" in CLAUDE.md asks of a push.
 #
 # The stamp is the hash of HEAD's tree, so a new commit that changes any file makes it stale, while an empty commit
 # (the "Kilo failed to review, take N" retry in REVIEW.md) keeps it valid.

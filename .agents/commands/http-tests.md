@@ -68,6 +68,8 @@ docker compose -f beacon-infra/docker-compose-develop.yml restart http-test
 docker compose -f beacon-infra/docker-compose-develop.yml logs --no-log-prefix --tail 100 http-test
 ```
 
+What a green run looks like is defined once, in the Test strategies table of `.agents/DOCS-INDEX.md`.
+
 ## Coverage Analysis
 
 After running tests and reporting results, perform coverage analysis for the selected scope.

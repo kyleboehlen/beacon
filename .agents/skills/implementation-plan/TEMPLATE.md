@@ -27,11 +27,12 @@ Copy this structure into `.aiassistant/plans/<issue>-<short-slug>.md`. Keep ever
 <WCAG 2.1 AA requirements from `.agents/commands/accessibility.md`, per UI element. Required whenever any step touches a `.vue` file.>
 
 ## PRs
-Smallest possible PRs, in merge order. Each one merges to `master` on its own and leaves it green and shippable.
+Smallest possible PRs, in merge order. Each one merges to `master` on its own and leaves it green and shippable. The Plan row is always this plan alone (`implementation-plan`, "Hand off"); the code PRs are lettered from A.
 
 | PR | Steps | Branch | Merges after | Review risk |
 |---|---|---|---|---|
-| A — <name> | 1–2 | `<issue>-<slug>-a` | — | standard |
+| Plan | this file | `<issue>-<slug>-plan` | — | standard |
+| A — <name> | 1–2 | `<issue>-<slug>-a` | Plan | standard |
 | B — <name> | 3 | `<issue>-<slug>-b` | A | high: <which `implementation-plan` risk area> |
 
 ## Steps
@@ -45,11 +46,13 @@ Smallest possible commits: one behavior or one refactor move per step.
 **Seams (pre-agreed):**
 - `<interface>` — catches <...>; misses <...>
 
-**Automated tests:**
+**Automated tests** (one line per container in `.agents/DOCS-INDEX.md`, Test strategies):
 - `beacon-vitest`: <behaviors to test>
 - `beacon-xunit`: <behaviors to test, or N/A>
 - `beacon-http-test-dev`: <endpoints to test, or N/A>
-- `beacon-playwright`: <user flows to test end to end, or N/A>
+- `beacon-playwright`: <each user flow, or behavior only a real browser shows, that this step changes (testing-conventions.md, "When a Flow Needs a Test"), and the e2e test that covers it, or N/A (neither changes)>
+
+**Error codes:** <each `ErrorCode` the step's endpoints return and when, marking new ones, or N/A (no endpoint changes)>
 
 **Accessibility:** <requirements this step must meet, or N/A (no `.vue` changes)>
 
@@ -64,7 +67,7 @@ Smallest possible commits: one behavior or one refactor move per step.
 
 ## Definition of done
 Per PR:
-- [ ] `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` all pass
+- [ ] Every test container marked required in `.agents/DOCS-INDEX.md` (Test strategies) passes
 - [ ] Manual tests for the PR's steps done by the user
 - [ ] `beacon-code-review` against `origin/master` done; findings fixed, ticketed or waived
 - [ ] Automated PR review (`REVIEW.md`) triaged

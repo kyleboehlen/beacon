@@ -29,9 +29,9 @@ The plan path (`.aiassistant/plans/<issue>-*.md`). If the user didn't give one, 
 
 ## 0. Preflight
 
-1. Read the plan and `.agents/DOCS-INDEX.md`. If any step is missing seams, automated tests, or (for UI steps) accessibility requirements, stop. Send the user back to `implementation-plan` instead of guessing.
+1. Read the plan and `.agents/DOCS-INDEX.md`. If any step is missing seams, automated tests, or (for UI steps) accessibility requirements, stop. Send the user back to `implementation-plan` instead of guessing. The plan must already be on `master`, its plan-only PR merged: if `git fetch origin && git cat-file -e origin/master:<plan path>` fails, stop and finish `implementation-plan`'s hand-off first.
 2. The working tree should be clean. If it isn't, ask the user to commit or stash first.
-3. All three containers are running and green: `beacon-vitest`, `beacon-xunit`, `beacon-http-test-dev` (with `beacon-backend-dev` up). In a dev worktree slot the user doesn't start the stack from Rider, so if this checkout's stack is down, start it yourself from the checkout root: `.agents/scripts/worktree.sh env`, then `docker compose -f beacon-infra/docker-compose-develop.yml up -d` (see "Starting the stack without Rider" in `docs/worktrees.md`). Wait for the test containers' first run to finish before reading them. `beacon-http-test-dev` often runs before `beacon-backend-dev` is ready and fails every request with "Connection refused": wait for "Now listening on" in the `backend-dev` log, then rerun it with `docker compose -f beacon-infra/docker-compose-develop.yml restart http-test` (`http-tests.md` Steps 1 and 2). Don't rerun it with `up http-test`: that can recreate `backend-dev` and fail the same way. Use the commands in `.agents/commands/vitest.md`, `xunit.md` and `http-tests.md`. If a container still won't start, or is red before any change, stop and tell the user. Don't start on a red baseline. **One exception:** when the plan exists to fix those exact failures and lists them (for example, #117's failing `rules.http` requests). Confirm the red results match the plan's list exactly; any other failure still stops the run.
+3. Every test container marked required in `.agents/DOCS-INDEX.md` (Test strategies) is green, with `beacon-backend-dev` up. In a dev worktree slot the user doesn't start the stack from Rider, so if this checkout's stack is down, start it yourself from the checkout root: `.agents/scripts/worktree.sh env`, then `docker compose -f beacon-infra/docker-compose-develop.yml up -d` (see "Starting the stack without Rider" in `docs/worktrees.md`). Wait for the test containers' first run to finish before reading them. `beacon-http-test-dev` often runs before `beacon-backend-dev` is ready and fails every request with "Connection refused": wait for "Now listening on" in the `backend-dev` log, then rerun it with `docker compose -f beacon-infra/docker-compose-develop.yml restart http-test` (`http-tests.md` Steps 1 and 2). Don't rerun it with `up http-test`: that can recreate `backend-dev` and fail the same way. `beacon-playwright` isn't part of `up -d` (it's in the `e2e` profile and runs once): run it after `backend-dev` is ready (`playwright.md`). Read each container with the command doc the table names. If a container still won't start, or is red before any change, stop and tell the user. Don't start on a red baseline. **One exception:** when the plan exists to fix those exact failures and lists them (for example, #117's failing `rules.http` requests). Confirm the red results match the plan's list exactly; any other failure still stops the run.
 4. Move the ticket to **In Progress** (see "Ticket status" below).
 5. Create the scratch area `.scratch/plans/<issue>/` (gitignored).
 
@@ -51,7 +51,7 @@ The board is **BEACON** (project #2 for `kyleboehlen`). Its Status options are B
 | When | Move to |
 |---|---|
 | Preflight passes, before the first step | **In progress**: the plan's issue, and its parent issue if the parent isn't already In progress |
-| A PR for the issue is opened | **In Testing** (manual tests and review triage happen here) |
+| A code PR for the issue is opened (the plan PR leaves the issue in **Ready**) | **In Testing** (manual tests and review triage happen here) |
 | Work resumes on the next PR of a multi-PR plan | Back to **In progress** |
 | The last PR merges | **Done**: the PR body says `Closes #<issue>`, so GitHub closes the issue. Check that the board moved it; if not, move it. |
 
@@ -72,9 +72,9 @@ Before step 1, run a **lookahead** sub-agent (see below) for step 1. Time may ha
 
 ## 2. PR loop
 
-Plans are split into the smallest possible PRs (the plan's PRs table). Work one PR at a time, in merge order:
+Plans are split into the smallest possible PRs (the plan's PRs table). The plan PR has already merged (preflight checks it), so start from the first PR in the table that hasn't merged. Work one PR at a time, in merge order:
 
-1. Wait until the previous PR is merged; Beacon doesn't stack PRs. Then create the PR's branch yourself from the latest `origin/master` (`git fetch origin && git switch --no-track -c <branch> origin/master`), using the branch name in the plan's PRs table. Never `git switch master`: in a dev worktree slot (`docs/worktrees.md`) `master` is checked out in the main checkout, and git refuses to check it out twice. If the first PR's branch already exists because the plan was committed on it, switch to it instead.
+1. Wait until the previous PR is merged; Beacon doesn't stack PRs. Then run `git fetch origin` and create the PR's branch yourself from `origin/master` as "Git" in `CLAUDE.md` says, using the branch name in the plan's PRs table. Never `git switch master`: in a dev worktree slot (`docs/worktrees.md`) `master` is checked out in the main checkout, and git refuses to check it out twice.
 2. Run the step loop (section 2.1) for that PR's steps only.
 3. Run the PR review (section 3) and pull request (section 4) for that PR.
 4. Move to the next PR only after the user says this one is merged.
@@ -116,7 +116,7 @@ When step N is implemented, send the lookahead agent your actual diff (`git diff
 Spawn a fresh verifier sub-agent. It gets **only** the plan path, the full text of step N, the plan's Decisions and Docs to update sections, the step's diff (`git diff` plus untracked files), and `.agents/DOCS-INDEX.md`. It gets none of the conversation, so our reasoning doesn't bias it. The brief:
 
 > You are the independent verifier for step N. Don't modify any files.
-> 1. **Containers:** read `beacon-vitest`, `beacon-xunit` and `beacon-http-test-dev` yourself, using the commands in `.agents/commands/vitest.md`, `xunit.md` and `http-tests.md`. Report each one's result. Expected failures are only those step N's text says remain.
+> 1. **Containers:** check every test container marked required in `.agents/DOCS-INDEX.md` (Test strategies) yourself, with the command doc the table names. `beacon-playwright` runs once, so run it again for this step, whatever files the step changed, rather than reading an earlier run. Report each one's result. Expected failures are only those step N's text says remain.
 > 2. **Review:** follow `.agents/skills/beacon-code-review/SKILL.md` with the step's diff as the change and step N's text as the spec: Standards, Spec, Docs, and Accessibility (only when `.vue` files changed). Run the axes yourself rather than spawning more sub-agents.
 > 3. **Tests:** check each new or changed test against the anti-patterns in `.agents/skills/tdd/SKILL.md`: tautological expected values, tests tied to implementation details, mocks that drift from reality, and tests at seams step N doesn't list.
 > 4. **Verdict:** either **ready for commit**, or a numbered list of findings to fix first. Each finding gets a file:line, the rule or spec line it breaks, and whether it's **blocking**. Flag separately anything suggesting the **plan itself** is wrong. Under 400 words.
@@ -125,6 +125,7 @@ Then:
 - Fix the verifier's blocking findings yourself, test-first where behavior changes, and re-run the verifier if the fixes were more than trivial.
 - Findings that are really separate problems become tickets (ask first), not fixes in this step.
 - If the verifier says the plan is wrong, bring that to the user before fixing anything.
+- If running `beacon-playwright` after every step gets slow enough to hold steps up, offer the user a ticket to revisit it. Don't skip it or keep a list of files that trigger it.
 
 ### 2e. Pause for the user
 
@@ -149,13 +150,13 @@ If the user answers "make it so" (or "mis"), make that one commit. Continue only
 1. **Architecture scan (end), last PR only:** call the Skill tool with "improve-codebase-architecture" in its end-of-plan stage, scoped to everything the plan changed. Findings become fixes only if the user says so, in a separate small PR where possible. Otherwise they become issues.
 2. **Code review:** run `git fetch origin`, then call the Skill tool with "beacon-code-review" with `origin/master` as the fixed point (local `master` can be stale, especially in a dev worktree slot). That runs all four axes: Standards, Spec, Docs, Accessibility. Every step already had a verifier, so this review focuses on what spans steps: Spec against all of this PR's steps, Docs consistency across steps, and duplication between steps.
 3. **Triage review findings with the user:** fix now, new issue, or waived. You make the fixes yourself (test-first), then pause after each batch, ending with "Can I make this scoped commit?".
-4. **Definition of done:** go through the plan's per-PR checklist (and, on the last PR, the whole-plan checklist) item by item. All three containers green.
+4. **Definition of done:** go through the plan's per-PR checklist (and, on the last PR, the whole-plan checklist) item by item. Every required test container (`.agents/DOCS-INDEX.md`, Test strategies) green, with `beacon-playwright` run against the code as committed.
 
 ## 4. Pull request (every PR)
 
-1. Once the PR review above is done and all three containers are green for the code as committed, run `.agents/scripts/push-ready.sh` to stamp it (see "Git" in `CLAUDE.md`; the hook blocks a push without the stamp). Then end your message with "Can I push this branch?" on its own line ("Can I push this branch and open the PR?" when it has no PR yet); "make it so" approves it. After fixes from a review (steps 4 and 5 below), review and stamp again before the next push.
+1. Once the PR review above is done, do everything "Git" in `CLAUDE.md` asks of a push, ending with `.agents/scripts/push-ready.sh` to stamp the code as committed (the hook blocks a push without the stamp). Then end your message with "Can I push this branch?" on its own line ("Can I push this branch and open the PR?" when it has no PR yet). After fixes from a review (steps 4 and 5 below), review and stamp again before the next push.
 2. If the branch has no PR, offer to open one with `gh pr create`: title, link to the issue and plan, summary of steps, and the manual tests run. Use `Part of #<issue>` on every PR except the plan's last one, which says `Closes #<issue>`. No attribution lines. Then update the ticket status (see "Ticket status").
-3. Wait for the automated PR review (`REVIEW.md`; it runs on its own when the PR opens and on each push). Read its comments and check (`gh pr view <number> --comments`, `gh pr checks <number>` and `gh api repos/kyleboehlen/beacon/pulls/<number>/comments`). Don't poll in a tight loop. If it didn't run (for example the check says it's out of credits), tell the user and pause. If its check failed without leaving a review, follow "When a review fails" in `REVIEW.md`: check whether other PRs are failing too, and if not, propose the empty retry commit and ask "Can I make this scoped commit?", then "Can I push this branch?" (the ready stamp still holds, since no file changed).
+3. Wait for the automated PR review (`REVIEW.md`; it runs on its own when the PR opens and on each push). Read its comments and check (`gh pr view <number> --comments`, `gh pr checks <number>` and `gh api repos/kyleboehlen/beacon/pulls/<number>/comments`). Don't poll in a tight loop. If it didn't run (for example the check says it's out of credits), tell the user and pause. If its check failed without leaving a review, follow "When a review fails" in `REVIEW.md`.
 4. **Triage first. Don't fix anything yet.** Present a table of every review comment: file:line, its point, and your recommendation (**fix**, **won't fix** with a reason, **question**, or **already handled**). The user decides each one.
 5. You make the fixes the user approves (test-first), then run a verifier on them. Pause and ask "Can I make this scoped commit?"; then review and stamp again (step 1) and ask "Can I push this branch?".
 6. **CodeRabbit, high-risk PRs only.** CodeRabbit reviews are scarce and never run automatically (`.coderabbit.yaml`). Ask for one only when the plan's PRs table marks this PR **high** risk, or when `beacon-code-review` or the automated review found a blocking issue in one of `implementation-plan`'s risk areas (say which, and ask the user first). Ask after the fixes above are pushed, so it reviews the final version once: comment `@coderabbitai review`, wait for the review to land, then triage and fix as in steps 4 and 5.

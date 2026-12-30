@@ -45,7 +45,7 @@ Report findings under these four headings and keep them separate: a PR can pass 
 - An architecture doc the diff made false, or an architectural decision no doc records.
 - A critical WCAG 2.1 AA failure: keyboard traps, unreachable controls, missing accessible names, information shown only by colour, missing focus visibility.
 - A non-`_game` store using or calling another store. Only `_game` orchestrates.
-- Consumers importing generated types from `shared/models/generated/` or from inside an entity, instead of from the entity barrel (`@/entities/<entity>`).
+- Consumers importing generated types from `shared/models/generated/` or from inside an entity, instead of from the entity barrel (`@/entities/<entity>`). The types every API response shares are the exception: they come from `@/shared/models`.
 - Backend features importing from each other. Only `Features/Game` may embed other features' models.
 - New behaviour without tests in the container the testing conventions call for (vitest, xunit, HTTP tests, Playwright for user flows).
 - `npm` or `yarn` instead of `pnpm`.
@@ -94,6 +94,6 @@ This guide is run by Kilo Code Reviews, on every PR opened and every push. If it
 
 1. Check the other open PRs first (`gh pr checks <number>`) and Kilo's status. If they are failing too, or Kilo shows maintenance, wait: a retry won't help.
 2. Otherwise re-trigger it with an empty commit, never an amend and force-push: `git commit --allow-empty -m "Kilo failed to review, take 2"`, then `take 3` and so on. `git log --oneline --grep="Kilo failed to review"` keeps the count.
-3. Ask before each step, as with any other commit and push (see "Git" in `CLAUDE.md`): "Can I make this scoped commit?", then "Can I push this branch?". Each push can cost review credits. The ready stamp still holds, because an empty commit changes no files.
+3. Ask for the commit, then the push, as "Git" in `CLAUDE.md` says for any commit and push. Each push can cost review credits. The ready stamp still holds, because an empty commit changes no files.
 
 If the check says it's out of credits, don't retry: tell the user and pause.

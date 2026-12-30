@@ -18,6 +18,7 @@ If the scan finds a doc that is not listed here, add it to this index in the sam
 | `CLAUDE.md` | Claude-specific rules (no commits or pushes without the codeword, enforced by a hook; showing files and plans) |
 | `WORKFLOW.md` | The order a ticket goes through (worktree, scoping, plan, execute, review, PR, merge) and the rules across every stage; points to the docs that define each stage |
 | `REVIEW.md` | The automated pull request reviewer's guide: which docs it loads before reviewing, its four axes and severity. Currently run by Kilo Code Reviews, which reads it from the PR's base branch, so changes take effect after they merge |
+| `PRODUCT.md` | What Beacon is, who plays with it and where, and what it promises them |
 | `.aiassistant/rules/testing-conventions.md` | What to test and how, per stack |
 | `.aiassistant/rules/in-person-play-notes.md` | Product constraints: physical dice, cards and chits stay physical; one active session; supported screens, zoom and text size |
 
@@ -57,11 +58,13 @@ When a change makes an architectural decision, the matching file above is update
 
 ## Test strategies (how tests run here)
 
-| File | Container |
-|---|---|
-| `.agents/commands/vitest.md` | `beacon-vitest` (frontend unit, watch mode) |
-| `.agents/commands/xunit.md` | `beacon-xunit` (backend unit, watch mode) |
-| `.agents/commands/http-tests.md` | `beacon-http-test-dev` (backend HTTP integration) |
-| `.agents/commands/playwright.md` | `beacon-playwright` (frontend e2e user flows, run on demand) |
+This table is the one list of test containers a plan must pass. Every other governing doc points here instead of listing which containers must pass.
+
+| File | Container | Required for done | How to read green |
+|---|---|---|---|
+| `.agents/commands/vitest.md` | `beacon-vitest` (frontend unit and `vue-tsc`, watch mode) | yes | `Tests  N passed (N)` and the latest `Found 0 errors` |
+| `.agents/commands/xunit.md` | `beacon-xunit` (backend unit, watch mode) | yes | the latest test summary line is `Passed!` with `Failed: 0` |
+| `.agents/commands/http-tests.md` | `beacon-http-test-dev` (backend HTTP integration, runs once) | yes | `RUN SUCCESSFUL`, `0 have failed tests` |
+| `.agents/commands/playwright.md` | `beacon-playwright` (frontend e2e user flows, runs once) | yes | `N passed` and the container exits 0 |
 
 Never run `npx vitest` or `dotnet test` directly. Read container logs as the command files describe.

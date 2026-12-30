@@ -94,6 +94,8 @@ The test's name or comment says the positions represent a real place and must no
 **Suggested commit message:** #168 Test that the star positions never change
 
 ### Step 2 — Tell the PR reviewer how to review the copied files (PR A)
+_Replaced by step 4: the guides are now Beacon's own text, with no "Beacon" section, and fixes are direct edits._
+
 **Goal:** `REVIEW.md` says to review `.agents/skills/impeccable/**` for how well it fits Beacon, and to put every fix in the "Beacon" section.
 
 **Files:** `REVIEW.md`, a short note next to section 4's "Do review" line:
@@ -378,10 +380,11 @@ Whole plan (checked on the last PR):
   > **Give the palette names, then improve it.** First add named colours and glows for the values in `DESIGN.md` and move components onto them, with no visible change. Then propose improvements one at a time, each shown in Storybook for the user's approval: fewer white strengths, a tighter glow with a brighter core, fewer glowing parts on the console frame, badges and toasts without glow. Every step meets WCAG 2.1 AA. The star positions never move.
 
 ## Session handoff
-- **Where:** PR A is merged. PR B, branch `168-impeccable-setup-b`, review. Steps 3 (`c48c996`), 4 (`5fcd6e0`), 5 (`36ba450`), 6 (`b261d3c`) and 7 (`ca7a8f1`) are committed.
-- **Done in the review:** `beacon-code-review` found nothing blocking. The user approved 9 small fixes, now made. Alpha knows about the new `polish` folder. A fresh read-only session ran `/polish` on the toast and followed Beacon's rules.
-- **Next:** commit the fixes, review them, stamp, push and open the PR. Its description says step 4 replaces the "stays unchanged" rule in the base branch's `REVIEW.md`.
-- **Waiting on the user:** approval for the fixes' commit.
+- **Where:** PRs A and B are merged. PR C, branch `168-impeccable-setup-c`, step 8.
+- **Done in step 8:** `PRODUCT.md`, from the source docs and the user's answers, and its line in the docs index. Two fixes carried over from PR B's review: `craft-floor.md` names the accessibility checklist, and step 2 says step 4 replaced it.
+- **Review:** step 8 is committed (`947f6d0`). The review found nothing blocking; its one content fix (what Beacon stores about a player) is made.
+- **Next:** stamp, push and open PR C, triage its automated review, then step 9 (`DESIGN.md`, PR D) after it merges. PR descriptions now end with `Worktree: beacon-echo`.
+- **Waiting on the user:** approval to push PR C, then the merge.
 - **Decisions since the plan:**
   - The user asked for only the guides Beacon needs, edited for Beacon instead of overridden by a "Beacon" section. Steps 3 to 6, 8 and 9 and the Decisions are updated.
   - Keep the rest lean: the user found PR A's extra test hardening over-engineered.
