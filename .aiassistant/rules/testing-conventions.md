@@ -57,7 +57,8 @@ describe('Component', () => {
 ### Patterns
 - Mount with `mount(Component, { props, slots })`
 - Test emissions: `wrapper.emitted('eventName')`
-- Test DOM: `wrapper.find('[data-testid="..."]')`, `wrapper.attributes()`, `wrapper.classes()`
+- Find elements by role, label or tag first (`wrapper.get('[role="dialog"]')`, `wrapper.get('button')`); add a `data-testid` only when nothing else tells the element apart
+- Test DOM: `wrapper.attributes()`, `wrapper.classes()`
 - Find components: `wrapper.findAllComponents({ name: 'ComponentName' })`
 - Async: `await wrapper.trigger('click')`, `await nextTick()`
 
