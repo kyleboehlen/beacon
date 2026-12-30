@@ -297,7 +297,7 @@ No step touches the backend, so `beacon-xunit` and `beacon-http-test-dev` get no
 **Docs:** N/A
 
 **Manual tests (user):**
-1. **Do:** Tab to the "i", Tab to the link, press Escape → **Expect:** focus returns to the "i" with the popup closed
+None: the Playwright test above covers the keyboard check that was listed here
 
 **Suggested commit message:** #93 Add InfoRuletip
 
