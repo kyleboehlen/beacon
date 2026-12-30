@@ -16,6 +16,13 @@ if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
   exit 1
 fi
 
+echo "Linting the frontend in beacon-vitest (pnpm run lint:check)..."
+if ! docker compose -f "$(git rev-parse --show-toplevel)/beacon-infra/docker-compose-develop.yml" \
+  exec -T frontend-test pnpm run lint:check; then
+  echo "Lint failed, or beacon-vitest isn't running: fix it, commit, then review and stamp again." >&2
+  exit 1
+fi
+
 git_dir="$(git rev-parse --absolute-git-dir)"
 tree="$(git rev-parse 'HEAD^{tree}')"
 echo "$tree" > "$git_dir/claude-push-ready"
