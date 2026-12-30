@@ -39,8 +39,8 @@ entities/
 ```
 
 ## Barrel rule
-`index.ts` exports types and `use<Entity>Store`. Consumers outside the entity must import generated types and stores
-from the entity barrel, not from internal entity paths or `shared/models/generated/`.
+`index.ts` exports types and `use<Entity>Store`. Consumers outside the entity must import the entity's generated types and
+store from the entity barrel, not from internal entity paths or `shared/models/generated/`.
 
 Entity-internal files may import their own API composables and generated DTOs directly when that keeps the API layer
 clear. Generated domain types that consumers need must still be re-exported from `models/types.ts`.

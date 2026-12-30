@@ -45,7 +45,7 @@ Report findings under these four headings and keep them separate: a PR can pass 
 - An architecture doc the diff made false, or an architectural decision no doc records.
 - A critical WCAG 2.1 AA failure: keyboard traps, unreachable controls, missing accessible names, information shown only by colour, missing focus visibility.
 - A non-`_game` store using or calling another store. Only `_game` orchestrates.
-- Consumers importing generated types from `shared/models/generated/` or from inside an entity, instead of from the entity barrel (`@/entities/<entity>`).
+- Consumers importing generated types from `shared/models/generated/` or from inside an entity, instead of from the entity barrel (`@/entities/<entity>`). The types every API response shares are the exception: they come from `@/shared/models`.
 - Backend features importing from each other. Only `Features/Game` may embed other features' models.
 - New behaviour without tests in the container the testing conventions call for (vitest, xunit, HTTP tests, Playwright for user flows).
 - `npm` or `yarn` instead of `pnpm`.
