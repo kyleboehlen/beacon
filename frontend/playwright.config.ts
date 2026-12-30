@@ -4,6 +4,7 @@ import { defineConfig, devices } from '@playwright/test'
 /**
  * E2E tests run in the beacon-playwright compose container against the running dev frontend
  * (see .agents/commands/playwright.md). The container sets PLAYWRIGHT_BASE_URL, so there is no webServer here.
+ * Tests in e2e/stories run against Storybook instead, at PLAYWRIGHT_STORYBOOK_URL.
  * See https://playwright.dev/docs/test-configuration.
  */
 export default defineConfig({
@@ -22,8 +23,17 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testIgnore: 'stories/**',
       use: {
         ...devices['Desktop Chrome'],
+      },
+    },
+    {
+      name: 'storybook',
+      testDir: './e2e/stories',
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: process.env.PLAYWRIGHT_STORYBOOK_URL,
       },
     },
   ],

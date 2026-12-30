@@ -31,6 +31,12 @@ services:
     command: pnpm storybook --host 0.0.0.0
     environment:
       - NODE_ENV=development
+    # Lets the playwright service wait until Storybook can serve a story, because it starts slower than frontend-dev.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:6006/iframe.html"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
     networks:
       - beacon-network
 
@@ -98,11 +104,16 @@ services:
       - /app/node_modules
     environment:
       - PLAYWRIGHT_BASE_URL=http://frontend-dev:5173
+      - PLAYWRIGHT_STORYBOOK_URL=http://frontend-storybook:6006
       - COREPACK_ENABLE_DOWNLOAD_PROMPT=0
     command: ["sh", "-c", "corepack enable && pnpm install --frozen-lockfile && pnpm run test:e2e"]
     depends_on:
-      - frontend-dev
-      - backend-dev
+      frontend-dev:
+        condition: service_started
+      backend-dev:
+        condition: service_started
+      frontend-storybook:
+        condition: service_healthy
     networks:
       - beacon-network
 

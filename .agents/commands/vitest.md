@@ -49,7 +49,7 @@ Prompt to troubleshoot container, possibly remove image, and restart it via Ride
 
 - Test files: `ComponentName.spec.ts`, co-located with the component
 - Framework: Vitest + @vue/test-utils
-- Use `data-testid` attributes for DOM queries
+- Find elements the way "Patterns" in the Vitest section of `.aiassistant/rules/testing-conventions.md` says
 - Organize tests with `describe` blocks: Rendering, Navigation, Accessibility, Edge Cases
 - Use `beforeEach` with `mount()` for component setup
 - Test behavior (events, state changes), not static content

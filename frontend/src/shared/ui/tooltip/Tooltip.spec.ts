@@ -455,7 +455,7 @@ describe('Tooltip', () => {
   })
 
   describe('Interactive', () => {
-    const mountInteractive = (handleParentClick = () => {}, staysOpenOnClick = false) => {
+    const mountInteractive = ({ handleParentClick = () => {}, staysOpenOnClick = false } = {}) => {
       wrapper = mount(
         () =>
           h('div', { onClick: handleParentClick }, [
@@ -580,7 +580,7 @@ describe('Tooltip', () => {
 
     // A screen reader can click the trigger without moving focus to it
     it('returns focus to the trigger when a click closes the popup around a focused link', async () => {
-      mountInteractive(undefined, true)
+      mountInteractive({ staysOpenOnClick: true })
       await findTrigger().trigger('click')
       await focusElement(findLink().element)
       expect(findInteractivePopup().isVisible()).toBe(true)
@@ -593,7 +593,7 @@ describe('Tooltip', () => {
 
     it('keeps clicks inside the popup from a clickable parent', async () => {
       const handleParentClick = vi.fn()
-      mountInteractive(handleParentClick)
+      mountInteractive({ handleParentClick })
       await findTrigger().trigger('pointerenter')
 
       await findLink().trigger('click')

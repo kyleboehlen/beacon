@@ -64,7 +64,7 @@ IMPORTANT: only the `_game` entity must facilitate actions between other entity 
 ### 1. Import Direction (Critical)
 Layers must only import from layers below them:
 
-- `shared/` imports from: nothing (lowest layer)
+- `shared/` imports from: no other layer (lowest layer)
 - `entities/` imports from: `shared/`
 - `features/` imports from: `entities/`, `shared/`
 - `widgets/` imports from: `features/`, `entities/`, `shared/`
@@ -92,6 +92,8 @@ Within the same layer, slices must not import from each other directly.
 - `features/rules-wizard/` must NOT import from `features/dashboard-panel/`
 - `entities/rules/` must NOT import from `entities/_game/`
 - `entities/_game` may import from other entities, see `_game/README.md`
+- `shared/` has no slices, so this rule doesn't apply inside it: `shared/ui/ruletip/` may import from
+  `@/shared/ui/tooltip`, through its `index.ts`
 
 Each slice should be independent. Cross-slice communication happens through:
 - Shared layer utilities

@@ -3,7 +3,6 @@ import { computed } from 'vue'
 
 const props = defineProps<{
   referenceNumber: string
-  label?: string
   page?: number
 }>()
 

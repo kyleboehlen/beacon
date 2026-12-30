@@ -1,7 +1,7 @@
 # Plan: Shared accessible tooltip (#93)
 
 ## Goal
-Any element in Beacon can be wrapped in one generic, accessible `Tooltip` that shows whatever content it is given. Three thin components are built on it: `InfoTooltip` (a built-in "i" button), `Ruletip` (rule notes plus a link to the rulebook page, around any element) and `InfoRuletip` (a `Ruletip` around the "i" button).
+Any element in Beacon can be wrapped in one generic, accessible `Tooltip` that shows whatever content it is given. Three thin components are built on it: `InfoTooltip` (a built-in "i" button), `Ruletip` (rule notes plus a link to the rulebook page, around any element) and `InfoRuletip` (a `Ruletip` around the "i" button). The splash page's hand-rolled info panel is replaced by `InfoTooltip`, the first screen to use it.
 
 ## Links
 - Issue: [#93 Shared accessible tooltip](https://github.com/kyleboehlen/beacon/issues/93) (no parent)
@@ -12,7 +12,7 @@ Any element in Beacon can be wrapped in one generic, accessible `Tooltip` that s
 ## Out of scope
 - `TechLevelTree` is its own component, not a tooltip. Its accessibility, and whether it leaves Preline → #100
 - Tooltips on `TabsNav` or the dashboard tabs. No tab has specced tooltip content, so only a Storybook story proves a tab can be wrapped
-- The splash page info panel (`features/info-panel`) stays as it is
+- Any other change to the splash page's look or text → its audits, #171 and #191
 - Requiring ruletips → #158. Adding them to real screens → each screen's own ticket
 
 ## Decisions
@@ -22,17 +22,29 @@ Any element in Beacon can be wrapped in one generic, accessible `Tooltip` that s
 - `Tooltip` adds no wrapper element. It attaches listeners and `aria-describedby` to the slotted trigger, keeping the trigger's own listeners and any `aria-describedby` it already has.
 - Open state: open while hovered, focused from the keyboard (`:focus-visible`) or pinned. Leaving with the pointer closes after 150 ms, cancelled by entering the popup.
 - Rule of thumb: don't wrap anything that has its own click action in a tooltip. Put an `InfoTooltip` or `InfoRuletip` beside it instead. The top of `Tooltip.vue` says so too.
-- Staying open on click is opt-in, through `staysOpenOnClick`. `InfoTooltip` and `InfoRuletip` always use it. A disabled tab can too, because clicking it does nothing; that needs `aria-disabled` instead of native `disabled` (#195). It is off by default, so a tooltip that does end up on an action button isn't held open by clicking it. With `staysOpenOnClick`, a click toggles the pin: the first pins, a second closes. The trigger's own click handler always still runs.
-- Without `staysOpenOnClick`, a tooltip can't be read comfortably by touch, because a tap only opens it for a moment. Anything a touch user has to be able to read turns it on or uses an info version.
+- Staying open on click is opt-in, through `staysOpenOnClick`. `InfoTooltip`, `Ruletip` and `InfoRuletip` always use it and don't expose it: a `Ruletip` always holds a link, and touch users couldn't reach it otherwise. A disabled tab can too, because clicking it does nothing; that needs `aria-disabled` instead of native `disabled` (#195). It is off by default, so a tooltip that does end up on an action button isn't held open by clicking it. With `staysOpenOnClick`, a click toggles the pin: the first pins, a second closes. The trigger's own click handler always still runs.
+- Without `staysOpenOnClick`, a tooltip can't be read comfortably by touch, because a tap only opens it for a moment. Anything a touch user has to be able to read turns it on, or uses a component that always does.
 - Closing: Escape, or a second click, closes it even while still hovered or focused; it opens again on the next hover or focus.
 - The popup is always in the DOM and hidden with `display: none` when closed, so `aria-describedby` resolves before it opens and its links aren't tab stops.
 - Plain popups are teleported to `body`. Interactive popups render right after the trigger, so Tab order is natural and they stay inside a drawer's focus trap.
 - `aria-expanded` belongs to `InfoButton`, not `Tooltip`: on a wrapped "Buy" button it would describe the wrong thing.
+- Splash page (added 2026-12-30, after the user compared both versions in Storybook): `InfoTooltip` replaces `InfoPanel`, opening downward so it doesn't cover the title. In a window under roughly 800px tall it doesn't fit below and flips up over the title, which is accepted.
+- `InfoTooltip` gets an optional `preferredPlacement`, passed on to `Tooltip`. It doesn't report when it's open: the splash page stops `keydown` at an element around it instead, so keys pressed on the "i" or its link never count as "any key". `Tooltip` still gets Escape, because it listens on `document` with `capture`.
+- While the tooltip is only hovered, "press any key" still continues, except for Escape, which closes the tooltip, and Tab (below). After a click, the "i" has focus, so keys don't continue until focus leaves it.
+- That element also has `tabindex="-1"`, so clicking the popup's plain text moves focus to it instead of the page. Otherwise the next key, including the "c" of Cmd+C, would open the dashboard while the popup is still open.
+- Tab doesn't count as "any key" on the splash page, or keyboard users could never reach the "i".
 
 ## Docs to update
 | Doc | Change | Step |
 |---|---|---|
 | `GLOSSARY.md` | Define **Ruletip**: an explanation of a rule-driven value or action that links to that rule in the rulebook. #158 also lists this; it is done here | 9 |
+| `.agents/commands/docs.md` | Component props, emits and slots are described with `//` comments | Done in PR A |
+| `README.md` | List Floating UI in the frontend stack | PR B, before step 7 |
+| `.agents/commands/accessibility.md` | List `Tooltip` under "Established Patterns" | PR B, before step 7 |
+| `.aiassistant/rules/testing-conventions.md` | Vitest specs find elements by role, label or tag before `data-testid` | PR B, after step 10 |
+| `.agents/commands/vitest.md` | Point to that rule | PR B, after step 10 |
+| `.aiassistant/rules/testing-conventions.md`, `.agents/commands/playwright.md` | When and how a Playwright test runs in Storybook | PR B, after step 10 |
+| `.agents/commands/fsd.md` | Parts of `shared/` may import each other | PR B, after step 10 |
 
 No README governs `shared/ui`, and no architecture rule changes. No ADR: the choice is easy to reverse.
 
@@ -52,11 +64,14 @@ Smallest possible PRs, in merge order. Each one merges to `master` on its own an
 |---|---|---|---|---|
 | A — `Tooltip` | 1–6 | `93-shared-tooltip-a` | — | Standard |
 | B — Info and rule versions | 7–10 | `93-shared-tooltip-b` | A | Standard |
+| C — Splash page uses `InfoTooltip` | 11–13 | `93-shared-tooltip-c` | B | Standard |
 
-Both are standard: new shared UI only, with no saved game data, CP math, device keys or store coordination. Don't request CodeRabbit unless a review finds a blocking issue in a risk area and the user agrees.
+C is the last PR, so only its body says `Closes #93`; B's says `Part of #93`.
+
+All are standard: shared UI and the splash page only, with no saved game data, CP math, device keys or store coordination. Don't request CodeRabbit unless a review finds a blocking issue in a risk area and the user agrees.
 
 ## Steps
-No step touches the backend or a user flow, so `beacon-xunit`, `beacon-http-test-dev` and `beacon-playwright` get no new tests. The existing title page Playwright test must still pass before each PR. Manual tests run in Storybook.
+No step touches the backend, so `beacon-xunit` and `beacon-http-test-dev` get no new tests. `beacon-playwright` gets one in PR B, for `InfoRuletip`'s Tab order and Escape, which jsdom can't show; it runs in Storybook because no screen uses these components yet. PR C adds tests for the splash page, which run in the app. The existing Playwright tests must still pass before each PR. Manual tests run in Storybook, and in the app for PR C.
 
 ### Step 1 — Open on hover (PR A)
 **Goal:** Wrapping an element in `Tooltip` shows its content, positioned beside it, while the pointer is over the element or the popup.
@@ -210,7 +225,7 @@ No step touches the backend or a user flow, so `beacon-xunit`, `beacon-http-test
 - `InfoButton` props `label: string` and `expanded: boolean` — catches its name and state; misses the size of the touch target
 
 **Automated tests:**
-- `beacon-vitest`: accessible name; `aria-expanded` follows `expanded`; a click doesn't reach a clickable parent; clicking it inside a form doesn't submit the form
+- `beacon-vitest`: accessible name; `aria-expanded` follows `expanded`; a click doesn't reach a clickable parent; clicking it inside a form doesn't submit the form; the button is the component's only root, so `Tooltip` can find it
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
 - `beacon-playwright`: N/A
@@ -233,7 +248,7 @@ No step touches the backend or a user flow, so `beacon-xunit`, `beacon-http-test
 - `InfoTooltip` props `label` and `interactive`, default slot as content — catches the wiring; misses `Tooltip` behavior, already tested
 
 **Automated tests:**
-- `beacon-vitest`: focusing the button shows the slot content; a click keeps it open; `aria-expanded` follows open and closed; `interactive` is passed on
+- `beacon-vitest`: focusing the button shows the slot content; a press keeps it open until a second one; `aria-expanded` follows open and closed; `interactive` is passed on; `label` names the button
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
 - `beacon-playwright`: N/A
@@ -253,10 +268,10 @@ No step touches the backend or a user flow, so `beacon-xunit`, `beacon-http-test
 **Files:** `frontend/src/shared/ui/ruletip/{Ruletip.vue,Ruletip.spec.ts,Ruletip.stories.ts,index.ts}`, `GLOSSARY.md`
 
 **Seams (pre-agreed):**
-- `Ruletip` props `referenceNumber: string`, `page?: number` and `staysOpenOnClick?: boolean` (default `false`, passed to `Tooltip`), default slot as trigger (passing `{ isOpen }` through), `notes` slot — catches content and link target; misses the PDF viewer, covered by hand
+- `Ruletip` props `referenceNumber: string` and `page: number` (required, or the link wouldn't open the rule; it always passes `staysOpenOnClick` to `Tooltip`), default slot as trigger (passing `{ isOpen }` through), `notes` slot — catches content and link target; misses the PDF viewer, covered by hand
 
 **Automated tests:**
-- `beacon-vitest`: shows the notes; the link opens the given page in the bundled rulebook; the popup is interactive
+- `beacon-vitest`: shows the notes; the link opens the given page in the bundled rulebook; the popup is interactive; a click keeps it open
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
 - `beacon-playwright`: N/A
@@ -267,31 +282,102 @@ No step touches the backend or a user flow, so `beacon-xunit`, `beacon-http-test
 
 **Manual tests (user):**
 1. **Do:** open the link by mouse and by keyboard with the dev frontend's rulebook available → **Expect:** a new tab on the right page
+2. **Do:** click the trigger, then move the pointer away → **Expect:** the popup stays open until a second click, a press elsewhere or Escape
 
 **Suggested commit message:** #93 Add Ruletip
 
 ### Step 10 — `InfoRuletip` (PR B)
-**Goal:** `InfoRuletip` is a `Ruletip` with `staysOpenOnClick` around an `InfoButton`.
+**Goal:** `InfoRuletip` is a `Ruletip` around an `InfoButton`.
 
 **Files:** `frontend/src/shared/ui/ruletip/{InfoRuletip.vue,InfoRuletip.spec.ts,InfoRuletip.stories.ts,index.ts}`
 
 **Seams (pre-agreed):**
-- `InfoRuletip` props `label`, `referenceNumber` and `page?`, default slot as notes — catches the wiring; misses the behavior tested in earlier steps
+- `InfoRuletip` props `label`, `referenceNumber` and `page`, default slot as notes — catches the wiring; misses the behavior tested in earlier steps
 
 **Automated tests:**
-- `beacon-vitest`: focusing the button shows the notes and link; a click keeps it open; `aria-expanded` follows open and closed
+- `beacon-vitest`: focusing the button shows the notes and link; a press keeps it open until a second one; pressing the link doesn't close it; `label` names the button; `aria-expanded` follows open and closed
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
-- `beacon-playwright`: N/A
+- `beacon-playwright`: `frontend/e2e/stories/info-ruletip.spec.ts`: Tab goes from the button to its link and on to the next button; Escape on the link closes the popup and returns focus to the button (added after the code review)
 
 **Accessibility:** label, `aria-expanded`, Tab from the button to the link
 
 **Docs:** N/A
 
 **Manual tests (user):**
-1. **Do:** Tab to the "i", Tab to the link, press Escape → **Expect:** focus returns to the "i" with the popup closed
+None: the Playwright test above covers the keyboard check that was listed here
 
 **Suggested commit message:** #93 Add InfoRuletip
+
+### Step 11 — Choose where an `InfoTooltip` opens (PR C)
+**Goal:** `InfoTooltip` takes an optional `preferredPlacement` and passes it to `Tooltip`. Without it, it still opens above.
+
+**Files:** `frontend/src/shared/ui/info-tooltip/{InfoTooltip.vue,InfoTooltip.spec.ts,InfoTooltip.stories.ts}`
+
+**Seams (pre-agreed):**
+- `InfoTooltip` prop `preferredPlacement?: Placement` — catches the wiring; misses real positioning, because jsdom has no layout (step 13's Playwright test covers it)
+
+**Automated tests:**
+- `beacon-vitest`: `preferredPlacement` is passed on; leaving it out keeps `Tooltip`'s default
+- `beacon-xunit`: N/A
+- `beacon-http-test-dev`: N/A
+- `beacon-playwright`: N/A
+
+**Accessibility:** unchanged
+
+**Docs:** N/A
+
+**Manual tests (user):** None: a story shows it, and step 13 checks it on the splash page
+
+**Suggested commit message:** #93 Let InfoTooltip choose where it opens
+
+### Step 12 — Tab doesn't leave the splash page (PR C)
+**Goal:** Pressing Tab on the splash page moves focus instead of opening the dashboard. Any other key still continues, apart from the modifier keys that are already ignored.
+
+**Files:** `frontend/src/widgets/splash-titles/ui/{SplashTitles.vue,SplashTitles.spec.ts}`, `frontend/e2e/title-page.spec.ts`
+
+**Seams (pre-agreed):**
+- `SplashTitles` with `keydown` on `window` and a memory router — catches which keys continue; misses where Tab moves focus
+- The title page in the browser — catches where Tab moves focus
+
+**Automated tests:**
+- `beacon-vitest`: Tab doesn't open the dashboard
+- `beacon-xunit`: N/A
+- `beacon-http-test-dev`: N/A
+- `beacon-playwright`: Tab goes from "Press any key" to the "i", and the page stays the splash page
+
+**Accessibility:** 2.1.1 Keyboard: the "i" can be reached without a mouse
+
+**Docs:** N/A
+
+**Manual tests (user):** None: Playwright covers it
+
+**Suggested commit message:** #93 Keep Tab from leaving the splash page
+
+### Step 13 — The splash page uses `InfoTooltip` (PR C)
+**Goal:** The splash page's "i" is an `InfoTooltip` that opens downward, with the panel's text and rulebook link. It is `interactive`, so the popup stays inside the element that stops `keydown` and Tab reaches the link. `features/info-panel` is deleted.
+
+**Files:** `frontend/src/widgets/splash-titles/ui/{SplashTitles.vue,SplashTitles.spec.ts}`, `frontend/e2e/title-page.spec.ts`, `frontend/src/features/info-panel/` (deleted)
+
+**Seams (pre-agreed):**
+- `SplashTitles` rendered DOM and router — catches the content, and which keys and clicks continue; misses layout and real focus
+- The title page in the browser — catches placement, Tab order and Escape
+
+**Automated tests:**
+- `beacon-vitest`: the "i" shows the text and the rulebook link; clicking the "i" or pressing Enter on it doesn't open the dashboard; a key pressed on the link doesn't either; any key pressed elsewhere still does
+- `beacon-xunit`: N/A
+- `beacon-http-test-dev`: N/A
+- `beacon-playwright`: at 1440×900 the popup opens below the "i"; Tab goes from the "i" to the rulebook link; Escape closes it and returns focus to the "i", still on the splash page; while only hovered, Escape closes it and stays on the splash page, and another key opens the dashboard; after clicking the "i" and then the popup's text, a key press stays on the splash page with the popup open
+
+**Accessibility:** label "About B.E.A.C.O.N.", keyboard, a 44px touch target for the rulebook link (as in `Ruletip`), contrast ("Coming soon" goes from `text-white/40` to `text-white/60` to meet 4.5:1)
+
+**Docs:** N/A. #191 lists `InfoPanel.vue` as a file to audit: ask the user before commenting there that it's gone
+
+**Manual tests (user):**
+1. **Do:** on the real splash page, hover the "i", click it, move away, then press Escape → **Expect:** it opens below, stays open, then closes, without leaving the page
+2. **Do:** click somewhere empty, then press any key → **Expect:** the dashboard opens
+
+**Suggested commit message:** #93 Use InfoTooltip on the splash page
 
 ## Definition of done
 Per PR:
@@ -313,11 +399,16 @@ Whole plan (checked on the last PR):
 - `TechLevelTree` accessibility, and whether it leaves Preline → #100. Tech tree findings made while executing this plan are added there as comments
 
 ## Session handoff
-- **Where:** PR A, branch `93-shared-tooltip-a` in `beacon-charlie`. Step 1 (open on hover) is committed as `1d564a3`. Step 2 (open on keyboard focus) is committed as `f24ec27`. Its verifier passed before the `:focus-visible` change, which was then checked in Chromium and WebKit. The stories now wrap badges instead of buttons, following the rule of thumb (`d0b2733`). `origin/master` is merged in (`c723bd4`). Step 3 (close on Escape) is committed as `6fbbc3b`, and was checked in Chromium and WebKit; the user did its manual test. Step 4 (click to keep open) is committed as `bdabecf`, and was checked in both browsers by mouse, keyboard and emulated touch. Step 5 (links inside the popup) is committed as `0ca49ba`, and was checked in both browsers. Step 6 (a disabled tab) is committed as `2f4fef2`; the user did its manual tests. `origin/master` is merged in again (`34a9faa`), with [#208 SideDrawer ignores Escape and doesn't trap focus](https://github.com/kyleboehlen/beacon/issues/208) fixed. A test with the real `Tooltip` inside a `SideDrawer` is committed as `c708977`; the user did the drawer story's manual test. PR A's `beacon-code-review` is done, triaged and fixed in `c2d5b22`. The PR is open: [#93 Shared accessible Tooltip](https://github.com/kyleboehlen/beacon/pull/221). Kilo reviewed `c2d5b22`, and the user triaged its six findings: all fixed except finding elements by role in the spec, which stays
-- **Next action:** once the Kilo fixes are committed, run `beacon-code-review` again and `push-ready.sh`, ask to push, then triage Kilo's re-review. The user merges. Then start PR B from the latest `origin/master` on `93-shared-tooltip-b`
-- **After PR B merges:** stop. Don't start another plan or ticket. Leave the worktree clean and tell beacon prime this lane is paused, because prime is replacing the worktree slots with renamed ones
-- **Waiting on the user:** merging PR A. Its manual tests are done, including VoiceOver
+- **Where:** PR B, branch `93-shared-tooltip-b` in `beacon-charlie`. PR A (steps 1–6) is merged: [#93 Shared accessible Tooltip](https://github.com/kyleboehlen/beacon/pull/221). The tidy-ups left over from PR A's reviews are committed as `9b89fd6`. Step 7 (`InfoButton`) is committed as `7ea23bb`; the user did its manual test. Step 8 (`InfoTooltip`) is committed as `616b24f`; the user did its manual test. Step 9 (`Ruletip`) is committed as `5428c4b`; the user's manual test found that a click didn't keep it open, which was fixed before the commit. Step 10 (`InfoRuletip`) is committed as `c990218`. Master is merged in as `72df6fc` and `d893846`. The PR is open: [#93 InfoTooltip, Ruletip and InfoRuletip](https://github.com/kyleboehlen/beacon/pull/232)
+- **Next action:** push PR B's latest commits, change its body from `Closes #93` to `Part of #93`, and triage Kilo's next review. PR B's `beacon-code-review` is triaged; left alone on purpose: the popup's font in a monospace area, and repeated test setup and prop comments. The architecture scan's fixes are committed (`84e1cc6`, `a0696e5`, `d1a0f34`, `91af8fc`)
+- **After PR B merges:** start PR C (steps 11–13), which the user added on 2026-12-30
+- **After PR C merges:** stop. Don't start another plan or ticket. Leave the worktree clean and tell beacon prime this lane is paused, because prime is replacing the worktree slots with renamed ones
+- **Waiting on the user:** the push. The user retested step 9's click after the fix. Step 10's keyboard manual test is now the Playwright test
 - **Decisions since planning:**
+  - `InfoButton` is a white outline icon, the same one as the splash page's. The user picked it over one that fills in while open and a cyan one
+  - `Ruletip` shows the notes, a thin divider, then the rulebook link with a new-tab icon. The user picked it over a plain link under the notes and a link above them
+  - The specs find elements by role or tag, not `data-testid`. The user chose this, and `testing-conventions.md` now says so
+  - The end-of-plan architecture scan is triaged. Fixed: popup text styles, `page` required on both ruletips, `RuleReferenceLink`'s unused `label` prop, and the `data-testid` rule. Left alone: the helper lines repeated in three specs
   - A tooltip opened by focus stays open while the whole window loses focus, so opening a link in a new tab doesn't lose the user's place
   - Safari doesn't focus a button on click, and hides the focus ring when a script moves focus after a click. A tablist that uses the tooltip has to focus the clicked tab itself and pass `focusVisible: true` when an arrow key moves focus, as the `OnUnavailableTab` story does. `TabsNav` does neither yet
   - The `placement` prop is now `preferredPlacement`, because the popup moves when it doesn't fit

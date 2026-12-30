@@ -6,8 +6,8 @@ import { RuleReferenceLink } from '@/shared/ui/rule-reference-link'
 import { SideDrawer } from '@/shared/ui/side-drawer'
 import Tooltip from './Tooltip.vue'
 
-// Most triggers are badges because they have no click action. `tabindex="0"` lets them take keyboard focus, and this gives
-// them the app's white focus ring, which `Badge` doesn't have because it normally can't be focused.
+// The app's white focus ring, for the triggers, tabs and panels in these stories. Most triggers are badges because they
+// have no click action. `tabindex="0"` lets them take keyboard focus, and `Badge` has no ring because it normally can't.
 const focusRing = 'focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white'
 
 const meta: Meta<typeof Tooltip> = {
@@ -77,7 +77,7 @@ export const StaysOpenOnClick: Story = {
           <button
             type="button"
             aria-disabled="true"
-            class="min-h-11 px-4 rounded-lg border border-white/40 text-white/80 cursor-not-allowed focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+            class="min-h-11 px-4 rounded-lg border border-white/40 text-white/80 cursor-not-allowed ${focusRing}"
           >
             Intel
           </button>
@@ -104,6 +104,27 @@ export const Interactive: Story = {
           <Badge tabindex="0" class="${focusRing}">Next control</Badge>
           <template #content>This one has no link.</template>
         </Tooltip>
+      </div>
+    `,
+  }),
+}
+
+// The popup is rendered inside the heading's row, and has to look the same as anywhere else
+export const BesideStyledText: Story = {
+  render: () => ({
+    components: { Badge, RuleReferenceLink, Tooltip },
+    template: `
+      <div class="bg-black p-24 flex justify-center">
+        <div class="flex items-center gap-2 whitespace-nowrap text-right font-semibold uppercase italic tracking-widest text-white cursor-not-allowed">
+          <h3>Ship types</h3>
+          <Tooltip interactive>
+            <Badge tabindex="0" class="${focusRing}">MS Pipelines</Badge>
+            <template #content>
+              Not uppercase, bold or italic, and long enough to wrap onto a second line. See rule
+              <RuleReferenceLink reference-number="13.0" :page="15" />.
+            </template>
+          </Tooltip>
+        </div>
       </div>
     `,
   }),
@@ -166,7 +187,7 @@ export const OnUnavailableTab: Story = {
             :aria-selected="selectedTab === tab"
             :aria-controls="'tooltip-story-panel-' + tab"
             :tabindex="selectedTab === tab ? 0 : -1"
-            class="min-h-11 px-6 border-b-2 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+            class="min-h-11 px-6 border-b-2 ${focusRing}"
             :class="selectedTab === tab ? 'border-b-white text-white' : 'border-b-transparent'"
             @click="selectedTab = tab"
             @focus="selectedTab = tab"
@@ -180,7 +201,7 @@ export const OnUnavailableTab: Story = {
               aria-selected="false"
               aria-disabled="true"
               tabindex="-1"
-              class="min-h-11 px-6 border-b-2 border-b-transparent text-white/60 cursor-not-allowed focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+              class="min-h-11 px-6 border-b-2 border-b-transparent text-white/60 cursor-not-allowed ${focusRing}"
             >
               Intel
             </button>
@@ -195,7 +216,7 @@ export const OnUnavailableTab: Story = {
           role="tabpanel"
           :aria-labelledby="'tooltip-story-tab-' + tab"
           tabindex="0"
-          class="p-6 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
+          class="p-6 ${focusRing}"
         >
           {{ tab }} panel
         </div>
