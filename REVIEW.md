@@ -16,7 +16,7 @@ This repo's rules live in its docs, not in general best practice. Before you rev
 | Any `frontend/src/**` layer placement | `.agents/commands/fsd.md` |
 | `frontend/src/shared/ui/**` | `.agents/commands/storybook.md` |
 | `frontend/src/shared/lib/**` | `frontend/src/shared/lib/utils/README.md` |
-| Any `.vue` file | `.agents/commands/accessibility.md` |
+| Any `.vue` file | `.agents/commands/accessibility.md`, `DESIGN.md` |
 | `backend/**` | `backend/ProjectStructure.md`, `.agents/commands/backend-architecture.md` |
 | `backend/Features/Rules/**` | `backend/Features/Rules/README.md` |
 | `backend/Http/**` | `backend/Http/README.md` |
