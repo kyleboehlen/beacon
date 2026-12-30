@@ -25,6 +25,7 @@ export default defineConfigWithVueTs(
     'public/pdfjs/**',
     'playwright-report/**',
     'test-results/**',
+    'storybook-static/**',
   ]),
 
   pluginVue.configs['flat/essential'],
