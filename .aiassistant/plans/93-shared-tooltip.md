@@ -36,6 +36,8 @@ Any element in Beacon can be wrapped in one generic, accessible `Tooltip` that s
 | `.agents/commands/docs.md` | Component props, emits and slots are described with `//` comments | Done in PR A |
 | `README.md` | List Floating UI in the frontend stack | PR B, before step 7 |
 | `.agents/commands/accessibility.md` | List `Tooltip` under "Established Patterns" | PR B, before step 7 |
+| `.aiassistant/rules/testing-conventions.md` | Vitest specs find elements by role, label or tag before `data-testid` | PR B, after step 10 |
+| `.agents/commands/vitest.md` | Point to that rule | PR B, after step 10 |
 
 No README governs `shared/ui`, and no architecture rule changes. No ADR: the choice is easy to reverse.
 
@@ -318,9 +320,9 @@ Whole plan (checked on the last PR):
 
 ## Session handoff
 - **Where:** PR B, branch `93-shared-tooltip-b` in `beacon-charlie`. PR A (steps 1–6) is merged: [#93 Shared accessible Tooltip](https://github.com/kyleboehlen/beacon/pull/221). The tidy-ups left over from PR A's reviews are committed as `9b89fd6`. Step 7 (`InfoButton`) is committed as `7ea23bb`; the user did its manual test. Step 8 (`InfoTooltip`) is committed as `616b24f`; the user did its manual test. Step 9 (`Ruletip`) is committed as `5428c4b`; the user's manual test found that a click didn't keep it open, which was fixed before the commit. Step 10 (`InfoRuletip`) is committed as `c990218`. Master is merged in as `72df6fc`
-- **Next action:** commit the scan's fixes one at a time, then `beacon-code-review` against `origin/master`, the ready stamp and the push
+- **Next action:** finish triaging PR B's `beacon-code-review`, commit its fixes, then the ready stamp, the push and the PR. The architecture scan's fixes are committed (`84e1cc6`, `a0696e5`, `d1a0f34`, `91af8fc`)
 - **After PR B merges:** stop. Don't start another plan or ticket. Leave the worktree clean and tell beacon prime this lane is paused, because prime is replacing the worktree slots with renamed ones
-- **Waiting on the user:** the commits for the scan's fixes
+- **Waiting on the user:** two review findings (a Playwright test for Tab and Escape, and `fsd.md`'s rule on shared components importing each other), step 9's retest after the click fix, and step 10's manual test
 - **Decisions since planning:**
   - `InfoButton` is a white outline icon, the same one as the splash page's. The user picked it over one that fills in while open and a cyan one
   - `Ruletip` shows the notes, a thin divider, then the rulebook link with a new-tab icon. The user picked it over a plain link under the notes and a link above them

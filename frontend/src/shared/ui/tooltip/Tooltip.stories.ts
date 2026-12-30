@@ -6,8 +6,8 @@ import { RuleReferenceLink } from '@/shared/ui/rule-reference-link'
 import { SideDrawer } from '@/shared/ui/side-drawer'
 import Tooltip from './Tooltip.vue'
 
-// The app's white focus ring, for everything in these stories that takes focus. Most triggers are badges because they have
-// no click action. `tabindex="0"` lets them take keyboard focus, and `Badge` has no ring because it normally can't.
+// The app's white focus ring, for the triggers, tabs and panels in these stories. Most triggers are badges because they
+// have no click action. `tabindex="0"` lets them take keyboard focus, and `Badge` has no ring because it normally can't.
 const focusRing = 'focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white'
 
 const meta: Meta<typeof Tooltip> = {

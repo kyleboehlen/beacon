@@ -8,7 +8,9 @@
  *   </Tooltip>
  *
  * Rule of thumb: don't wrap anything that has its own click action, such as a "Buy" button. There's no hover on a
- * touch screen, so tapping it for the explanation would also buy. Put the tooltip on an info button beside it instead.
+ * touch screen, so tapping it for the explanation would also buy. Put an `InfoTooltip` beside it instead, or an
+ * `InfoRuletip` to explain a rule.
+ *
  * A disabled control is fine to wrap, because clicking it does nothing. Disable it with `aria-disabled`: a native
  * `disabled` button can't take focus, so keyboard users would never see the popup.
  *
