@@ -28,7 +28,7 @@
     "build-only": "vite build",
     "type-check": "vue-tsc --build",
     "lint": "eslint . --fix",
-    "lint:check": "eslint .",
+    "lint:check": "eslint . --max-warnings 0",
     "format": "prettier --write src/",
     "storybook": "VITE_STORYBOOK_MODE=1 storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build",
