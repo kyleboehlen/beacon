@@ -20,8 +20,9 @@ Web app for Chrome (touchscreen friendly) that runs against the hosted backend, 
 - **Tailwind CSS** - Utility-first styling framework
 - **Pinia** - State management
 - **Vitest** - Unit testing framework
-- **Playwright** - End-to-end testing, run on demand in the `beacon-playwright` container (`docker compose -f
-  beacon-infra/docker-compose-develop.yml up playwright`, see `.agents/commands/playwright.md`)
+- **Playwright** - End-to-end testing, required for done and run once (not in watch mode) in the `beacon-playwright`
+  container (`docker compose -f beacon-infra/docker-compose-develop.yml up playwright`, see
+  `.agents/commands/playwright.md`)
 - **Storybook** - Component development environment
 - **ESLint & Prettier** - Code linting and formatting
 - **Preline UI** - Tailwind component templates and UI plugins
