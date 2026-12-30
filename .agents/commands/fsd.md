@@ -38,6 +38,8 @@ Layers are ordered from highest to lowest. Each layer may **only import from lay
 | 2 | entities | `frontend/src/entities/` | Domain objects (API + stores)          |
 | 1 | shared | `frontend/src/shared/` | Utilities, base UI, composables, types |
 
+`frontend/src/design-options/` is not a layer: it holds temporary, gitignored stories (see `.agents/skills/impeccable/SKILL.md`), and app code never imports from it.
+
 ## Widgets vs features
 Widgets should consist of features, entities, and shared components.
 The best way to determine whether a component belongs in a feature of a widget is if it is a self-contained component, that provides value on it's own, that will be reused.

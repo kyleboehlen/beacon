@@ -18,7 +18,7 @@ Read the results:
 docker compose -f beacon-infra/docker-compose-develop.yml --profile e2e logs --no-log-prefix --tail 100 playwright
 ```
 
-A green run ends with `N passed` and the container exits 0:
+What a green run looks like is defined once, in the Test strategies table of `.agents/DOCS-INDEX.md`. To read the container's exit code:
 
 ```bash
 docker compose -f beacon-infra/docker-compose-develop.yml --profile e2e ps -a playwright --format '{{.ExitCode}}'
@@ -39,10 +39,7 @@ The image tag (`mcr.microsoft.com/playwright:v1.56.1-noble` in `beacon-infra/doc
 
 ## Test Conventions
 
-Follow the Playwright section of `.aiassistant/rules/testing-conventions.md`. In short:
-- Specs live in `frontend/e2e/<page-or-flow>.spec.ts`. Use `page.goto('/...')`; the base URL comes from the container.
-- Locate elements by role, label or text (`getByRole`, `getByLabel`). Use `getByTestId` only when no accessible locator exists; a test that can't find an element by role is often an accessibility bug.
-- Test one user flow per test, through the UI only. Don't reach into stores or call the API directly.
+The Playwright section of `.aiassistant/rules/testing-conventions.md` is the one place Playwright test conventions are defined.
 
 ## Workflow
 
@@ -51,5 +48,5 @@ Follow the Playwright section of `.aiassistant/rules/testing-conventions.md`. In
 3. Identify the issue and report findings
 4. If asked to fix, make changes
 5. Run the container again to confirm the fix
-6. If I tell you about a test I want, or a test I don't want, you update this documentation to reflect that for the future
+6. If I tell you about a test I want, or a test I don't want, you update the Playwright section of `.aiassistant/rules/testing-conventions.md` to reflect that for the future
 7. You verify that tests and documentation (comments and READMEs) match

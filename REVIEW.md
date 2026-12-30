@@ -70,10 +70,10 @@ Repo conventions to apply as written:
 
 Do review `.aiassistant/plans/**`, `.agents/**` and other Markdown: they are rules this repo runs on.
 
-`.agents/skills/impeccable/**` is copied from upstream and stays unchanged, except the "Beacon" section of its `SKILL.md`, which overrides the rest. Review these files for how well they fit Beacon:
+`.agents/skills/impeccable/**` started as a copy of another project's guides and is now rewritten for Beacon. Review it for how well it fits:
 
-- Look for advice that conflicts with Beacon's docs or that the "Beacon" section doesn't cover yet, and for tweaks that would make the guidance fit this codebase better.
-- Suggest each fix as a line for the "Beacon" section, never as an edit to the copied text. Don't comment on upstream's wording, style or typos.
+- Look for advice that conflicts with Beacon's docs or code, and for tweaks that would make it fit this codebase better. Suggest them as direct edits.
+- Guides that were left out are listed in `.agents/skills/CREDITS.md`; don't suggest adding them back.
 - Group findings that share a cause into one comment.
 
 ## 5. Sub-agents
@@ -94,6 +94,6 @@ This guide is run by Kilo Code Reviews, on every PR opened and every push. If it
 
 1. Check the other open PRs first (`gh pr checks <number>`) and Kilo's status. If they are failing too, or Kilo shows maintenance, wait: a retry won't help.
 2. Otherwise re-trigger it with an empty commit, never an amend and force-push: `git commit --allow-empty -m "Kilo failed to review, take 2"`, then `take 3` and so on. `git log --oneline --grep="Kilo failed to review"` keeps the count.
-3. Ask before each step, as with any other commit and push (see "Git" in `CLAUDE.md`): "Can I make this scoped commit?", then "Can I push this branch?". Each push can cost review credits. The ready stamp still holds, because an empty commit changes no files.
+3. Ask for the commit, then the push, as "Git" in `CLAUDE.md` says for any commit and push. Each push can cost review credits. The ready stamp still holds, because an empty commit changes no files.
 
 If the check says it's out of credits, don't retry: tell the user and pause.
