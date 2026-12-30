@@ -55,6 +55,7 @@ Controller files must follow these patterns:
   - Every `Success = false` response has at least one `BeaconError` in `Errors`, each with an `ErrorCode` (`Common/Models/`)
   - Add an `ErrorCode` only in the same change as the endpoint that returns it
   - `/api` responses are sent with `Cache-Control: no-store`, because a cache can't tell a 200 rejection from a normal page. One middleware in `Program.cs` sets it, so controllers don't
+  - **Exception**: the e2e cleanup route in `Controllers/E2e/` answers 404 when the e2e database isn't enabled (`docs/adr/0003-e2e-database.md`)
 - **Rejected requests**: Controllers catch only `BeaconException` and return its `Errors` in the `BeaconResponse<T>`. Never catch a general type such as `InvalidOperationException`: an unrelated bug could show its internal message to a player
 - **No business logic**: Controllers should delegate to services — no direct MongoDB calls, no complex logic
 
@@ -96,7 +97,7 @@ Domain models in `Features/{Feature}/Models/` must follow:
 ### 6. Separation of Concerns (Critical)
 The API layer (`Controllers/`) and business layer (`Features/`) must be properly separated:
 
-- **Controllers** may reference: their own DTOs, feature services, `BeaconResponse<T>`, `Common/Models/` (and `Controllers/E2e/` the services in root `E2e/`, as Rule 1's exception says)
+- **Controllers** may reference: their own DTOs, feature services, `BeaconResponse<T>`, `Common/Models/` (and `Controllers/E2e/` may reference the services in root `E2e/`, as Rule 1's exception says)
 - **Services** may reference: their own models, other services, MongoDB driver, cross-cutting services, `Common/Models/`
 - **Models** may reference: MongoDB attributes, other domain models within the same feature, `Common/Models/`
 
@@ -111,7 +112,7 @@ Violations:
 **Exception — Common shared layer**: Any feature model, service, or controller may import from `Common/Models/` (e.g. `RuleKey`). This namespace exists specifically for enums and types needed by multiple features without creating cross-feature dependencies, and for the API error types that services and controllers share (e.g. `BeaconError`). Imports from `Common/` are never a separation-of-concerns violation.
 
 ### 7. Cross-Cutting Concerns Placement (Minor)
-Infrastructure services that are shared across features live at the root level:
+Infrastructure that isn't a feature lives at the root level:
 
 | Directory | Purpose |
 |-----------|---------|

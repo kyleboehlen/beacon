@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Controllers.E2e;
 
-// Playwright's global setup and teardown call this. Not found unless the e2e database is enabled
+// Wipes the e2e database for Playwright's global setup and teardown. Not found unless the e2e database is enabled
 // (docs/adr/0003-e2e-database.md)
 [ApiController]
 [Route("api/[controller]")]

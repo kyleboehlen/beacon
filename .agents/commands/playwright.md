@@ -31,7 +31,7 @@ On a failure, each test's `test-results/<test>/error-context.md` (under `fronten
 The develop backend can keep e2e data in its own MongoDB database, `beacon-e2e`, apart from dev data in `beacon`. Why, and the rules that decide which database a request gets: `docs/adr/0003-e2e-database.md`.
 
 - **The flag:** `backend-dev` sets `E2E_DATABASE_ENABLED=true` in `beacon-infra/docker-compose-develop.yml`. The preview and deploy compose files don't set it, so their backends always use `beacon`. A running `backend-dev` only picks up a change to the flag when it's recreated (`docker compose -f beacon-infra/docker-compose-develop.yml up -d backend-dev`); `restart` keeps the old environment.
-- **The header:** with the flag on, a request carrying `X-Beacon-E2E` uses `beacon-e2e` (the ADR says when it's honoured); any other request uses `beacon`.
+- **The header:** `X-Beacon-E2E` asks for `beacon-e2e`; the ADR says when it's honoured.
 - **Cleanup:** `DELETE /api/E2e/Database` drops `beacon-e2e`. Its statuses are in the ADR's "The cleanup route".
 
 ## Troubleshooting

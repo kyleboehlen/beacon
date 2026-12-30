@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using MongoDB.Driver;
 
 namespace backend.Tests;
@@ -14,9 +15,9 @@ public class E2eDatabaseWiringTests(WebApplicationFactory<Program> factory)
 {
     private readonly WebApplicationFactory<Program> _application = factory.WithWebHostBuilder(builder =>
     {
-        builder.UseEnvironment("Development");
+        builder.UseEnvironment(Environments.Development);
         builder.UseSetting("E2E_DATABASE_ENABLED", "true");
-        builder.UseSetting("ConnectionStrings:MongoDB", "mongodb://localhost:27017");
+        builder.UseSetting("ConnectionStrings:MongoDB", "mongodb://localhost:1");
         builder.ConfigureServices(services => services.AddSingleton<IStartupFilter, DatabaseNameProbe>());
     });
 

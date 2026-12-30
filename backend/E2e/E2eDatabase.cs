@@ -14,8 +14,8 @@ public static class E2eDatabase
     public static string DatabaseNameFor(IHostEnvironment environment, IConfiguration configuration,
         HttpContext? httpContext)
     {
-        var requested = httpContext?.Request.Headers.ContainsKey(HeaderName) ?? false;
+        var headerSent = httpContext?.Request.Headers.ContainsKey(HeaderName) ?? false;
 
-        return requested && IsEnabled(environment, configuration) ? E2eDatabaseName : DefaultDatabaseName;
+        return headerSent && IsEnabled(environment, configuration) ? E2eDatabaseName : DefaultDatabaseName;
     }
 }

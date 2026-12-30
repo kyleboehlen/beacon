@@ -1,10 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Reflection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using MongoDB.Driver;
 
 namespace backend.Tests;
@@ -16,11 +16,11 @@ public class E2eControllerTests(WebApplicationFactory<Program> factory)
     private const string CleanupRoute = "/api/E2e/Database";
 
     private WebApplicationFactory<Program> BackendFor(
-        string environmentName, bool flag, StandInMongoClient standIn) =>
+        string environmentName, bool flagEnabled, StandInMongoClient standIn) =>
         factory.WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment(environmentName);
-            if (flag)
+            if (flagEnabled)
             {
                 builder.UseSetting("E2E_DATABASE_ENABLED", "true");
             }
@@ -36,10 +36,10 @@ public class E2eControllerTests(WebApplicationFactory<Program> factory)
     [InlineData("Production", true)]
     [InlineData("Development", false)]
     public async Task DeleteDatabase_WhenTheE2eDatabaseIsNotEnabled_ReturnsNotFoundAndDropsNothing(
-        string environmentName, bool flag)
+        string environmentName, bool flagEnabled)
     {
         var standIn = StandInMongoClient.Build();
-        using var backend = BackendFor(environmentName, flag, standIn);
+        using var backend = BackendFor(environmentName, flagEnabled, standIn);
         using var client = ClientFor(backend);
 
         var response = await client.DeleteAsync(CleanupRoute);
@@ -52,7 +52,7 @@ public class E2eControllerTests(WebApplicationFactory<Program> factory)
     public async Task DeleteDatabase_WhenEnabled_DropsOnlyTheE2eDatabaseAndReportsSuccess()
     {
         var standIn = StandInMongoClient.Build();
-        using var backend = BackendFor("Development", true, standIn);
+        using var backend = BackendFor(Environments.Development, true, standIn);
         using var client = ClientFor(backend);
 
         var response = await client.DeleteAsync(CleanupRoute);
@@ -69,7 +69,7 @@ public class E2eControllerTests(WebApplicationFactory<Program> factory)
     {
         var standIn = StandInMongoClient.Build();
         standIn.DropFailure = new MongoException("Stand-in drop failure");
-        using var backend = BackendFor("Development", true, standIn);
+        using var backend = BackendFor(Environments.Development, true, standIn);
         using var client = ClientFor(backend);
 
         var response = await client.DeleteAsync(CleanupRoute);
@@ -80,43 +80,4 @@ public class E2eControllerTests(WebApplicationFactory<Program> factory)
 
     // Reads only `success`, so the test doesn't depend on the payload type the controller picks
     public sealed record SuccessOnly(bool Success);
-}
-
-// Stand-in for IMongoClient: records which databases are dropped and can be told to fail. Any other call throws, so a
-// test notices if the route starts doing more than dropping a database. DispatchProxy needs no mocking package.
-public class StandInMongoClient : DispatchProxy
-{
-    public List<string> DroppedDatabases { get; } = [];
-    public Exception? DropFailure { get; set; }
-    public IMongoClient Client { get; private set; } = null!;
-
-    public static StandInMongoClient Build()
-    {
-        var client = Create<IMongoClient, StandInMongoClient>();
-        var standIn = (StandInMongoClient)(object)client;
-        standIn.Client = client;
-        return standIn;
-    }
-
-    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
-    {
-        var methodName = targetMethod?.Name;
-        if (methodName is nameof(IMongoClient.DropDatabaseAsync) or nameof(IMongoClient.DropDatabase))
-        {
-            DroppedDatabases.Add(args!.OfType<string>().Single());
-            if (methodName == nameof(IMongoClient.DropDatabase))
-            {
-                if (DropFailure != null)
-                {
-                    throw DropFailure;
-                }
-
-                return null;
-            }
-
-            return DropFailure == null ? Task.CompletedTask : Task.FromException(DropFailure);
-        }
-
-        throw new NotSupportedException($"The stand-in IMongoClient does not support {methodName}");
-    }
 }
