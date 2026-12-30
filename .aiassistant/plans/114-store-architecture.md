@@ -371,9 +371,9 @@ Whole plan (checked on PR C):
 
 ## Session handoff
 - **Where:** PR B, branch `114-b-econ-log-and-draft`, with master a777ad2 merged in (dda34f8). The plan PR (#165) and PR A (#214, step 1) are merged. All of PR B's steps are committed, the last being 5c (81b31a7). The user's manual tests for steps 2–4 passed (2026-12-28); steps 5, 5b and 5c were checked in a real browser by script (5c on 2026-12-29).
-- **Done:** #222 is closed, since 5b covers it. `beacon-code-review` ran on the whole branch twice and found nothing blocking; both rounds of findings are triaged and fixed.
-- **Next:** a last `beacon-code-review` of the second round's fixes, then the ready stamp, the push and PR B (high risk: CodeRabbit after Kilo's findings are fixed).
-- **Waiting on the user:** approval to push and open PR B.
-- **For #114's last PR:** add #207 to `roadmap.md`, between #114 and #116.
+- **Done:** #222 is closed, since 5b covers it. `beacon-code-review` ran on the whole branch three times, the last one clean. PR B is open as #224 (2026-12-29). Kilo found only that this section was out of date, and CodeRabbit found nothing to fix.
+- **Next:** commit the note fixes, merge in master, then review, stamp and push. The user merges #224.
+- **Then:** PR B2 (step 6), once #137's PR D is merged.
+- **Roadmap:** #219 already added #207 after #114, so #114's last PR doesn't need to.
 - **After #114:** stop and tell Prime; don't start #207. The worktree slots are being renamed. The order stays B2 before C, and alpha finishes #137 (PR D included) first.
 - **Decided since planning:** compare Kilo's findings with `beacon-code-review` on every code PR. #207 (DevTools panel to load game states) comes after #114 and before #116 in delta's lane. Its backend PR waits for #29, and its storage should be easy to swap for #119's.

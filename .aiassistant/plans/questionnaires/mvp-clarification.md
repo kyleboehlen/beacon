@@ -203,7 +203,7 @@ Each says what to look up. Rule numbers and pages come from the code where it re
 ### C1. Can one tech go up more than one level in a single econ phase?
 _Partly answered by B8 (space wreck). Note: the Temporal Effect "Rapid Research" (30 TP, Temporal Effect Table p46) also allows two levels of one tech in one econ phase; confirm whether Temporal rules are in scope at all._
 **Affects:** #115 · **Rulebook:** 9.1, p12 · **Answer:** No: levels are bought in numerical order, and only one level per technology per Economic Phase; several different technologies may each go up one level in the same phase. Exceptions: a Space Wreck (B8) and the Temporal Effect Rapid Research (not in the rules config). 9.1 also says the revised tech costs apply at all times, even in the base game (see C8). Ship Size can be used in the phase it's bought (9.4).
-**Follow-up:** not applied yet. Implies: #115 enforces one purchased level per tech per round, plus a free level for each Space Wreck result for that tech (C2, no limit on wrecks); Ship Size bought this round immediately unlocks purchases (#60).
+**Follow-up:** not applied yet. Implies: #115 enforces one purchased level per tech per round; #59 adds a free level for each Space Wreck result for that tech (C2, no limit on wrecks; see B8's update); Ship Size bought this round immediately unlocks purchases (#60).
 
 ### C2. Space wrecks: what do they give (which tech, chosen or rolled, free?), and when do they apply?
 **Affects:** #115, #59 · **Rulebook:** 6.8, 7.2, Space Wreck Technology Table p48 (pasted 2026-12-20)
@@ -217,7 +217,7 @@ _Partly answered by B8 (space wreck). Note: the Temporal Effect "Rapid Research"
 - Replicator Space Wreck rules: out of scope for now.
 **Follow-up:** not applied yet. Implies:
 - #59's step (inside Mineral Income, C3) records each wreck's d10 result (the die stays physical); the app maps it to the tech with a ruletip showing the table; a result for a maxed tech is recorded as wasted.
-- #115: each wreck result is a free +1 level on top of the normal one purchased level per tech, so B8's "two levels" becomes "one bought plus any number of wreck levels"; correct B8's wording when applying.
+- #59, not #115 (see B8's update): each wreck result is a free +1 level on top of the normal one purchased level per tech, so B8's "two levels" becomes "one bought plus any number of wreck levels"; correct B8's wording when applying.
 - A Doomsday Machine kill grants two wreck rolls outside the Economic Phase: another mid-turn transaction like refits (C18); post-MVP unless DMs are in the standard PvP game.
 
 ### C3. What is the exact order of the econ phase (colony income, mineral income, maintenance, bid, purchases, placement, colony growth)?
