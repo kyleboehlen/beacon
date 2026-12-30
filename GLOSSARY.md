@@ -21,3 +21,7 @@ _Avoid_: active rules, game rules config
 **Rule relationship**:
 A constraint between two **Rules**: one is incompatible with another, or one requires another.
 _Avoid_: conflict, dependency
+
+**Ruletip**:
+An explanation of a rule-driven value or action that links to that rule in the rulebook.
+_Avoid_: rule tooltip, info tooltip

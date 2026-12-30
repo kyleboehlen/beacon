@@ -22,8 +22,8 @@ Any element in Beacon can be wrapped in one generic, accessible `Tooltip` that s
 - `Tooltip` adds no wrapper element. It attaches listeners and `aria-describedby` to the slotted trigger, keeping the trigger's own listeners and any `aria-describedby` it already has.
 - Open state: open while hovered, focused from the keyboard (`:focus-visible`) or pinned. Leaving with the pointer closes after 150 ms, cancelled by entering the popup.
 - Rule of thumb: don't wrap anything that has its own click action in a tooltip. Put an `InfoTooltip` or `InfoRuletip` beside it instead. The top of `Tooltip.vue` says so too.
-- Staying open on click is opt-in, through `staysOpenOnClick`. `InfoTooltip` and `InfoRuletip` always use it. A disabled tab can too, because clicking it does nothing; that needs `aria-disabled` instead of native `disabled` (#195). It is off by default, so a tooltip that does end up on an action button isn't held open by clicking it. With `staysOpenOnClick`, a click toggles the pin: the first pins, a second closes. The trigger's own click handler always still runs.
-- Without `staysOpenOnClick`, a tooltip can't be read comfortably by touch, because a tap only opens it for a moment. Anything a touch user has to be able to read turns it on or uses an info version.
+- Staying open on click is opt-in, through `staysOpenOnClick`. `InfoTooltip`, `Ruletip` and `InfoRuletip` always use it and don't expose it: a `Ruletip` always holds a link, and touch users couldn't reach it otherwise. A disabled tab can too, because clicking it does nothing; that needs `aria-disabled` instead of native `disabled` (#195). It is off by default, so a tooltip that does end up on an action button isn't held open by clicking it. With `staysOpenOnClick`, a click toggles the pin: the first pins, a second closes. The trigger's own click handler always still runs.
+- Without `staysOpenOnClick`, a tooltip can't be read comfortably by touch, because a tap only opens it for a moment. Anything a touch user has to be able to read turns it on, or uses a component that always does.
 - Closing: Escape, or a second click, closes it even while still hovered or focused; it opens again on the next hover or focus.
 - The popup is always in the DOM and hidden with `display: none` when closed, so `aria-describedby` resolves before it opens and its links aren't tab stops.
 - Plain popups are teleported to `body`. Interactive popups render right after the trigger, so Tab order is natural and they stay inside a drawer's focus trap.
@@ -256,10 +256,10 @@ No step touches the backend or a user flow, so `beacon-xunit`, `beacon-http-test
 **Files:** `frontend/src/shared/ui/ruletip/{Ruletip.vue,Ruletip.spec.ts,Ruletip.stories.ts,index.ts}`, `GLOSSARY.md`
 
 **Seams (pre-agreed):**
-- `Ruletip` props `referenceNumber: string`, `page?: number` and `staysOpenOnClick?: boolean` (default `false`, passed to `Tooltip`), default slot as trigger (passing `{ isOpen }` through), `notes` slot — catches content and link target; misses the PDF viewer, covered by hand
+- `Ruletip` props `referenceNumber: string` and `page?: number` (it always passes `staysOpenOnClick` to `Tooltip`), default slot as trigger (passing `{ isOpen }` through), `notes` slot — catches content and link target; misses the PDF viewer, covered by hand
 
 **Automated tests:**
-- `beacon-vitest`: shows the notes; the link opens the given page in the bundled rulebook; the popup is interactive
+- `beacon-vitest`: shows the notes; the link opens the given page in the bundled rulebook; the popup is interactive; a click keeps it open
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
 - `beacon-playwright`: N/A
@@ -270,11 +270,12 @@ No step touches the backend or a user flow, so `beacon-xunit`, `beacon-http-test
 
 **Manual tests (user):**
 1. **Do:** open the link by mouse and by keyboard with the dev frontend's rulebook available → **Expect:** a new tab on the right page
+2. **Do:** click the trigger, then move the pointer away → **Expect:** the popup stays open until a second click, a press elsewhere or Escape
 
 **Suggested commit message:** #93 Add Ruletip
 
 ### Step 10 — `InfoRuletip` (PR B)
-**Goal:** `InfoRuletip` is a `Ruletip` with `staysOpenOnClick` around an `InfoButton`.
+**Goal:** `InfoRuletip` is a `Ruletip` around an `InfoButton`.
 
 **Files:** `frontend/src/shared/ui/ruletip/{InfoRuletip.vue,InfoRuletip.spec.ts,InfoRuletip.stories.ts,index.ts}`
 
@@ -316,10 +317,10 @@ Whole plan (checked on the last PR):
 - `TechLevelTree` accessibility, and whether it leaves Preline → #100. Tech tree findings made while executing this plan are added there as comments
 
 ## Session handoff
-- **Where:** PR B, branch `93-shared-tooltip-b` in `beacon-charlie`. PR A (steps 1–6) is merged: [#93 Shared accessible Tooltip](https://github.com/kyleboehlen/beacon/pull/221). The tidy-ups left over from PR A's reviews are committed as `9b89fd6`. Step 7 (`InfoButton`) is committed as `7ea23bb`; the user did its manual test. Step 8 (`InfoTooltip`) is built, and was checked in Chromium and WebKit by mouse, keyboard and emulated touch. The user did its manual test
-- **Next action:** commit step 8, then build step 9 (`Ruletip`)
+- **Where:** PR B, branch `93-shared-tooltip-b` in `beacon-charlie`. PR A (steps 1–6) is merged: [#93 Shared accessible Tooltip](https://github.com/kyleboehlen/beacon/pull/221). The tidy-ups left over from PR A's reviews are committed as `9b89fd6`. Step 7 (`InfoButton`) is committed as `7ea23bb`; the user did its manual test. Step 8 (`InfoTooltip`) is committed as `616b24f`; the user did its manual test. Step 9 (`Ruletip`) is built, and was checked in Chromium and WebKit by mouse, keyboard and emulated touch, including that the link opens the right page
+- **Next action:** commit step 9, then build step 10 (`InfoRuletip`)
 - **After PR B merges:** stop. Don't start another plan or ticket. Leave the worktree clean and tell beacon prime this lane is paused, because prime is replacing the worktree slots with renamed ones
-- **Waiting on the user:** step 8's commit
+- **Waiting on the user:** step 9's manual test and commit
 - **Decisions since planning:**
   - `InfoButton` is a white outline icon, the same one as the splash page's. The user picked it over one that fills in while open and a cyan one
   - `Ruletip` shows the notes, a thin divider, then the rulebook link with a new-tab icon. The user picked it over a plain link under the notes and a link above them
