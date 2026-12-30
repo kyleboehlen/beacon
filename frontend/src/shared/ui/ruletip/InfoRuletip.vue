@@ -21,8 +21,8 @@ defineProps<{
   label: string
   // The rule's number in the rulebook, such as "13.0"
   referenceNumber: string
-  // The page of the rulebook PDF to open. Without it, the rulebook opens at the page it was last left on.
-  page?: number
+  // The page of the rulebook PDF the rule is on, which the link opens
+  page: number
 }>()
 
 defineSlots<{

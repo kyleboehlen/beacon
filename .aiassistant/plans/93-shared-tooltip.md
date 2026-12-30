@@ -256,7 +256,7 @@ No step touches the backend or a user flow, so `beacon-xunit`, `beacon-http-test
 **Files:** `frontend/src/shared/ui/ruletip/{Ruletip.vue,Ruletip.spec.ts,Ruletip.stories.ts,index.ts}`, `GLOSSARY.md`
 
 **Seams (pre-agreed):**
-- `Ruletip` props `referenceNumber: string` and `page?: number` (it always passes `staysOpenOnClick` to `Tooltip`), default slot as trigger (passing `{ isOpen }` through), `notes` slot — catches content and link target; misses the PDF viewer, covered by hand
+- `Ruletip` props `referenceNumber: string` and `page: number` (required, or the link wouldn't open the rule; it always passes `staysOpenOnClick` to `Tooltip`), default slot as trigger (passing `{ isOpen }` through), `notes` slot — catches content and link target; misses the PDF viewer, covered by hand
 
 **Automated tests:**
 - `beacon-vitest`: shows the notes; the link opens the given page in the bundled rulebook; the popup is interactive; a click keeps it open
@@ -280,7 +280,7 @@ No step touches the backend or a user flow, so `beacon-xunit`, `beacon-http-test
 **Files:** `frontend/src/shared/ui/ruletip/{InfoRuletip.vue,InfoRuletip.spec.ts,InfoRuletip.stories.ts,index.ts}`
 
 **Seams (pre-agreed):**
-- `InfoRuletip` props `label`, `referenceNumber` and `page?`, default slot as notes — catches the wiring; misses the behavior tested in earlier steps
+- `InfoRuletip` props `label`, `referenceNumber` and `page`, default slot as notes — catches the wiring; misses the behavior tested in earlier steps
 
 **Automated tests:**
 - `beacon-vitest`: focusing the button shows the notes and link; a press keeps it open until a second one; pressing the link doesn't close it; `label` names the button; `aria-expanded` follows open and closed
@@ -317,14 +317,15 @@ Whole plan (checked on the last PR):
 - `TechLevelTree` accessibility, and whether it leaves Preline → #100. Tech tree findings made while executing this plan are added there as comments
 
 ## Session handoff
-- **Where:** PR B, branch `93-shared-tooltip-b` in `beacon-charlie`. PR A (steps 1–6) is merged: [#93 Shared accessible Tooltip](https://github.com/kyleboehlen/beacon/pull/221). The tidy-ups left over from PR A's reviews are committed as `9b89fd6`. Step 7 (`InfoButton`) is committed as `7ea23bb`; the user did its manual test. Step 8 (`InfoTooltip`) is committed as `616b24f`; the user did its manual test. Step 9 (`Ruletip`) is committed as `5428c4b`; the user's manual test found that a click didn't keep it open, which was fixed before the commit. Step 10 (`InfoRuletip`) is built, and was checked in Chromium and WebKit by mouse, keyboard and emulated touch, including that the link opens the right page
-- **Next action:** commit step 10, then PR B's review: the end-of-plan architecture scan, then `beacon-code-review` against `origin/master`
+- **Where:** PR B, branch `93-shared-tooltip-b` in `beacon-charlie`. PR A (steps 1–6) is merged: [#93 Shared accessible Tooltip](https://github.com/kyleboehlen/beacon/pull/221). The tidy-ups left over from PR A's reviews are committed as `9b89fd6`. Step 7 (`InfoButton`) is committed as `7ea23bb`; the user did its manual test. Step 8 (`InfoTooltip`) is committed as `616b24f`; the user did its manual test. Step 9 (`Ruletip`) is committed as `5428c4b`; the user's manual test found that a click didn't keep it open, which was fixed before the commit. Step 10 (`InfoRuletip`) is committed as `c990218`. Master is merged in as `72df6fc`
+- **Next action:** commit the scan's fixes one at a time, then `beacon-code-review` against `origin/master`, the ready stamp and the push
 - **After PR B merges:** stop. Don't start another plan or ticket. Leave the worktree clean and tell beacon prime this lane is paused, because prime is replacing the worktree slots with renamed ones
-- **Waiting on the user:** step 10's manual test and commit
+- **Waiting on the user:** the commits for the scan's fixes
 - **Decisions since planning:**
   - `InfoButton` is a white outline icon, the same one as the splash page's. The user picked it over one that fills in while open and a cyan one
   - `Ruletip` shows the notes, a thin divider, then the rulebook link with a new-tab icon. The user picked it over a plain link under the notes and a link above them
-  - The specs find elements by role or tag, not `data-testid`. The user chose this, so it is "won't fix" when a review raises it
+  - The specs find elements by role or tag, not `data-testid`. The user chose this, and `testing-conventions.md` now says so
+  - The end-of-plan architecture scan is triaged. Fixed: popup text styles, `page` required on both ruletips, `RuleReferenceLink`'s unused `label` prop, and the `data-testid` rule. Left alone: the helper lines repeated in three specs
   - A tooltip opened by focus stays open while the whole window loses focus, so opening a link in a new tab doesn't lose the user's place
   - Safari doesn't focus a button on click, and hides the focus ring when a script moves focus after a click. A tablist that uses the tooltip has to focus the clicked tab itself and pass `focusVisible: true` when an arrow key moves focus, as the `OnUnavailableTab` story does. `TabsNav` does neither yet
   - The `placement` prop is now `preferredPlacement`, because the popup moves when it doesn't fit

@@ -8,8 +8,8 @@
  *   </Ruletip>
  *
  * It always stays open on a click or tap. Otherwise a tap would only open it for a moment, and touch users could never
- * reach the link. So don't wrap anything that has its own click action. The top of `Tooltip.vue` says what else to know
- * about the trigger.
+ * reach the link. So don't wrap anything that has its own click action, or that sits in something clickable, such as a
+ * row that toggles: use `InfoRuletip` there. The top of `Tooltip.vue` says what else to know about the trigger.
  */
 import type { VNode } from 'vue'
 import { Icon } from '@iconify/vue'
@@ -19,8 +19,8 @@ import { Tooltip } from '@/shared/ui/tooltip'
 defineProps<{
   // The rule's number in the rulebook, such as "13.0"
   referenceNumber: string
-  // The page of the rulebook PDF to open. Without it, the rulebook opens at the page it was last left on.
-  page?: number
+  // The page of the rulebook PDF the rule is on, which the link opens
+  page: number
 }>()
 
 defineSlots<{
