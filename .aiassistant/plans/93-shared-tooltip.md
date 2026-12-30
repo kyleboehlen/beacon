@@ -213,7 +213,7 @@ No step touches the backend or a user flow, so `beacon-xunit`, `beacon-http-test
 - `InfoButton` props `label: string` and `expanded: boolean` — catches its name and state; misses the size of the touch target
 
 **Automated tests:**
-- `beacon-vitest`: accessible name; `aria-expanded` follows `expanded`; a click doesn't reach a clickable parent; clicking it inside a form doesn't submit the form
+- `beacon-vitest`: accessible name; `aria-expanded` follows `expanded`; a click doesn't reach a clickable parent; clicking it inside a form doesn't submit the form; the button is the component's only root, so `Tooltip` can find it
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
 - `beacon-playwright`: N/A
@@ -316,11 +316,12 @@ Whole plan (checked on the last PR):
 - `TechLevelTree` accessibility, and whether it leaves Preline → #100. Tech tree findings made while executing this plan are added there as comments
 
 ## Session handoff
-- **Where:** PR B, branch `93-shared-tooltip-b` in `beacon-charlie`. PR A (steps 1–6) is merged: [#93 Shared accessible Tooltip](https://github.com/kyleboehlen/beacon/pull/221). PR B starts with small tidy-ups left over from PR A's reviews; no step of PR B is built yet
-- **Next action:** commit the tidy-ups, then build step 7 (`InfoButton`) in the look the user picks. The options are temporary stories in `frontend/src/design-options/info-button/` (gitignored); delete them once it's built
+- **Where:** PR B, branch `93-shared-tooltip-b` in `beacon-charlie`. PR A (steps 1–6) is merged: [#93 Shared accessible Tooltip](https://github.com/kyleboehlen/beacon/pull/221). The tidy-ups left over from PR A's reviews are committed as `9b89fd6`. Step 7 (`InfoButton`) is built and was checked in Chromium and WebKit
+- **Next action:** commit step 7, then build step 8 (`InfoTooltip`)
 - **After PR B merges:** stop. Don't start another plan or ticket. Leave the worktree clean and tell beacon prime this lane is paused, because prime is replacing the worktree slots with renamed ones
-- **Waiting on the user:** committing the tidy-ups, and picking the look of `InfoButton`
+- **Waiting on the user:** step 7's manual test and commit
 - **Decisions since planning:**
+  - `InfoButton` is a white outline icon, the same one as the splash page's. The user picked it over one that fills in while open and a cyan one
   - The specs find elements by role or tag, not `data-testid`. The user chose this, so it is "won't fix" when a review raises it
   - A tooltip opened by focus stays open while the whole window loses focus, so opening a link in a new tab doesn't lose the user's place
   - Safari doesn't focus a button on click, and hides the focus ring when a script moves focus after a click. A tablist that uses the tooltip has to focus the clicked tab itself and pass `focusVisible: true` when an arrow key moves focus, as the `OnUnavailableTab` story does. `TabsNav` does neither yet
