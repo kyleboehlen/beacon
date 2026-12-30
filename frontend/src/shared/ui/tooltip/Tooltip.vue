@@ -16,7 +16,9 @@
  * click or tap then keeps it open until a second one, a press elsewhere or Escape.
  *
  * Add `interactive` when the popup holds a link or anything else that takes focus. It is then rendered right after the
- * trigger, so Tab goes from the trigger into the popup and on to the next control.
+ * trigger, so Tab goes from the trigger into the popup and on to the next control. Anything that fades the elements
+ * around it then fades the popup too, which CSS can't undo. So in a faded row, fade the row's other contents, not the
+ * whole row.
  *
  * The trigger needs hover and focus listeners, a ref to position against, and an `aria-describedby` so screen readers
  * read the popup. A wrapper element can't carry these: focus lands on the trigger, so a description on a wrapper
@@ -335,13 +337,15 @@ onMounted(() => {
         clickable, such as a table row, and a click on its link must not click that too.
         Pressing any other popup must not move focus (`mousedown` does that): the popup is in the body, so focus would
         leave the drawer it was opened from, and the drawer would miss the next Escape. Its text can't be selected.
+        The classes from `cursor-auto` to `tracking-normal` undo text styles that an interactive popup would otherwise
+        inherit from around the trigger, such as an uppercase heading's.
       -->
       <div
         v-show="isOpen"
         :id="popupId"
         ref="popupElement"
         :role="interactive ? undefined : 'tooltip'"
-        class="fixed z-60 w-max max-w-[min(20rem,calc(100vw-1rem))] wrap-break-word rounded-lg border border-white/30 bg-neutral-900 px-3 py-2 text-sm text-white/80 shadow-xl"
+        class="fixed z-60 w-max max-w-[min(20rem,calc(100vw-1rem))] wrap-break-word rounded-lg border border-white/30 bg-neutral-900 px-3 py-2 text-sm text-white/80 shadow-xl cursor-auto whitespace-normal text-left font-normal not-italic normal-case tracking-normal"
         :style="popupPosition"
         @pointerenter="handlePointerEnter"
         @pointerleave="handlePointerLeave"

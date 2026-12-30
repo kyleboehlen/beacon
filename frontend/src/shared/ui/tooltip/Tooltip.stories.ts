@@ -109,6 +109,27 @@ export const Interactive: Story = {
   }),
 }
 
+// The popup is rendered inside the heading's row, and has to look the same as anywhere else
+export const BesideStyledText: Story = {
+  render: () => ({
+    components: { Badge, RuleReferenceLink, Tooltip },
+    template: `
+      <div class="bg-black p-24 flex justify-center">
+        <div class="flex items-center gap-2 whitespace-nowrap text-right font-semibold uppercase italic tracking-widest text-white cursor-not-allowed">
+          <h3>Ship types</h3>
+          <Tooltip interactive>
+            <Badge tabindex="0" class="${focusRing}">MS Pipelines</Badge>
+            <template #content>
+              Not uppercase, bold or italic, and long enough to wrap onto a second line. See rule
+              <RuleReferenceLink reference-number="13.0" :page="15" />.
+            </template>
+          </Tooltip>
+        </div>
+      </div>
+    `,
+  }),
+}
+
 // Browsers support `focusVisible`, but TypeScript's own `FocusOptions` doesn't list it yet.
 type FocusVisibleOptions = FocusOptions & { focusVisible: boolean }
 
