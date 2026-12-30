@@ -33,6 +33,9 @@ Any element in Beacon can be wrapped in one generic, accessible `Tooltip` that s
 | Doc | Change | Step |
 |---|---|---|
 | `GLOSSARY.md` | Define **Ruletip**: an explanation of a rule-driven value or action that links to that rule in the rulebook. #158 also lists this; it is done here | 9 |
+| `.agents/commands/docs.md` | Component props, emits and slots are described with `//` comments | Done in PR A |
+| `README.md` | List Floating UI in the frontend stack | PR B, before step 7 |
+| `.agents/commands/accessibility.md` | List `Tooltip` under "Established Patterns" | PR B, before step 7 |
 
 No README governs `shared/ui`, and no architecture rule changes. No ADR: the choice is easy to reverse.
 
@@ -313,11 +316,12 @@ Whole plan (checked on the last PR):
 - `TechLevelTree` accessibility, and whether it leaves Preline → #100. Tech tree findings made while executing this plan are added there as comments
 
 ## Session handoff
-- **Where:** PR A, branch `93-shared-tooltip-a` in `beacon-charlie`. Step 1 (open on hover) is committed as `1d564a3`. Step 2 (open on keyboard focus) is committed as `f24ec27`. Its verifier passed before the `:focus-visible` change, which was then checked in Chromium and WebKit. The stories now wrap badges instead of buttons, following the rule of thumb (`d0b2733`). `origin/master` is merged in (`c723bd4`). Step 3 (close on Escape) is committed as `6fbbc3b`, and was checked in Chromium and WebKit; the user did its manual test. Step 4 (click to keep open) is committed as `bdabecf`, and was checked in both browsers by mouse, keyboard and emulated touch. Step 5 (links inside the popup) is committed as `0ca49ba`, and was checked in both browsers. Step 6 (a disabled tab) is committed as `2f4fef2`; the user did its manual tests. `origin/master` is merged in again (`34a9faa`), with [#208 SideDrawer ignores Escape and doesn't trap focus](https://github.com/kyleboehlen/beacon/issues/208) fixed. A test with the real `Tooltip` inside a `SideDrawer` is committed as `c708977`; the user did the drawer story's manual test. PR A's `beacon-code-review` is done, triaged and fixed in `c2d5b22`. The PR is open: [#93 Shared accessible Tooltip](https://github.com/kyleboehlen/beacon/pull/221). Kilo reviewed `c2d5b22`, and the user triaged its six findings: all fixed except finding elements by role in the spec, which stays
-- **Next action:** once the Kilo fixes are committed, run `beacon-code-review` again and `push-ready.sh`, ask to push, then triage Kilo's re-review. The user merges. Then start PR B from the latest `origin/master` on `93-shared-tooltip-b`
+- **Where:** PR B, branch `93-shared-tooltip-b` in `beacon-charlie`. PR A (steps 1–6) is merged: [#93 Shared accessible Tooltip](https://github.com/kyleboehlen/beacon/pull/221). PR B starts with small tidy-ups left over from PR A's reviews; no step of PR B is built yet
+- **Next action:** commit the tidy-ups, then build step 7 (`InfoButton`) in the look the user picks. The options are temporary stories in `frontend/src/design-options/info-button/` (gitignored); delete them once it's built
 - **After PR B merges:** stop. Don't start another plan or ticket. Leave the worktree clean and tell beacon prime this lane is paused, because prime is replacing the worktree slots with renamed ones
-- **Waiting on the user:** merging PR A. Its manual tests are done, including VoiceOver
+- **Waiting on the user:** committing the tidy-ups, and picking the look of `InfoButton`
 - **Decisions since planning:**
+  - The specs find elements by role or tag, not `data-testid`. The user chose this, so it is "won't fix" when a review raises it
   - A tooltip opened by focus stays open while the whole window loses focus, so opening a link in a new tab doesn't lose the user's place
   - Safari doesn't focus a button on click, and hides the focus ring when a script moves focus after a click. A tablist that uses the tooltip has to focus the clicked tab itself and pass `focusVisible: true` when an arrow key moves focus, as the `OnUnavailableTab` story does. `TabsNav` does neither yet
   - The `placement` prop is now `preferredPlacement`, because the popup moves when it doesn't fit

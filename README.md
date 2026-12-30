@@ -25,6 +25,7 @@ Web app for Chrome (touchscreen friendly) that runs against the hosted backend, 
 - **Storybook** - Component development environment
 - **ESLint & Prettier** - Code linting and formatting
 - **Preline UI** - Tailwind component templates and UI plugins
+- **Floating UI** - Positions the shared `Tooltip`'s popup
 - **Iconify** - SVGs and icon sets
 
 ### Backend

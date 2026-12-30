@@ -90,6 +90,8 @@ Look at existing components for reference patterns:
 - **SideDrawer** (`frontend/src/shared/ui/side-drawer/`): dialog semantics, focus trap, Escape (nested Escape above), a
   visible close button for touch and screen reader users, focus return to the opener; the opener (`DashboardNav`)
   carries `aria-haspopup="dialog"`, `aria-expanded`, and `aria-controls` only while the drawer exists
+- **Tooltip** (`frontend/src/shared/ui/tooltip/`): opens on hover and keyboard focus, `aria-describedby`, links inside
+  the popup reachable by Tab, closes on Escape before the drawer it's in (nested Escape above)
 - **BooleanRule** (`frontend/src/features/rules-wizard/ui/components/`): `role="switch"`, aria-checked, aria-label
 - **SystemStatus** (`frontend/src/shared/ui/system-status/`): `role="status"`, aria-live
 
