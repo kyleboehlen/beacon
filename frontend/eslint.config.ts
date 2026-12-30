@@ -18,10 +18,16 @@ export default defineConfigWithVueTs(
     files: ['**/*.{ts,mts,tsx,vue}'],
   },
 
-  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**']),
+  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**', 'public/pdfjs/**']),
 
   pluginVue.configs['flat/essential'],
   vueTsConfigs.recommended,
+
+  {
+    // shared/ui holds the generic building blocks (Badge, Tooltip), where a single word is the clearest name.
+    files: ['src/shared/ui/**/*.vue'],
+    rules: { 'vue/multi-word-component-names': 'off' },
+  },
 
   {
     ...pluginVitest.configs.recommended,
