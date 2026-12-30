@@ -40,13 +40,13 @@ Every piece of state falls into one of four kinds, and each fact has exactly one
 | Kind | Examples | Owner | Mutability |
 |---|---|---|---|
 | Reference data | locked rules, filtered tech definitions | `_game` | Immutable after rules lock |
-| Committed log | econ rounds, tech upgrades (later: ship purchases) | owning entity (econ, later units) | Append-only |
-| Draft | active round inputs, staged upgrades | owning entity | Editable / discardable |
+| History | finished econ rounds, each with the tech bought in it (later: ship purchases, and tech gained for free, #59) | owning entity (econ, later tech and units) | Append-only |
+| Draft | the econ round being entered, with its staged upgrades | owning entity | Editable / discardable |
 | Derived | `techState`, `cpBalance`, current round number | `computed` in the store that owns the inputs; cross-domain → `_game` | Never stored |
 
 - `rulesConfigStore` is the rules **draft**. `lockRulesConfig` is the commit. After lock, all game logic reads `game.rules`.
 - `_game` owns reference data because multiple domains need it (econ and the future ships store both need tech definitions).
-- `cpBalance` lives in `_game` because it spans domains (upgrades now, ship purchases later). It is the running total of transactions: anything that moves CP is a transaction, so carry-over is never stored or recalculated per round.
+- `cpBalance` lives in `_game` because it spans domains (upgrades now, ship purchases later). It is the running total of transactions: anything that moves CP is recorded in a transaction, so carry-over is never stored or recalculated per round.
 - Entity stores never read `_game`. `_game` hydrates them (`loadGame`) and assembles the `Game` document from them (`toGame`).
 - The backend `Game` is one Mongo document replaced whole, so the whole game is the unit of persistence. Saving it through `_game`, and persisting only the econ draft on its own, come with #119 (moved out of #114 on 2026-12-23).
 - The econ draft is never part of the `Game` document.
@@ -91,7 +91,7 @@ Full plan: `.aiassistant/plans/117-rules-merge-on-write.md` (one PR, two commits
 Implements the design above. Summary of steps (full plan in #114):
 
 1. `_game` owns `rules` and `techDefinitions`; single `techState` in `_game`
-2. Econ store owns only its log and draft; `hydrate`, `toSnapshot`, `discardDraft`, `commitDraft`; staged upgrades as an array; round number derived
+2. Econ store owns only its history and draft; `hydrate`, `toSnapshot`, `discardEconRoundDraft`, `commitEconRoundDraft`; upgrades held inside their round; round number derived
 3. `_game.loadGame()` / `toGame()`; no copying arrays into `game`
 4. Remove the `Map` serializer (saving through `_game` moved to #119)
 5. Nothing reads `rulesConfigStore` after lock
@@ -105,9 +105,9 @@ Implements the design above. Summary of steps (full plan in #114):
 ## Phase 2a — Tech upgrade step rules (#115)
 
 - Move purchasability out of `TechTreeChart` into `_game.techState`
-- CP affordability check; space wreck flag; block commit on negative CP
+- CP affordability check; block commit on negative CP
 - Use `def.maxLevel` directly
-- Open question: can a tech gain more than one level per econ phase?
+- Only one level per tech can be bought per econ phase (9.1). Space wrecks add free levels on top, saved separately (#59)
 
 ## Phase 2b — 7-step layout (#116)
 

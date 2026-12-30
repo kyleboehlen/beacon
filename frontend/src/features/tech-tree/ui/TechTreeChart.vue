@@ -90,12 +90,12 @@ const handleNodeClicked = (row: TechRow, nodeIndex: number) => {
   if (!node) return
 
   if (node.state === 'purchasable') {
-    econStore.stageUpgrade(row.key, false)
+    econStore.stageTechUpgrade(row.key)
     return
   }
 
   if (node.state === 'staged') {
-    econStore.unstageUpgrade(row.key, false)
+    econStore.unstageTechUpgrade(row.key)
   }
 }
 </script>
