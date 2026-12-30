@@ -1,9 +1,12 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { mount, flushPromises } from '@vue/test-utils'
+import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { enableAutoUnmount, mount, flushPromises } from '@vue/test-utils'
 import { createRouter, createMemoryHistory, type Router } from 'vue-router'
 import SplashTitles from './SplashTitles.vue'
 
 const stub = { template: '<div />' }
+
+// The page listens for keys on `window`, so one left mounted would also react to the next test's keys
+enableAutoUnmount(afterEach)
 
 describe('SplashTitles', () => {
   let router: Router
@@ -53,6 +56,18 @@ describe('SplashTitles', () => {
     })
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift' }))
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/')
+  })
+
+  it('does not redirect on Tab, so the keyboard can reach the info button', async () => {
+    mount(SplashTitles, {
+      global: {
+        plugins: [router],
+      },
+    })
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }))
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/')
   })

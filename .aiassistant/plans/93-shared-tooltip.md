@@ -406,11 +406,11 @@ Whole plan (checked on the last PR):
 - `TechLevelTree` accessibility, and whether it leaves Preline → #100. Tech tree findings made while executing this plan are added there as comments
 
 ## Session handoff
-- **Where:** PR C, branch `93-shared-tooltip-c` in `beacon-charlie`. Merged: PR A (steps 1–6), [#93 Shared accessible Tooltip](https://github.com/kyleboehlen/beacon/pull/221), and PR B (steps 7–10), [#93 InfoTooltip, Ruletip and InfoRuletip](https://github.com/kyleboehlen/beacon/pull/232). Step 11 is built and waits for its commit
-- **Next action:** step 12
+- **Where:** PR C, branch `93-shared-tooltip-c` in `beacon-charlie`. Merged: PR A (steps 1–6), [#93 Shared accessible Tooltip](https://github.com/kyleboehlen/beacon/pull/221), and PR B (steps 7–10), [#93 InfoTooltip, Ruletip and InfoRuletip](https://github.com/kyleboehlen/beacon/pull/232). Step 11 is committed as `ceb4574`. Step 12 is built and waits for its commit
+- **Next action:** step 13. The user approved a preview of it: the text, "Coming soon", then the rulebook link as a full-width row like `Ruletip`'s
 - **Left alone on purpose in PR B's review:** the popup's font in a monospace area, and repeated test setup and prop comments
 - **After PR C merges:** stop. Don't start another plan or ticket. Leave the worktree clean and tell beacon prime this lane is paused, because prime is replacing the worktree slots with renamed ones
-- **Waiting on the user:** the commit of step 11
+- **Waiting on the user:** the commit of step 12
 - **Decisions since planning:**
   - `InfoButton` is a white outline icon, the same one as the splash page's. The user picked it over one that fills in while open and a cyan one
   - `Ruletip` shows the notes, a thin divider, then the rulebook link with a new-tab icon. The user picked it over a plain link under the notes and a link above them

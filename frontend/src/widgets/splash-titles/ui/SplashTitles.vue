@@ -9,8 +9,10 @@ const router = useRouter()
 const showInfo = ref(false)
 
 const handleKeyPress = (event: KeyboardEvent) => {
-  // Ignore modifier-only keys
+  // A modifier on its own doesn't count as "any key". Neither does Tab, or the keyboard could never
+  // reach the info button.
   if (
+    event.key === 'Tab' ||
     event.key === 'Shift' ||
     event.key === 'Control' ||
     event.key === 'Alt' ||
