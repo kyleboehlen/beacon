@@ -4,7 +4,7 @@ You run the frontend end-to-end tests in the Playwright container (`beacon-playw
 
 ## How to Run Tests
 
-The container is not a watch container and doesn't start with the rest of the dev stack: it's in the compose `e2e` profile, so it runs only when named. The dev stack (at least `frontend-dev`, and `backend-dev` for flows that call the API) must already be up.
+The container is not a watch container and doesn't start with the rest of the dev stack: it's in the compose `e2e` profile, so it runs only when named. It depends on `frontend-dev` and `backend-dev`, so `up playwright` starts either one if it's down, but it doesn't wait for them to be ready: bring the dev stack up first. `up playwright` also recreates either one if its running container doesn't match the compose file, for example a `backend-dev` started before a compose change or from Rider (`http-tests.md`, Step 1).
 
 ```bash
 docker compose -f beacon-infra/docker-compose-develop.yml up playwright
@@ -25,6 +25,14 @@ docker compose -f beacon-infra/docker-compose-develop.yml --profile e2e ps -a pl
 ```
 
 On a failure, each test's `test-results/<test>/error-context.md` (under `frontend/`) holds a snapshot of the page, and `trace.zip` holds the full trace. Both folders are gitignored and Vite doesn't watch them.
+
+## The e2e database
+
+The develop backend can keep e2e data in its own MongoDB database, `beacon-e2e`, apart from dev data in `beacon`. Why, and the rules that decide which database a request gets: `docs/adr/0003-e2e-database.md`.
+
+- **The flag:** `backend-dev` sets `E2E_DATABASE_ENABLED=true` in `beacon-infra/docker-compose-develop.yml`. The preview and deploy compose files don't set it, so their backends always use `beacon`. A running `backend-dev` only picks up a change to the flag when it's recreated (`docker compose -f beacon-infra/docker-compose-develop.yml up -d backend-dev`); `restart` keeps the old environment.
+- **The header:** `X-Beacon-E2E` asks for `beacon-e2e`; the ADR says when it's honoured.
+- **Cleanup:** `DELETE /api/E2e/Database` drops `beacon-e2e`. Its statuses are in the ADR's "The cleanup route".
 
 ## Troubleshooting
 

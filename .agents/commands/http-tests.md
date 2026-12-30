@@ -76,7 +76,7 @@ After running tests and reporting results, perform coverage analysis for the sel
 
 ### Step 1: Discover controller endpoints
 
-Find all controllers in `backend/Controllers/` matching the selected scope. For each controller file, identify all action methods by looking for `[Http*]` attributes (`[HttpGet]`, `[HttpPost]`, `[HttpPut]`, `[HttpDelete]`, `[HttpPatch]`). Build a list of every endpoint: controller name, HTTP method, route, and action method name.
+Find all controllers in `backend/Controllers/` matching the selected scope. For each controller file, identify all action methods by looking for `[Http*]` attributes (`[HttpGet]`, `[HttpPost]`, `[HttpPut]`, `[HttpDelete]`, `[HttpPatch]`). Build a list of every endpoint: controller name, HTTP method, route, and action method name. Leave out `Controllers/E2e/`: its route must never run against the shared dev database, so it's tested through `WebApplicationFactory<Program>` instead (`xunit.md`, "What NOT to Test").
 
 ### Step 2: Find matching HTTP test files
 
