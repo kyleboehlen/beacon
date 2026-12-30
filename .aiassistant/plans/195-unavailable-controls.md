@@ -5,55 +5,71 @@ A control the player can't use yet stays reachable by keyboard and tells them so
 of native `disabled`, so it stays in Tab order and screen readers announce it as unavailable; a click, Enter, Space or a
 form submit on it does nothing; it looks exactly as it does today. When we know why it's unavailable, the shared Tooltip
 says why, on hover and focus, and screen readers read that reason as the control's description. In the tab bar, arrow keys
-move onto unavailable tabs too, without opening them, and Tab always gets back into the tab bar. What "unavailable" means
-is decided in one place, `useUnavailable`, and every control uses it.
+move onto unavailable tabs too, without opening them, and Tab always gets back into the tab bar. What "unavailable" does
+to a control is decided in one place, a pair of shared functions, and every control uses them. Beacon gets three shared
+buttons: `ClippedButton` (the console's clipped shape, today's `BasicButton`), `BasicButton` (the plain rounded box the
+econ round buttons use) and `IconButton` (icon-only).
 
 ## Links
 - Issue: #195 (no parent)
 - Blocks: #137 PR D (`.aiassistant/plans/137-playwright-required.md`, steps 12 and 13 expect this behavior)
-- Builds on: the shared Tooltip (`frontend/src/shared/ui/tooltip/Tooltip.vue`, `.aiassistant/plans/93-shared-tooltip.md`)
-- Related: #122 (read-only view of locked rules, where a player sees the rules after locking)
+- Builds on: the shared Tooltip (`frontend/src/shared/ui/tooltip/Tooltip.vue`, `.aiassistant/plans/93-shared-tooltip.md`).
+  #93 PR B also edits `Tooltip.vue`; step 10 starts from whatever master has by then.
+- Related: #122 (read-only view of locked rules), #188 and #192 (UI audits: the wizard's layout and the buttons' styling,
+  including landscape wizard buttons, are decided there)
 
 ## Out of scope
 - `SummaryStep`'s rule rows: they already carry `aria-disabled`, but they're text, not controls. They stay as they are.
 - A reason on a locked rule switch: the wizard is replaced by the Settings placeholder once the rules are locked, and
   `locked` is only true while Finish is saving, when the summary step is showing, so no player sees a locked switch. Its
   guard stays as a safety net. Seeing the rules after locking is #122.
-- The four other hand-built buttons outside `shared/ui` (InfoPanel's info icon, SplashTitles' continue button, and
-  EconPanel's New Econ Round and Cancel Round): none of them is ever unavailable. Moving them onto `IconButton` or
-  `BasicButton` is for the end-of-plan architecture scan to raise, not this plan.
+- The wizard's button size (landscape, like Initiate New Scenario) and the clipped button's styling → #192. The wizard's
+  navigation layout (a bottom bar, a stepper you can't click) → #188.
+- SplashTitles' continue button: never unavailable, and deliberately plain text. Moving it onto a shared button is for
+  the end-of-plan architecture scan or #171 to raise. The splash page's info icon is being replaced by #93's info tooltip.
 
 ## Decisions
 - Unavailable controls use `aria-disabled="true"`, never native `disabled` — native `disabled` drops the control out of
   Tab order, so keyboard and screen reader users never learn it exists. The rule lives once, in
-  `.agents/commands/accessibility.md` (step 6); Tooltip's header comment points to it.
-- **`useUnavailable`** (`frontend/src/shared/lib/composables/useUnavailable.ts`) is the one module that decides what
-  "unavailable" does to a control. It takes the control's `unavailable` value (a boolean, ref or getter). It returns:
-  - the attributes to bind on the control's element (`aria-disabled`, and until step 6 also native `disabled`, so PR A
-    changes nothing for players);
-  - `guard(handler)`, which wraps a click handler so that while the control is unavailable it calls `preventDefault()`
-    (so a submit button doesn't submit) and doesn't call the handler.
+  `.agents/commands/accessibility.md` (step 9); Tooltip's header comment points to it. Until steps 13 and 15, the rule
+  names the rule switch and the tabs as known exceptions; each of those steps removes its own.
+- **The unavailable functions** (`frontend/src/shared/lib/utils/unavailable.ts`) are the one module that decides what
+  "unavailable" does to a control. They're plain functions, not a composable, so `TabsNav` can call them once per tab in
+  its `v-for`:
+  - `unavailableAttributes(unavailable: boolean)` returns the attributes to bind on the control's element:
+    `aria-disabled="true"` while unavailable, and until step 9 also native `disabled`, so PRs A and B change nothing for
+    players.
+  - `guardWhenUnavailable(unavailable: () => boolean, handler)` returns a click handler that, while the control is
+    unavailable, calls `preventDefault()` (so a submit button doesn't submit) and doesn't call `handler`.
 
-  `BasicButton`, `IconButton`, the rule switch and `TabsNav`'s tabs use it. Enter and Space need no handler of their own:
-  on a `<button>`, the browser turns them into a click, which the guard catches. It was the candidate the architecture
-  scan rejected with one user; with `IconButton` it has four.
-- **`IconButton`** (`frontend/src/shared/ui/icon-button/`) is the shared icon-only button. Its interface:
-  - `icon` (an Iconify name) and `label` are required, so an icon button without an accessible name fails `vue-tsc`;
-  - `unavailable` and `unavailableReason`;
-  - a default slot for extras such as an `AttentionBadge`.
+  Enter and Space need no handler of their own: on a `<button>`, the browser turns them into a click, which the guard
+  catches. `ClippedButton`, `BasicButton`, `IconButton`, the rule switch and `TabsNav`'s tabs use them. `TabsNav`'s own
+  early return in `selectTab` goes in step 15, so there's one guard.
+- **Three shared buttons**, each with one look and the same unavailable interface (`unavailable`, `unavailableReason`):
+  - `ClippedButton` (`frontend/src/shared/ui/clipped-button/`) is today's `BasicButton`, renamed: clipped corners, the
+    console's main actions (Initiate New Scenario, the wizard's Previous, Next and Finish).
+  - `BasicButton` (`frontend/src/shared/ui/basic-button/`) becomes the plain rounded box EconPanel's New Econ Round and
+    Cancel Round use today: the everyday button inside a panel. DESIGN.md stops calling that look an exception.
+  - `IconButton` (`frontend/src/shared/ui/icon-button/`) is icon-only. `icon` (an Iconify name) and `label` are required,
+    so an icon button without an accessible name fails `vue-tsc`; a default slot takes extras such as an
+    `AttentionBadge`. It keeps today's icon-button look, including the white glow on focus, which DESIGN.md lists as an
+    existing glow that stays; whether it should is #192's call. Settings and Menu in `DashboardNav` move onto it.
 
-  Other attributes (`aria-pressed`, `aria-controls`, `aria-haspopup`, `aria-expanded`, `id`, `class`) pass through to the
-  `<button>`. It keeps the current icon-button look: no background, grey to white on hover, a white glow on focus. Settings
-  and Menu in `DashboardNav` move onto it. A variant of `BasicButton` was rejected: it needed a style switch and its
-  clipped-corner CSS scoped to one variant, and it couldn't require the label only for icon buttons.
-- **`UnavailableReason`** (`frontend/src/shared/ui/unavailable-reason/`) wraps its slot in the shared Tooltip when given a
-  `reason`, and renders the slot bare otherwise. Without it, every control would have to write its element twice, once
-  inside the Tooltip and once without it. `BasicButton`, `IconButton` and `TabsNav` use it.
-- Names say what they do: `disabled` becomes `unavailable` on `BasicButton` and on `TabsNav`'s tab objects, and the reason
-  is `unavailableReason`. Every caller is renamed in the same step. All refactors ship in PR A, apart from the behavior
-  changes.
+  A variant of one button was rejected: it needed a style switch, the clipped CSS scoped to one variant, and it couldn't
+  require the label only for icon buttons.
+- **`UnavailableTooltip`** (`frontend/src/shared/ui/unavailable-tooltip/`) always renders the shared Tooltip around its
+  slot and gives it the `reason`. With no reason, the Tooltip goes quiet: no popup and no description. It never switches
+  between wrapping and not wrapping, because that would make Vue rebuild the `<button>` and drop a keyboard user's focus
+  (for example on Initiate New Scenario as it becomes available). The quiet mode is a new Tooltip ability, added in step 10.
+- The buttons put passed-in attributes on the `<button>` itself (`inheritAttrs: false` with `v-bind="$attrs"`), because
+  the Tooltip has two top-level parts and Vue drops attributes it can't place. That keeps `id="new-scenario-button"`,
+  `class="w-64 h-16"` and `id="button-game-settings"` (which `DashboardPage.vue` uses for the Settings panel's
+  `aria-labelledby`).
+- Names say what they do: `disabled` becomes `unavailable` on the buttons and on `TabsNav`'s tab objects, and the reason
+  is `unavailableReason`. Every caller is renamed in the same step. All refactors ship in PRs A and B, apart from the
+  behavior changes.
 - The reason shows only when one is known — sighted users see it on hover and focus (a tap shows it briefly), and the
-  Tooltip's `aria-describedby` makes screen readers read it. With no reason there's no tooltip, only the unavailable state.
+  Tooltip's `aria-describedby` makes screen readers read it.
 - Reasons:
   | Control | Unavailable when | Reason |
   |---|---|---|
@@ -64,24 +80,39 @@ is decided in one place, `useUnavailable`, and every control uses it.
   | Dashboard tab | a scenario is started but its rules aren't locked | "Lock the rules in Settings first" |
   | The wizard's Previous button | on the first step | none: it's already obvious |
   | A rule switch | it conflicts with a rule that's on | none needed: its existing "Disabled by …" message already describes it |
+
+  One function in `DashboardNav` picks the tab reasons from the game's state, so the choice isn't repeated per tab.
 - Tab bar: focus and selection are separate. Arrow keys, Home and End move focus to every tab, unavailable ones included.
   Landing on an available tab still opens it, as today; landing on an unavailable one only focuses it. Tab back into the
   bar lands on the open tab, or on the first tab when none is open (while Settings is open). This stays inside `TabsNav`:
   only a tab bar does it.
-- What a screen reader hears is tested in Playwright through Chrome's accessibility tree (`toBeDisabled()`, which accepts
-  `aria-disabled`, and `toHaveAccessibleDescription()`), instead of a manual VoiceOver check: the user has no screen
-  reader.
+- Where each behavior is tested: vitest runs in jsdom, which doesn't turn Enter or Space on a `<button>` into a click. So
+  vitest tests clicks and the rendered attributes only; real key presses are tested in Playwright (steps 4, 12, 14 and
+  16, and #137 PR D for the wizard). What a screen reader hears is also tested in Playwright, through Chrome's
+  accessibility tree (`toBeDisabled()`, which accepts `aria-disabled`, and `toHaveAccessibleDescription()`), instead of a
+  manual VoiceOver check: the user has no screen reader. Playwright waits for an element to be enabled before a click
+  and counts `aria-disabled` as disabled, so clicks on unavailable controls use `click({ force: true })`; #137 PR D
+  step 13 needs the same.
 - No ADR: the rule is a checklist rule, and it lives in the checklist. No glossary entry: "unavailable" is a UI word, not
   a game word.
 
 ## Docs to update
 | Doc | Change | Step |
 |---|---|---|
-| `.agents/commands/accessibility.md` (Established Patterns) | Adds `IconButton`: icon-only buttons use it, and its `label` is required | 4 |
-| `.agents/commands/accessibility.md` (ARIA Attributes) | An unavailable control uses `aria-disabled="true"`, never native `disabled`, stays in Tab order and does nothing on click, Enter, Space or submit; build it with `useUnavailable`. This is the one source of the rule | 6 |
-| `frontend/src/shared/ui/tooltip/Tooltip.vue` (header comment) | The sentence on disabling triggers points to `accessibility.md` instead of stating the rule itself | 6 |
-| `.agents/commands/accessibility.md` (ARIA Attributes) | When the reason is known, `UnavailableReason` shows it | 7 |
-| `.agents/commands/accessibility.md` (Established Patterns) | TabsNav: arrow keys reach unavailable tabs without opening them, and the roving tab stop follows focus | 11 |
+| `.agents/commands/accessibility.md` (Established Patterns) | `BasicButton` becomes `ClippedButton` | 1 |
+| `DESIGN.md` | `BasicButton` becomes `ClippedButton` wherever it names the clipped button | 1 |
+| `.agents/commands/accessibility.md` (Established Patterns) | Controls get their unavailable behavior from `frontend/src/shared/lib/utils/unavailable.ts` | 5 |
+| `DESIGN.md` (Shape, Exceptions today) | Two button shapes: `ClippedButton` for the console's main actions, the rounded `BasicButton` for everyday actions inside a panel. The `EconPanel` exception goes | 6 |
+| `.agents/commands/accessibility.md` (Established Patterns) | Adds the rounded `BasicButton` | 6 |
+| `DESIGN.md` (Shape, Glow) | `IconButton` is the exception to clipped corners, and its focus glow is listed among the glows that stay | 7 |
+| `.agents/commands/accessibility.md` (Keyboard, Established Patterns) | The icon-only line points to `IconButton`, whose `label` is required; adds the `IconButton` pattern | 7 |
+| `.agents/commands/accessibility.md` (ARIA Attributes) | Replaces "Disabled states use `aria-disabled`" with the one rule: an unavailable control uses `aria-disabled="true"`, never native `disabled`, stays in Tab order and does nothing on click, Enter, Space or submit; build it with the unavailable functions. Known exceptions until their steps: the rule switch (13) and tabs (15) | 9 |
+| `.agents/commands/accessibility.md` (Established Patterns) | The `ClippedButton` line describes its unavailable state instead of "disabled state handling" | 9 |
+| `.agents/commands/storybook.md` | The example story name `Disabled` becomes `Unavailable` | 9 |
+| `frontend/src/shared/ui/tooltip/Tooltip.vue` (header comment) | The sentence on disabling triggers points to `accessibility.md`; describes the quiet mode | 9, 10 |
+| `.agents/commands/accessibility.md` (ARIA Attributes) | When the reason is known, `UnavailableTooltip` shows it | 11 |
+| `.agents/commands/accessibility.md` (ARIA Attributes, Established Patterns) | The rule switch exception goes; the BooleanRule line adds the unavailable switch | 13 |
+| `.agents/commands/accessibility.md` (ARIA Attributes, Established Patterns) | The tabs exception goes; the TabsNav line: arrow keys reach unavailable tabs without opening them, and the roving tab stop follows focus | 15 |
 
 ## Accessibility requirements
 - **Every unavailable control:**
@@ -91,13 +122,15 @@ is decided in one place, `useUnavailable`, and every control uses it.
   - Its role and accessible name don't change.
   - The disabled look is unchanged. WCAG 1.4.3 exempts inactive controls from text contrast, so the faded look is allowed.
 - **When a reason is known:**
-  - The control's accessible description is that reason, through `UnavailableReason` and the shared Tooltip.
+  - The control's accessible description is that reason, through `UnavailableTooltip` and the shared Tooltip.
   - The popup opens on hover and keyboard focus, and Escape closes it (the Tooltip already does this).
   - Its text meets 4.5:1 contrast (the Tooltip's own styles).
-- **`IconButton`:**
-  - A required `label` becomes its accessible name, and the icon is `aria-hidden`.
-  - The focus glow is visible.
-  - The touch target is at least as large as today's (it fills the nav's height, 48px wide).
+  - Focus stays on the control when it becomes available or unavailable.
+- **The shared buttons:**
+  - `ClippedButton` and `BasicButton`: their text is their accessible name, unless an `aria-label` is passed.
+  - `IconButton`: a required `label` becomes its accessible name, and the icon is `aria-hidden`. The focus glow is
+    visible. The touch target is at least as large as today's (the nav's height, 48px wide).
+  - Passed-in attributes (`id`, `class`, `aria-*`) land on the `<button>`.
 - **Tab bar:**
   - `role="tablist"` and `role="tab"`, with `aria-selected` only on the open tab.
   - Exactly one tab has `tabindex="0"` at any time, including while no tab is open.
@@ -114,27 +147,28 @@ Smallest possible PRs, in merge order. Each one merges to `master` on its own an
 | PR | Steps | Branch | Merges after | Review risk |
 |---|---|---|---|---|
 | Plan | this file | `195-unavailable-controls-plan` | — | standard |
-| A — Refactors: renames, `useUnavailable`, `IconButton` | 1–5 | `195-unavailable-controls-a` | Plan | standard |
-| B — Buttons and the rule switch stay reachable | 6–9 | `195-unavailable-controls-b` | A | standard |
-| C — The tab bar reaches unavailable tabs | 10–12 | `195-unavailable-controls-c` | B. Closes #195 | standard |
+| A — Renames and cleanup | 1–4 | `195-unavailable-controls-a` | Plan | standard |
+| B — Shared pieces: unavailable functions, `BasicButton`, `IconButton` | 5–8 | `195-unavailable-controls-b` | A | standard |
+| C — Buttons and the rule switch stay reachable | 9–13 | `195-unavailable-controls-c` | B | standard |
+| D — The tab bar reaches unavailable tabs | 14–16 | `195-unavailable-controls-d` | C. Closes #195 | standard |
 
 ## Steps
-Smallest possible commits: one behavior or one refactor move per step. PR A changes nothing a player can see or hear.
+Smallest possible commits: one behavior or one refactor move per step. PRs A and B change nothing a player can see or hear.
 
-### Step 1 — Rename BasicButton's `disabled` to `unavailable` (PR A)
-**Goal:** `BasicButton`'s `disabled` prop is called `unavailable`, and every caller passes it by that name. Nothing changes for players.
+### Step 1 — Rename BasicButton to ClippedButton (PR A)
+**Goal:** today's `BasicButton` is called `ClippedButton`, in `frontend/src/shared/ui/clipped-button/`, and its callers import it by that name. Nothing changes for players.
 
 **Files:**
-- `frontend/src/shared/ui/basic-button/BasicButton.vue`, `BasicButton.spec.ts` and `BasicButton.stories.ts`.
+- `frontend/src/shared/ui/basic-button/` moves to `frontend/src/shared/ui/clipped-button/` (`ClippedButton.vue`, `.spec.ts`, `.stories.ts`, `index.ts`).
 - `frontend/src/shared/ui/step-wizard/StepWizard.vue`, `StepWizard.spec.ts` and `StepWizard.stories.ts`.
 - `frontend/src/widgets/dashboard-panel/ui/NewScenarioButton.vue`.
-- Any other `<BasicButton :disabled>` found by search.
+- `.agents/commands/accessibility.md` and `DESIGN.md`.
 
 **Seams (pre-agreed):**
-- `BasicButton`'s props — catches a caller still passing `disabled` (`vue-tsc` fails); misses nothing, because the behavior is unchanged.
+- The component's import path and name — catches a caller left on the old name (`vue-tsc` fails); misses nothing, because the behavior is unchanged.
 
 **Automated tests:**
-- `beacon-vitest`: the existing `BasicButton` and `StepWizard` specs pass with the new name, and `vue-tsc` reports 0 errors. No new tests.
+- `beacon-vitest`: the renamed specs and the `StepWizard` specs pass, and `vue-tsc` reports 0 errors. No new tests.
 - `beacon-xunit`: N/A (no backend change)
 - `beacon-http-test-dev`: N/A (no backend change)
 - `beacon-playwright`: N/A (no flow changes). The existing specs still pass.
@@ -143,13 +177,40 @@ Smallest possible commits: one behavior or one refactor move per step. PR A chan
 
 **Accessibility:** none new. The rendered markup is unchanged.
 
-**Docs:** N/A
+**Docs:** `accessibility.md` (Established Patterns) and `DESIGN.md` name `ClippedButton`.
 
 **Manual tests (user):** none: a rename with no visible change, proven by the specs and `vue-tsc`.
 
-**Suggested commit message:** #195 Rename BasicButton's disabled prop to unavailable
+**Suggested commit message:** #195 Rename BasicButton to ClippedButton
 
-### Step 2 — Rename the tab's `disabled` to `unavailable` (PR A)
+### Step 2 — Rename ClippedButton's `disabled` to `unavailable` (PR A)
+**Goal:** `ClippedButton`'s `disabled` prop is called `unavailable`, and every caller passes it by that name. Nothing changes for players.
+
+**Files:**
+- `frontend/src/shared/ui/clipped-button/ClippedButton.vue`, `ClippedButton.spec.ts` and `ClippedButton.stories.ts`.
+- `frontend/src/shared/ui/step-wizard/StepWizard.vue`, `StepWizard.spec.ts` and `StepWizard.stories.ts`.
+- `frontend/src/widgets/dashboard-panel/ui/NewScenarioButton.vue`.
+
+**Seams (pre-agreed):**
+- `ClippedButton`'s props — catches a caller still passing `disabled` (`vue-tsc`); misses nothing.
+
+**Automated tests:**
+- `beacon-vitest`: the existing specs pass with the new name, and `vue-tsc` reports 0 errors.
+- `beacon-xunit`: N/A
+- `beacon-http-test-dev`: N/A
+- `beacon-playwright`: N/A. The existing specs still pass.
+
+**Error codes:** N/A
+
+**Accessibility:** none new.
+
+**Docs:** N/A
+
+**Manual tests (user):** none.
+
+**Suggested commit message:** #195 Rename ClippedButton's disabled prop to unavailable
+
+### Step 3 — Rename the tab's `disabled` to `unavailable` (PR A)
 **Goal:** `TabsNav`'s tab objects call the field `unavailable`, and `DashboardNav` passes it by that name. Nothing changes for players.
 
 **Files:**
@@ -157,7 +218,7 @@ Smallest possible commits: one behavior or one refactor move per step. PR A chan
 - `frontend/src/widgets/dashboard-nav/ui/DashboardNav.vue`.
 
 **Seams (pre-agreed):**
-- `TabsNav`'s `Tab` type — catches a caller still using `disabled` (`vue-tsc`); misses nothing, because the behavior is unchanged.
+- `TabsNav`'s `Tab` type — catches a caller still using `disabled` (`vue-tsc`); misses nothing.
 
 **Automated tests:**
 - `beacon-vitest`: the existing `TabsNav` and `DashboardNav` specs pass with the new name, and `vue-tsc` reports 0 errors.
@@ -167,7 +228,7 @@ Smallest possible commits: one behavior or one refactor move per step. PR A chan
 
 **Error codes:** N/A
 
-**Accessibility:** none new. The markup is unchanged.
+**Accessibility:** none new.
 
 **Docs:** N/A
 
@@ -175,25 +236,54 @@ Smallest possible commits: one behavior or one refactor move per step. PR A chan
 
 **Suggested commit message:** #195 Rename the tab's disabled field to unavailable
 
-### Step 3 — BasicButton gets its unavailable behavior from `useUnavailable` (PR A)
-**Goal:**
-- `useUnavailable` exists, with the interface in Decisions. It returns today's behavior: both native `disabled` and `aria-disabled`, plus a guarded click.
-- `BasicButton` binds its attributes and wraps its click with `guard`.
-- `BasicButton`'s own Enter/Space handler is deleted. It prevented the browser's click and then clicked the button itself, which is the same as letting the browser do it, so behavior is unchanged.
+### Step 4 — ClippedButton lets the browser handle Enter and Space (PR A)
+**Goal:** `ClippedButton`'s own Enter/Space handler is deleted. It prevented the browser's click and then clicked the button itself, so a real browser behaves the same without it: Enter and Space still click the button once.
 
 **Files:**
-- New: `frontend/src/shared/lib/composables/useUnavailable.ts` and `useUnavailable.spec.ts`.
-- `frontend/src/shared/lib/composables/index.ts`.
-- `frontend/src/shared/ui/basic-button/BasicButton.vue` and `BasicButton.spec.ts`.
+- `frontend/src/shared/ui/clipped-button/ClippedButton.vue` and `ClippedButton.spec.ts`.
+- `frontend/e2e/title-page.spec.ts`.
 
 **Seams (pre-agreed):**
-- `useUnavailable` — catches the attributes and the guard for each value of `unavailable`, including a ref or getter that changes later; misses how a control binds them (the component specs).
-- `BasicButton` mounted, with its `click` emit — catches activation getting through and a double emit on Enter or Space; misses the real browser's key handling (Playwright later, and #137 PR D).
+- `ClippedButton` mounted — catches the click guard breaking; misses key handling, which jsdom doesn't do.
+- The title page in Playwright — catches Enter no longer activating a `ClippedButton` in a real browser.
+
+**Automated tests:**
+- `beacon-vitest`: the four Enter/Space specs, which only tested the deleted handler, are removed. The click specs, including "no emit while unavailable", still pass.
+- `beacon-xunit`: N/A
+- `beacon-http-test-dev`: N/A
+- `beacon-playwright`: `frontend/e2e/title-page.spec.ts`: once Initiate New Scenario is available, Tab to it and press Enter. The wizard's "Previous step" button appears. Starting a scenario is local to the browser and saves nothing.
+
+**Error codes:** N/A
+
+**Accessibility:** keyboard activation of `ClippedButton` still works with Enter and Space (now proven in a real browser).
+
+**Docs:** N/A
+
+**Manual tests (user):** none.
+
+**Suggested commit message:** #195 Let the browser turn Enter and Space into a ClippedButton click
+
+### Step 5 — ClippedButton gets its unavailable behavior from the shared functions (PR B)
+**Goal:**
+- `frontend/src/shared/lib/utils/unavailable.ts` exists, with `unavailableAttributes` and `guardWhenUnavailable` as in Decisions. `unavailableAttributes` still returns native `disabled` as well, as today.
+- `ClippedButton` binds `unavailableAttributes(unavailable)` and wraps its click with `guardWhenUnavailable`.
+- Nothing changes for players.
+
+**Files:**
+- New: `frontend/src/shared/lib/utils/unavailable.ts` and `unavailable.spec.ts`.
+- `frontend/src/shared/lib/utils/index.ts`.
+- `frontend/src/shared/ui/clipped-button/ClippedButton.vue`.
+- `.agents/commands/accessibility.md`.
+
+**Seams (pre-agreed):**
+- The two functions — catch the attributes for each value, and a guard that lets a click through while unavailable or forgets `preventDefault()`; miss how a control binds them (the component specs).
+- `ClippedButton` mounted — catches it no longer using them.
 
 **Automated tests:**
 - `beacon-vitest`:
-  - `useUnavailable`: attributes when unavailable and when available. `guard` calls the handler only when available, and calls `preventDefault()` when not. Its values follow a ref or getter as it changes.
-  - `BasicButton`: Enter and Space each emit `click` exactly once while available, and none while unavailable. The existing specs still pass.
+  - `unavailableAttributes(true)` and `(false)` return the expected attributes.
+  - `guardWhenUnavailable` calls the handler only while available, reads the current value on each click, and calls `preventDefault()` while unavailable.
+  - The existing `ClippedButton` specs still pass.
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
 - `beacon-playwright`: N/A. The existing specs still pass.
@@ -202,26 +292,63 @@ Smallest possible commits: one behavior or one refactor move per step. PR A chan
 
 **Accessibility:** none new. The markup is unchanged.
 
-**Docs:** N/A
+**Docs:** `accessibility.md` (Established Patterns): controls get their unavailable behavior from the shared functions.
 
 **Manual tests (user):** none.
 
-**Suggested commit message:** #195 Move BasicButton's unavailable behavior into useUnavailable
+**Suggested commit message:** #195 Move ClippedButton's unavailable behavior into shared functions
 
-### Step 4 — Settings becomes an `IconButton` (PR A)
+### Step 6 — New Econ Round and Cancel Round move onto a new BasicButton (PR B)
 **Goal:**
-- `IconButton` exists, with the interface in Decisions, built on `useUnavailable`.
+- A new `BasicButton` in `frontend/src/shared/ui/basic-button/` has EconPanel's plain rounded look (rounded corners, a thin `white/20` border, `white/10` background, `white/15` on hover), `unavailable` and `unavailableReason` props like `ClippedButton` (the reason is used from step 11), and the unavailable functions.
+- New Econ Round and Cancel Round use it, keeping their ids and look.
+- DESIGN.md describes two button shapes. Nothing changes for players.
+
+**Files:**
+- New: `frontend/src/shared/ui/basic-button/BasicButton.vue`, `BasicButton.spec.ts`, `BasicButton.stories.ts` and `index.ts`.
+- `frontend/src/widgets/econ-panel/ui/EconPanel.vue` and its spec.
+- `DESIGN.md` and `.agents/commands/accessibility.md`.
+
+**Seams (pre-agreed):**
+- `BasicButton` mounted, with its `click` emit — catches its name, passed-through attributes, and a click getting through while unavailable; misses the look (Storybook).
+- `EconPanel` mounted — catches the round buttons losing their ids or actions.
+
+**Automated tests:**
+- `beacon-vitest`:
+  - `BasicButton`: text is its accessible name; `id`, `class` and `aria-*` land on the `<button>`; a click emits only while available.
+  - `EconPanel`: `#econ-new-round-button` and `#econ-cancel-round-button` still start and cancel a round.
+- Storybook: "Default" and "Unavailable" `BasicButton` stories that pass the a11y addon.
+- `beacon-xunit`: N/A
+- `beacon-http-test-dev`: N/A
+- `beacon-playwright`: N/A. The existing specs still pass.
+
+**Error codes:** N/A
+
+**Accessibility:** "The shared buttons" requirements, for `BasicButton`.
+
+**Docs:**
+- `DESIGN.md` (Shape, Exceptions today): two button shapes, and the `EconPanel` exception goes.
+- `accessibility.md` (Established Patterns): adds `BasicButton`.
+
+**Manual tests (user):**
+1. **Do:** start a scenario, lock the rules, open Econ, and look at New Econ Round, then Cancel Round. **Expect:** the same look, hover and focus as before.
+
+**Suggested commit message:** #195 Move the econ round buttons onto a new BasicButton
+
+### Step 7 — Settings moves onto a new IconButton (PR B)
+**Goal:**
+- A new `IconButton` exists, with the interface in Decisions, built on the unavailable functions, with `inheritAttrs: false`.
 - The Settings icon in `DashboardNav` uses it, keeping its `id`, `aria-pressed`, `aria-controls`, its `AttentionBadge` and its look, including the faded red look before a scenario starts.
-- Nothing changes for players. While unavailable it still has native `disabled`, as today, until step 6.
+- Nothing changes for players. While unavailable it still has native `disabled`, as today, until step 9.
 
 **Files:**
 - New: `frontend/src/shared/ui/icon-button/IconButton.vue`, `IconButton.spec.ts`, `IconButton.stories.ts` and `index.ts`.
 - `frontend/src/widgets/dashboard-nav/ui/DashboardNav.vue` and `DashboardNav.spec.ts`.
-- `.agents/commands/accessibility.md`.
+- `DESIGN.md` and `.agents/commands/accessibility.md`.
 
 **Seams (pre-agreed):**
-- `IconButton` mounted, with its `click` emit — catches a missing name, the icon being read out, attributes not passing through, and activation while unavailable; misses how it looks (Storybook).
-- `DashboardNav` mounted with a game store — catches the Settings button losing an attribute or its guard; misses the real Tab order.
+- `IconButton` mounted, with its `click` emit — catches a missing name, the icon being read out, attributes not passing through, and a click while unavailable; misses how it looks (Storybook).
+- `DashboardNav` mounted with a game store — catches the Settings button losing an attribute or its guard.
 
 **Automated tests:**
 - `beacon-vitest`:
@@ -230,37 +357,39 @@ Smallest possible commits: one behavior or one refactor move per step. PR A chan
 - Storybook: "Default" and "Unavailable" `IconButton` stories that pass the a11y addon.
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
-- `beacon-playwright`: N/A. The existing specs, including `dashboard-menu-drawer.spec.ts`, still pass.
+- `beacon-playwright`: N/A. The existing specs still pass.
 
 **Error codes:** N/A
 
-**Accessibility:** the "`IconButton`" requirements.
+**Accessibility:** "The shared buttons" requirements, for `IconButton`.
 
-**Docs:** `.agents/commands/accessibility.md`, Established Patterns: `IconButton`, as in "Docs to update".
+**Docs:**
+- `DESIGN.md` (Shape, Glow): `IconButton` is the exception to clipped corners, and its focus glow is listed among the glows that stay.
+- `accessibility.md`: the icon-only line points to `IconButton`, and Established Patterns adds it.
 
 **Manual tests (user):**
 1. **Do:** look at the Settings icon before and after starting a scenario, hover over it and Tab to it. **Expect:** the same look, hover and focus glow as before.
 
-**Suggested commit message:** #195 Add IconButton and move the Settings icon onto it
+**Suggested commit message:** #195 Move the Settings icon onto a new IconButton
 
-### Step 5 — Menu becomes an `IconButton` (PR A)
+### Step 8 — Menu moves onto IconButton (PR B)
 **Goal:** the Menu icon in `DashboardNav` uses `IconButton`, keeping `aria-haspopup`, `aria-expanded`, `aria-controls`, its focus return from the drawer and its look. Nothing changes for players.
 
 **Files:** `frontend/src/widgets/dashboard-nav/ui/DashboardNav.vue` and `DashboardNav.spec.ts`.
 
 **Seams (pre-agreed):**
 - `DashboardNav` mounted — catches the Menu button losing an attribute or no longer opening the drawer.
-- `e2e/dashboard-menu-drawer.spec.ts` — catches focus no longer returning to Menu when the drawer closes.
+- `frontend/e2e/dashboard-menu-drawer.spec.ts` — catches focus no longer returning to Menu when the drawer closes.
 
 **Automated tests:**
-- `beacon-vitest`: the existing `DashboardNav` specs for the Menu button pass. The button carries `aria-haspopup="dialog"` and `aria-expanded`, and a click opens the drawer.
+- `beacon-vitest`: the Menu button carries `aria-haspopup="dialog"` and `aria-expanded`, and a click opens the drawer.
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
-- `beacon-playwright`: the existing `dashboard-menu-drawer.spec.ts` passes unchanged.
+- `beacon-playwright`: the existing `frontend/e2e/dashboard-menu-drawer.spec.ts` passes unchanged.
 
 **Error codes:** N/A
 
-**Accessibility:** the "`IconButton`" requirements. Focus returns to Menu when the drawer closes.
+**Accessibility:** "The shared buttons" requirements, for `IconButton`. Focus returns to Menu when the drawer closes.
 
 **Docs:** N/A
 
@@ -269,121 +398,150 @@ Smallest possible commits: one behavior or one refactor move per step. PR A chan
 
 **Suggested commit message:** #195 Move the Menu icon onto IconButton
 
-### Step 6 — Unavailable buttons stay reachable (PR B)
+### Step 9 — Unavailable buttons stay reachable (PR C)
 **Goal:**
-- `useUnavailable` stops returning native `disabled`. An unavailable `BasicButton` or `IconButton` then has `aria-disabled="true"` only, so it stays in Tab order.
+- `unavailableAttributes` stops returning native `disabled`. An unavailable `ClippedButton`, `BasicButton` or `IconButton` then has `aria-disabled="true"` only, so it stays in Tab order.
 - A click, Enter or Space does nothing, and a submit button doesn't submit its form.
 - The look is unchanged.
-- `accessibility.md` states the rule, and Tooltip's comment points to it.
+- `accessibility.md` states the rule, with the rule switch and tabs as known exceptions, and Tooltip's comment points to it.
 
-This covers New Scenario, the wizard's Previous, Next and Finish, and the Settings icon.
+In the app this covers Initiate New Scenario, the wizard's Previous button and the Settings icon.
 
 **Files:**
-- `frontend/src/shared/lib/composables/useUnavailable.ts` and `useUnavailable.spec.ts`.
-- `frontend/src/shared/ui/basic-button/BasicButton.spec.ts` and `BasicButton.stories.ts`.
-- `frontend/src/shared/ui/icon-button/IconButton.spec.ts`.
+- `frontend/src/shared/lib/utils/unavailable.ts` and `unavailable.spec.ts`.
+- `ClippedButton.spec.ts` and `ClippedButton.stories.ts`, `BasicButton.spec.ts`, `IconButton.spec.ts`.
 - `frontend/src/widgets/dashboard-nav/ui/DashboardNav.spec.ts`.
-- `frontend/src/shared/ui/step-wizard/StepWizard.spec.ts` and `StepWizard.stories.ts`: the custom-slot examples using native `disabled` switch to `aria-disabled`.
-- `.agents/commands/accessibility.md`.
+- `frontend/src/shared/ui/step-wizard/StepWizard.spec.ts`: the custom-slot example at line 414 uses a native `disabled` button; it switches to `aria-disabled`.
+- `.agents/commands/accessibility.md` and `.agents/commands/storybook.md`.
 - `frontend/src/shared/ui/tooltip/Tooltip.vue` (comment only).
 
 **Seams (pre-agreed):**
-- `useUnavailable` — catches native `disabled` coming back.
-- `BasicButton` and `IconButton` mounted — catches it on each control, activation getting through and a form submitting; misses the real Tab order (Playwright in step 8, and #137 PR D for the wizard).
+- `unavailableAttributes` — catches native `disabled` coming back.
+- The three buttons mounted — catch it on each, a click getting through and a form submitting; miss real key presses and Tab order (Playwright in step 12, #137 PR D for the wizard).
 
 **Automated tests:**
 - `beacon-vitest`:
-  - `useUnavailable`: no `disabled` in its attributes.
-  - `BasicButton` and `IconButton`: unavailable means `aria-disabled="true"`, no `disabled` attribute, and it can take focus. Click, Enter and Space emit nothing.
-  - An unavailable `type="submit"` `BasicButton` inside a form doesn't fire `submit`.
+  - `unavailableAttributes(true)` has no `disabled`.
+  - Each button: unavailable means `aria-disabled="true"`, no `disabled` attribute, and it can take focus. A click emits nothing.
+  - An unavailable `type="submit"` `ClippedButton` inside a form doesn't fire `submit`.
   - `DashboardNav`: Settings has no `disabled` before a scenario starts.
   - The existing assertions that `disabled` is set are inverted.
-- Storybook: the "Unavailable" stories of both buttons pass the a11y addon.
+- Storybook: the buttons' "Unavailable" stories (renamed from `Disabled`) pass the a11y addon.
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
-- `beacon-playwright`: N/A here. The Tab-order check lands with the Settings reason in step 8, and the wizard's Previous button is covered by #137 PR D step 12.
+- `beacon-playwright`: N/A here. Real keys and Tab order are checked with the Settings reason in step 12, and the wizard's Previous button by #137 PR D step 12.
 
 **Error codes:** N/A
 
-**Accessibility:** the "Every unavailable control" requirements, for `BasicButton` and `IconButton`.
+**Accessibility:** "Every unavailable control", for the three buttons.
 
 **Docs:**
-- `.agents/commands/accessibility.md`: the rule, as in "Docs to update".
-- `Tooltip.vue`'s header comment points to it.
+- `accessibility.md`: the rule replaces "Disabled states use `aria-disabled`", with the two known exceptions; the `ClippedButton` pattern line describes its unavailable state.
+- `storybook.md`: the example name `Disabled` becomes `Unavailable`.
+- `Tooltip.vue`'s header comment points to the rule.
 
 **Manual tests (user):** none. The specs prove the behavior, and I check the look in Storybook and in the running app.
 
 **Suggested commit message:** #195 Keep unavailable buttons in Tab order
 
-### Step 7 — BasicButton says why it's unavailable (PR B)
+### Step 10 — The Tooltip goes quiet when it has nothing to say (PR C)
+**Goal:** the shared Tooltip takes a `quiet` prop. While it's set, the trigger gets no `aria-describedby` from the Tooltip and no popup opens on hover, focus or tap, but the trigger is rendered exactly as it is otherwise, so turning `quiet` on or off never rebuilds the trigger.
+
+**Files:**
+- `frontend/src/shared/ui/tooltip/Tooltip.vue`, `Tooltip.spec.ts` and `Tooltip.stories.ts`.
+
+**Seams (pre-agreed):**
+- `Tooltip` mounted around a button — catches a description or popup while quiet, and the trigger losing focus when `quiet` changes; misses the popup's position (unchanged).
+
+**Automated tests:**
+- `beacon-vitest`:
+  - Quiet: no `aria-describedby` from the Tooltip (the trigger's own is kept), and hover, focus and click open nothing.
+  - Switching `quiet` while the trigger has focus keeps focus on the same element.
+  - Not quiet: the existing specs pass unchanged.
+- Storybook: a "Quiet" story that passes the a11y addon.
+- `beacon-xunit`: N/A
+- `beacon-http-test-dev`: N/A
+- `beacon-playwright`: N/A (no flow uses it yet).
+
+**Error codes:** N/A
+
+**Accessibility:** a quiet Tooltip adds nothing a screen reader hears, and focus survives the switch.
+
+**Docs:** `Tooltip.vue`'s header comment describes `quiet`.
+
+**Manual tests (user):** none.
+
+**Suggested commit message:** #195 Let the Tooltip go quiet when it has nothing to say
+
+### Step 11 — ClippedButton and BasicButton say why they're unavailable (PR C)
 **Goal:**
-- `UnavailableReason` exists, with the interface in Decisions.
-- `BasicButton` takes an `unavailableReason` and wraps itself in `UnavailableReason` while unavailable.
+- `UnavailableTooltip` exists, as in Decisions: it always renders the Tooltip around its slot, quiet when there's no reason.
+- `ClippedButton` and `BasicButton` wrap their `<button>` in it, passing `unavailableReason` while unavailable, with `inheritAttrs: false` and `v-bind="$attrs"` on the `<button>`.
 - Initiate New Scenario passes "B.E.A.C.O.N. is still starting up".
 
 **Files:**
-- New: `frontend/src/shared/ui/unavailable-reason/UnavailableReason.vue`, `UnavailableReason.spec.ts`, `UnavailableReason.stories.ts` and `index.ts`.
-- `frontend/src/shared/ui/basic-button/BasicButton.vue`, `BasicButton.spec.ts` and `BasicButton.stories.ts`.
+- New: `frontend/src/shared/ui/unavailable-tooltip/UnavailableTooltip.vue`, `UnavailableTooltip.spec.ts`, `UnavailableTooltip.stories.ts` and `index.ts`.
+- `ClippedButton.vue`, `ClippedButton.spec.ts` and `ClippedButton.stories.ts`; `BasicButton.vue`, `BasicButton.spec.ts` and `BasicButton.stories.ts`.
 - `frontend/src/widgets/dashboard-panel/ui/NewScenarioButton.vue`.
 - New: `frontend/src/widgets/dashboard-panel/ui/NewScenarioButton.spec.ts`.
 - `.agents/commands/accessibility.md`.
 
 **Seams (pre-agreed):**
-- `UnavailableReason` mounted around a button — catches a description with no reason, and a missing one with a reason; misses the popup's position (the Tooltip's own specs and Storybook).
-- `BasicButton` mounted — catches a stale description once it becomes available.
+- `UnavailableTooltip` mounted around a button — catches a description with no reason, and a missing one with a reason.
+- The two buttons mounted — catch a stale description once available, focus lost as availability changes, and `id` or `class` dropped while unavailable.
 - `NewScenarioButton` mounted with fake timers — catches the reason before startup finishes, and its removal after.
 
 **Automated tests:**
 - `beacon-vitest`:
-  - `UnavailableReason`: with a reason, the slotted button's `aria-describedby` points to an element holding it. Without one, the slot renders with no description and no popup element.
-  - `BasicButton`: unavailable with a reason is described by it. Available, or no reason, means no description from us.
-  - `NewScenarioButton`: for the first four seconds it's unavailable with the reason, and a click emits no `startScenario`. After that it's available with no reason.
-- Storybook: "Unavailable with reason" stories for `UnavailableReason` and `BasicButton` that pass the a11y addon.
+  - `UnavailableTooltip`: with a reason, the slotted button's `aria-describedby` points to an element holding it; without one, it has no description from us.
+  - Each button: unavailable with a reason is described by it; available, or no reason, means no description from us. Focus stays on the button when it turns available. `id` and `class` are on the `<button>` while unavailable and available.
+  - `NewScenarioButton`: for the first four seconds it's unavailable with the reason, `#new-scenario-button` keeps its `w-64 h-16`, and a click emits no `startScenario`. After that it's available with no reason.
+- Storybook: "Unavailable with reason" stories for `UnavailableTooltip`, `ClippedButton` and `BasicButton` that pass the a11y addon.
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
 - `beacon-playwright`: N/A. The button is unavailable only for its first four seconds, so a real-browser check would be timing-bound. vitest with fake timers covers it.
 
 **Error codes:** N/A
 
-**Accessibility:** the "When a reason is known" requirements, for `BasicButton`.
+**Accessibility:** "When a reason is known", for `ClippedButton` and `BasicButton`.
 
-**Docs:** `.agents/commands/accessibility.md`: `UnavailableReason`, as in "Docs to update".
+**Docs:** `accessibility.md` (ARIA Attributes): `UnavailableTooltip` shows a known reason.
 
 **Manual tests (user):**
 1. **Do:** reload the title page and, in its first four seconds, hover over Initiate New Scenario. **Expect:** a tooltip reading "B.E.A.C.O.N. is still starting up" that looks right next to the button.
 
-**Suggested commit message:** #195 Show why a BasicButton is unavailable
+**Suggested commit message:** #195 Show why a button is unavailable
 
-### Step 8 — The Settings icon says why it's unavailable (PR B)
+### Step 12 — The Settings icon says why it's unavailable (PR C)
 **Goal:**
-- `IconButton` takes an `unavailableReason` and wraps itself in `UnavailableReason` while unavailable.
+- `IconButton` wraps its `<button>` in `UnavailableTooltip`, passing `unavailableReason` while unavailable.
 - Before a scenario starts, Settings passes "Start a scenario first".
 
 **Files:**
-- `frontend/src/shared/ui/icon-button/IconButton.vue`, `IconButton.spec.ts` and `IconButton.stories.ts`.
+- `IconButton.vue`, `IconButton.spec.ts` and `IconButton.stories.ts`.
 - `frontend/src/widgets/dashboard-nav/ui/DashboardNav.vue` and `DashboardNav.spec.ts`.
 - New: `frontend/e2e/unavailable-controls.spec.ts`.
 
 **Seams (pre-agreed):**
-- `IconButton` mounted — catches a missing or stale description.
+- `IconButton` mounted — catches a missing or stale description, and `id` dropped.
 - `DashboardNav` mounted with a game store — catches the reason missing, or staying after a scenario starts.
-- The page through roles in Playwright — catches what Chrome's accessibility tree reports and the real Tab order; misses how a particular screen reader phrases it.
+- The page through roles in Playwright — catches what Chrome's accessibility tree reports, real key presses and the real Tab order; misses how a particular screen reader phrases it.
 
 **Automated tests:**
 - `beacon-vitest`:
-  - `IconButton`: unavailable with a reason is described by it, and otherwise not.
+  - `IconButton`: unavailable with a reason is described by it, and otherwise not; `id` stays on the `<button>`.
   - `DashboardNav`: with no scenario, Settings is described by "Start a scenario first". Once a scenario starts, there's no description from us.
 - Storybook: an "Unavailable with reason" `IconButton` story that passes the a11y addon.
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
-- `beacon-playwright`: `e2e/unavailable-controls.spec.ts`, on a fresh page:
+- `beacon-playwright`: `frontend/e2e/unavailable-controls.spec.ts`, on a fresh page:
   - Tab reaches the Settings button (`toBeFocused()`).
   - It's `toBeDisabled()`, with `toHaveAccessibleDescription('Start a scenario first')`.
-  - Enter, Space and a click on it leave Settings closed.
+  - Enter, Space and `click({ force: true })` on it leave Settings closed.
 
 **Error codes:** N/A
 
-**Accessibility:** the "When a reason is known" requirements, for `IconButton`.
+**Accessibility:** "When a reason is known", for `IconButton`.
 
 **Docs:** N/A
 
@@ -392,42 +550,44 @@ This covers New Scenario, the wizard's Previous, Next and Finish, and the Settin
 
 **Suggested commit message:** #195 Show why the Settings icon is unavailable
 
-### Step 9 — An unavailable rule switch stays reachable (PR B)
+### Step 13 — An unavailable rule switch stays reachable (PR C)
 **Goal:**
-- `BooleanRuleRow`'s switch gets its unavailable behavior from `useUnavailable`.
+- `BooleanRuleRow`'s switch gets its unavailable behavior from the shared functions.
 - A switch that conflicts with a rule that's on has `aria-disabled="true"` and no native `disabled`, so it stays in Tab order.
 - A click, Enter or Space doesn't toggle it.
 - It looks the same, through `aria-disabled:` Tailwind variants.
+- The rule switch exception leaves `accessibility.md`.
 
 **Files:**
 - `frontend/src/features/rules-wizard/ui/components/BooleanRuleRow.vue`.
 - New: `frontend/src/features/rules-wizard/ui/components/BooleanRuleRow.spec.ts`.
+- `.agents/commands/accessibility.md`.
 
 **Seams (pre-agreed):**
-- `BooleanRuleRow` mounted with a rules store, with its `toggle` emit — catches native `disabled` coming back, activation getting through and the conflict description dropping; misses the real Tab order (#137 PR D step 13).
+- `BooleanRuleRow` mounted with a rules store, with its `toggle` emit — catches native `disabled` coming back, a click getting through and the conflict description dropping; misses real keys and Tab order (#137 PR D step 13).
 
 **Automated tests:**
 - `beacon-vitest`, new spec:
   - Not enabled: the switch has `aria-disabled="true"`, no `disabled`, and its `aria-checked` is unchanged.
-  - A click on the switch or its row, Enter and Space emit no `toggle`.
-  - Enabled: it emits `toggle` once.
+  - A click on the switch or its row emits no `toggle`.
+  - Enabled: a click emits `toggle` once.
   - Its `aria-describedby` still points to the conflict message.
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
-- `beacon-playwright`: N/A here. #137 PR D step 13 checks it in a real browser.
+- `beacon-playwright`: N/A here. #137 PR D step 13 checks it in a real browser, with `click({ force: true })`.
 
 **Error codes:** N/A
 
-**Accessibility:** the "Every unavailable control" and "Rule switch" requirements.
+**Accessibility:** "Every unavailable control" and "Rule switch".
 
-**Docs:** N/A
+**Docs:** `accessibility.md`: the rule switch exception goes, and the BooleanRule pattern line adds the unavailable switch.
 
 **Manual tests (user):**
 1. **Do:** in the rules wizard, switch on Replicators so Terraforming Nebulae becomes unavailable. **Expect:** that row and its switch look exactly as they did before this change.
 
 **Suggested commit message:** #195 Keep an unavailable rule switch in Tab order
 
-### Step 10 — Tab reaches the tab bar while no tab is open (PR C)
+### Step 14 — Tab reaches the tab bar while no tab is open (PR D)
 **Goal:** when no tab is open, the first tab has `tabindex="0"`, so Tab still reaches the tab bar. That happens while Settings is open, because the open panel's key matches no tab.
 
 **Files:**
@@ -441,7 +601,7 @@ This covers New Scenario, the wizard's Previous, Next and Finish, and the Settin
 - `beacon-vitest`: with a `modelValue` that matches no tab, exactly one tab, the first, has `tabindex="0"`. With a matching one, only that tab does.
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
-- `beacon-playwright`: start a scenario (the run uses the e2e database, `.agents/commands/playwright.md`) and open Settings. Shift+Tab from the Settings button then lands on a tab (`toBeFocused()` on a `role=tab`).
+- `beacon-playwright`: start a scenario inline (one click on Initiate New Scenario once it's available; it saves nothing, and #137's setup project would also lock the rules, which this test doesn't want). Settings opens. Shift+Tab from the Settings button lands on a tab (`toBeFocused()` on a `role=tab`).
 
 **Error codes:** N/A
 
@@ -453,49 +613,51 @@ This covers New Scenario, the wizard's Previous, Next and Finish, and the Settin
 
 **Suggested commit message:** #195 Keep the tab bar reachable while no tab is open
 
-### Step 11 — Arrow keys land on unavailable tabs without opening them (PR C)
+### Step 15 — Arrow keys land on unavailable tabs without opening them (PR D)
 **Goal:**
-- Tabs get `aria-disabled` and their click guard from `useUnavailable`, so unavailable tabs have no native `disabled`.
-- Arrow keys, Home and End move focus through every tab, unavailable ones included.
+- Tabs get `aria-disabled` and their click guard from the shared functions, so unavailable tabs have no native `disabled`, and `selectTab`'s own early return goes.
+- Arrow keys, Home and End move focus through every tab, unavailable ones included, and the four skip loops go.
 - Landing on an available tab opens it, as today. Landing on an unavailable one only focuses it, and the open panel stays.
 - The tab stop follows focus. After leaving the bar, Tab comes back to the open tab, or the first tab when none is open.
-- The four skip loops go.
+- The tabs exception leaves `accessibility.md`.
+
+This is one step on purpose: none of these parts makes a difference a player can notice on its own, because arrows can't land on a natively disabled tab, and a tab stop that follows focus only differs from one that follows selection once focus can rest on an unavailable tab.
 
 **Files:**
 - `frontend/src/shared/ui/tabs-nav/TabsNav.vue`, `TabsNav.spec.ts` and `TabsNav.stories.ts`.
 - `.agents/commands/accessibility.md`.
 
 **Seams (pre-agreed):**
-- `TabsNav` mounted, with key events and its `update:modelValue` emit — catches skipping, opening an unavailable tab, a lost tab stop and a click opening an unavailable tab; misses real-browser focus (Playwright in step 12).
+- `TabsNav` mounted, with key events and its `update:modelValue` emit — catches skipping, opening an unavailable tab, a lost tab stop and a click opening an unavailable tab; misses real-browser focus (Playwright in step 16).
 
 **Automated tests:**
-- `beacon-vitest`:
+- `beacon-vitest` (the keydown handler is `TabsNav`'s own, so key events can be tested here):
   - ArrowRight, ArrowLeft, Home and End from each end land on the next tab, unavailable included, and focus it.
   - On an unavailable tab: no emit, and it holds the tab stop.
   - On an available tab: it emits that key.
-  - A click, Enter or Space on an unavailable tab emits nothing.
+  - A click on an unavailable tab emits nothing.
   - Blur and refocus brings the tab stop back to the open tab.
   - Unavailable tabs have `aria-disabled="true"` and no `disabled`. Available tabs have no `aria-disabled`.
   - The five "skips disabled tabs" tests and the `disabled === ''` assertions are inverted.
 - Storybook: the TabsNav story with unavailable tabs passes the a11y addon.
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
-- `beacon-playwright`: covered in step 12, with the reasons.
+- `beacon-playwright`: covered in step 16, with the reasons.
 
 **Error codes:** N/A
 
-**Accessibility:** "Tab bar", plus the "Every unavailable control" requirements for tabs.
+**Accessibility:** "Tab bar", plus "Every unavailable control" for tabs.
 
-**Docs:** `.agents/commands/accessibility.md`, Established Patterns: the TabsNav line, as in "Docs to update".
+**Docs:** `accessibility.md`: the tabs exception goes, and the TabsNav pattern line describes reaching unavailable tabs and the tab stop following focus.
 
-**Manual tests (user):** none. Playwright in step 12 drives the real keyboard.
+**Manual tests (user):** none. Playwright in step 16 drives the real keyboard.
 
 **Suggested commit message:** #195 Let arrow keys reach unavailable tabs without opening them
 
-### Step 12 — Unavailable tabs say why (PR C)
+### Step 16 — Unavailable tabs say why (PR D)
 **Goal:**
-- A tab takes an `unavailableReason` (a string, or a getter like `unavailable`). While it's unavailable, it's wrapped in `UnavailableReason`.
-- `DashboardNav` gives:
+- A tab takes an `unavailableReason` (a string, or a getter like `unavailable`). Each tab's `<button>` is wrapped in `UnavailableTooltip`, quiet unless the tab is unavailable with a reason.
+- One function in `DashboardNav` gives the reason for every tab:
   - "Start a scenario first" when no scenario is started.
   - "Lock the rules in Settings first" once one is started but its rules aren't locked.
 
@@ -511,16 +673,15 @@ This covers New Scenario, the wizard's Previous, Next and Finish, and the Settin
 
 **Automated tests:**
 - `beacon-vitest`:
-  - `TabsNav`: an unavailable tab with a reason is described by it. Without one, or while available, there's no description. Arrow-key focus still works with the Tooltip around a tab.
-  - `DashboardNav`: Econ's reason before and after a scenario starts.
-  - `DashboardNav`: Dashboard's reason once a scenario is started without rules.
+  - `TabsNav`: an unavailable tab with a reason is described by it. Without one, or while available, there's no description. Arrow-key focus still works with the Tooltip around each tab, and focus stays on a tab when it becomes available.
+  - `DashboardNav`: Econ's reason before and after a scenario starts, and Dashboard's once a scenario is started without rules.
 - Storybook: "Unavailable with reason" in the TabsNav stories, passing the a11y addon.
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
-- `beacon-playwright`: in `e2e/unavailable-controls.spec.ts`, on a fresh page:
+- `beacon-playwright`: in `frontend/e2e/unavailable-controls.spec.ts`, on a fresh page:
   - Focus the Dashboard tab and press ArrowRight.
   - The Econ tab is focused, `toBeDisabled()`, has `aria-selected="false"` and `toHaveAccessibleDescription('Start a scenario first')`.
-  - The dashboard panel is still shown.
+  - Enter, Space and `click({ force: true })` on it leave the dashboard panel shown.
 
 **Error codes:** N/A
 
@@ -549,3 +710,5 @@ Whole plan (checked on the last PR):
 
 ## Deferred
 - A read-only view of the rules after locking → #122
+- The wizard's button size and the clipped button's styling → #192
+- The wizard's navigation layout → #188
