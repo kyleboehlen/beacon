@@ -13,14 +13,7 @@ Color in Beacon has jobs. Use it to show action, selection, state and identity, 
 
 ## The roles
 
-- **Black** is space: the background everywhere.
-- **White** is text, lines, controls and the frame. Its strength shows importance.
-- **Green, yellow and red** are status.
-- **Cyan** is rule references.
-- **Player colors** show whose thing it is, always with a name or icon.
-- **Other colors** belong only in charts and tech categories.
-
-`DESIGN.md` has the exact values. A new color, or a new job for an existing one, needs the user's approval.
+"Color" in `DESIGN.md` gives each color its job and exact values. A new color, or a new job for an existing one, needs the user's approval.
 
 ## Apply
 

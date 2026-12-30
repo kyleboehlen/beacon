@@ -14,9 +14,8 @@ Design guidance for Beacon, a console companion for playing Space Empires 4X in 
 
 - **Improve the current starry console look, never replace it.** Refine what is there. If the idea behind a screen is wrong, say so and propose a change instead of slipping one in.
 - **The star positions never change.** They represent a real place. They are never a finding, and no pass moves, regenerates, thins or tidies them.
-- **Only status lights glow in new work** (`StatusLED`, also used by `SystemStatus`). The glow already on the stars, console frame, badges, toasts and focus styles stays until the user approves a change, and is never a finding. New keyboard focus styles use a solid outline.
-- **Never** purple or blue gradients, gradient text or frosted glass. The star background's own fade and the toast's blur stay as they are.
-- Preline stays.
+- **Only status lights glow in new work.** Glow that is already there stays, and is never a finding.
+- Everything else about the look, with exact values and known failures, is in `DESIGN.md`.
 
 ## Setup
 
