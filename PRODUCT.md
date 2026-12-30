@@ -26,7 +26,7 @@ Each player uses their own device to track their own empire: income, bids, techn
 - **It follows the rules.** Beacon checks what the player does against the rules their game locked in.
 - **It shows the rule.** Every value or action that comes from a rule links to that rule in the rulebook.
 - **It keeps the history.** What a player commits is recorded and never edited, and totals are worked out from it.
-- **No accounts.** A key on the device proves the game is the player's. Beacon stores no personal data. Losing the device or its browser storage loses the game.
+- **No accounts.** A key on the device proves the game is the player's. Beacon never asks for an email or other contact details, and a player's name can be anything they like. Losing the device or its browser storage loses the game.
 
 ## What it will never be
 
