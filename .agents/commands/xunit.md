@@ -68,6 +68,8 @@ Focus on **pure business logic** — anything testable without a running databas
 - **Controllers** — they are thin wrappers; no business logic to test
 - **DI registration** — not worth unit testing
 
+**Exception:** behavior that only exists inside the running app, which `http-tests` can't see or mustn't run against the shared dev database (such as which database a request gets, or the e2e cleanup route), is tested through `WebApplicationFactory<Program>`. Give it a Mongo address nothing listens on, or a stand-in `IMongoClient`, so no test touches a shared database. Ordinary endpoints stay in `http-tests`.
+
 ## Coverage Analysis
 
 ### Step 1: Discover services and logic classes

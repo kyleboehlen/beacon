@@ -110,6 +110,8 @@ services:
     depends_on:
       frontend-dev:
         condition: service_started
+      backend-dev:
+        condition: service_started
       frontend-storybook:
         condition: service_healthy
     networks:
@@ -131,6 +133,7 @@ services:
       - /src/bin
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
+      - E2E_DATABASE_ENABLED=true
     depends_on:
       - mongodb
     networks:
