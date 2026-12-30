@@ -75,11 +75,13 @@ Runs in the `beacon-playwright` container against the dev stack; see `.agents/co
 
 ### File Naming
 - `frontend/e2e/<page-or-flow>.spec.ts`, for example `title-page.spec.ts`
+- `frontend/e2e/stories/<component>.spec.ts` for a test that opens a Storybook story, for example `info-ruletip.spec.ts`
 
 ### When a Flow Needs a Test
 - A step that adds or changes a user flow adds or updates a Playwright test in the same step
 - A user flow is a path a player completes through the UI that crosses panels or pages, or saves through the API. Behavior inside one component stays in vitest
 - The exception: behavior a real browser shows but jsdom can't (focus moving, Tab order, real key presses) gets a Playwright test even inside one component, and the rest of that component stays in vitest
+- Test that behavior in the app. A shared component that no screen uses yet is tested in its Storybook story instead
 
 ### What to Test
 - **DO test:** A user flow end to end through the UI: navigation, form submission, what the user sees after an API call
@@ -88,7 +90,7 @@ Runs in the `beacon-playwright` container against the dev stack; see `.agents/co
 
 ### Patterns
 - Locate by role, label or text first (`getByRole`, `getByLabel`); use `getByTestId` only when no accessible locator exists. A test that can't find an element by role is often an accessibility bug
-- One user flow per test; `page.goto('/...')` uses the base URL the container sets
+- One user flow per test; `page.goto('/...')` uses the base URL the container sets: the app's, or Storybook's for a test in `e2e/stories/`, which opens `/iframe.html?id=<story id>&viewMode=story`
 - Flows chain through Playwright setup projects. A stage that later flows build on is its own setup project and saves the browser state (`storageState`); a later flow lists that project in `dependencies` and starts from the saved state instead of walking the earlier UI again. No hand-built fixtures, and no single test that walks every flow
 - The one exception to "through the UI only": a test may call the backend directly to check which database its data landed in. Nothing else goes around the UI
 

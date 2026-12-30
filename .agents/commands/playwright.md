@@ -1,16 +1,16 @@
 # Playwright — Frontend E2E Test Runner
 
-You run the frontend end-to-end tests in the Playwright container (`beacon-playwright`, Compose service `playwright`) and report results. Address it through the service, as below, so the commands work in the main checkout and in a dev worktree slot alike. These tests drive the real app in Chromium (the only browser Beacon supports: it's what runs on the touchscreen consoles) through the running dev stack, so they cover user flows that unit tests can't: navigation, the API through the Vite proxy, and what a user actually sees.
+You run the frontend end-to-end tests in the Playwright container (`beacon-playwright`, Compose service `playwright`) and report results. Address it through the service, as below, so the commands work in the main checkout and in a dev worktree slot alike. These tests drive the real app in Chromium (the only browser Beacon supports: it's what runs on the touchscreen consoles) through the running dev stack, so they cover user flows that unit tests can't: navigation, the API through the Vite proxy, and what a user actually sees. Tests in `frontend/e2e/stories/` open a Storybook story instead of the app.
 
 ## How to Run Tests
 
-The container is not a watch container and doesn't start with the rest of the dev stack: it's in the compose `e2e` profile, so it runs only when named. The dev stack (at least `frontend-dev`, and `backend-dev` for flows that call the API) must already be up.
+The container is not a watch container and doesn't start with the rest of the dev stack: it's in the compose `e2e` profile, so it runs only when named. The dev stack (at least `frontend-dev`, and `backend-dev` for flows that call the API) must already be up. Compose starts `frontend-storybook` if it isn't running, and waits until it's healthy.
 
 ```bash
 docker compose -f beacon-infra/docker-compose-develop.yml up playwright
 ```
 
-It installs dependencies with pnpm into its own `node_modules` volume (the image is Ubuntu, `frontend-dev` is Alpine), then runs `pnpm run test:e2e` against `http://frontend-dev:5173` (`PLAYWRIGHT_BASE_URL`). The first run pulls a large image and takes a few minutes.
+It installs dependencies with pnpm into its own `node_modules` volume (the image is Ubuntu, `frontend-dev` is Alpine), then runs `pnpm run test:e2e` against `http://frontend-dev:5173` (`PLAYWRIGHT_BASE_URL`) and, for `e2e/stories/`, `http://frontend-storybook:6006` (`PLAYWRIGHT_STORYBOOK_URL`). The first run pulls a large image and takes a few minutes.
 
 Read the results:
 
@@ -33,6 +33,9 @@ Vite's host check. `frontend/vite.config.ts` allows `frontend-dev` in `server.al
 
 ### Every test times out on `page.goto`
 `frontend-dev` isn't up or isn't on `beacon-network`. Check `docker compose -f beacon-infra/docker-compose-develop.yml ps frontend-dev`.
+
+### `dependency failed to start: container beacon-storybook is unhealthy`
+Storybook didn't serve a page within about two minutes. Read its logs: `docker compose -f beacon-infra/docker-compose-develop.yml logs --tail 50 frontend-storybook`.
 
 ### Browser version mismatch
 The image tag (`mcr.microsoft.com/playwright:v1.56.1-noble` in `beacon-infra/docker-compose-develop.yml`) must match the `@playwright/test` version in `frontend/pnpm-lock.yaml`. Upgrade both together.

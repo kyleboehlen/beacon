@@ -38,6 +38,8 @@ Any element in Beacon can be wrapped in one generic, accessible `Tooltip` that s
 | `.agents/commands/accessibility.md` | List `Tooltip` under "Established Patterns" | PR B, before step 7 |
 | `.aiassistant/rules/testing-conventions.md` | Vitest specs find elements by role, label or tag before `data-testid` | PR B, after step 10 |
 | `.agents/commands/vitest.md` | Point to that rule | PR B, after step 10 |
+| `.aiassistant/rules/testing-conventions.md`, `.agents/commands/playwright.md` | When and how a Playwright test runs in Storybook | PR B, after step 10 |
+| `.agents/commands/fsd.md` | Parts of `shared/` may import each other | PR B, after step 10 |
 
 No README governs `shared/ui`, and no architecture rule changes. No ADR: the choice is easy to reverse.
 
@@ -61,7 +63,7 @@ Smallest possible PRs, in merge order. Each one merges to `master` on its own an
 Both are standard: new shared UI only, with no saved game data, CP math, device keys or store coordination. Don't request CodeRabbit unless a review finds a blocking issue in a risk area and the user agrees.
 
 ## Steps
-No step touches the backend or a user flow, so `beacon-xunit`, `beacon-http-test-dev` and `beacon-playwright` get no new tests. The existing title page Playwright test must still pass before each PR. Manual tests run in Storybook.
+No step touches the backend, so `beacon-xunit` and `beacon-http-test-dev` get no new tests. `beacon-playwright` gets one, for `InfoRuletip`'s Tab order and Escape, which jsdom can't show; it runs in Storybook because no screen uses these components yet. The existing Playwright tests must still pass before each PR. Manual tests run in Storybook.
 
 ### Step 1 — Open on hover (PR A)
 **Goal:** Wrapping an element in `Tooltip` shows its content, positioned beside it, while the pointer is over the element or the popup.
@@ -288,7 +290,7 @@ No step touches the backend or a user flow, so `beacon-xunit`, `beacon-http-test
 - `beacon-vitest`: focusing the button shows the notes and link; a press keeps it open until a second one; pressing the link doesn't close it; `label` names the button; `aria-expanded` follows open and closed
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
-- `beacon-playwright`: N/A
+- `beacon-playwright`: `frontend/e2e/stories/info-ruletip.spec.ts`: Tab goes from the button to its link and on to the next button; Escape on the link closes the popup and returns focus to the button (added after the code review)
 
 **Accessibility:** label, `aria-expanded`, Tab from the button to the link
 
@@ -320,9 +322,9 @@ Whole plan (checked on the last PR):
 
 ## Session handoff
 - **Where:** PR B, branch `93-shared-tooltip-b` in `beacon-charlie`. PR A (steps 1–6) is merged: [#93 Shared accessible Tooltip](https://github.com/kyleboehlen/beacon/pull/221). The tidy-ups left over from PR A's reviews are committed as `9b89fd6`. Step 7 (`InfoButton`) is committed as `7ea23bb`; the user did its manual test. Step 8 (`InfoTooltip`) is committed as `616b24f`; the user did its manual test. Step 9 (`Ruletip`) is committed as `5428c4b`; the user's manual test found that a click didn't keep it open, which was fixed before the commit. Step 10 (`InfoRuletip`) is committed as `c990218`. Master is merged in as `72df6fc`
-- **Next action:** finish triaging PR B's `beacon-code-review`, commit its fixes, then the ready stamp, the push and the PR. The architecture scan's fixes are committed (`84e1cc6`, `a0696e5`, `d1a0f34`, `91af8fc`)
+- **Next action:** review the last review fixes, then the ready stamp, the push and the PR. PR B's `beacon-code-review` is triaged; left alone on purpose: the popup's font in a monospace area, and repeated test setup and prop comments. The architecture scan's fixes are committed (`84e1cc6`, `a0696e5`, `d1a0f34`, `91af8fc`)
 - **After PR B merges:** stop. Don't start another plan or ticket. Leave the worktree clean and tell beacon prime this lane is paused, because prime is replacing the worktree slots with renamed ones
-- **Waiting on the user:** two review findings (a Playwright test for Tab and Escape, and `fsd.md`'s rule on shared components importing each other), step 9's retest after the click fix, and step 10's manual test
+- **Waiting on the user:** the push. The user retested step 9's click after the fix. Step 10's keyboard manual test is now the Playwright test
 - **Decisions since planning:**
   - `InfoButton` is a white outline icon, the same one as the splash page's. The user picked it over one that fills in while open and a cyan one
   - `Ruletip` shows the notes, a thin divider, then the rulebook link with a new-tab icon. The user picked it over a plain link under the notes and a link above them
