@@ -102,6 +102,7 @@ services:
     command: ["sh", "-c", "corepack enable && pnpm install --frozen-lockfile && pnpm run test:e2e"]
     depends_on:
       - frontend-dev
+      - backend-dev
     networks:
       - beacon-network
 
@@ -121,6 +122,7 @@ services:
       - /src/bin
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
+      - E2E_DATABASE_ENABLED=true
     depends_on:
       - mongodb
     networks:
