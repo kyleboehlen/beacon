@@ -14,6 +14,7 @@
  * from its parent, with a `gap` as above: a `class` on it has no effect, because it has no single root element.
  */
 import type { VNode } from 'vue'
+import type { Placement } from '@floating-ui/dom'
 import { InfoButton } from '@/shared/ui/info-button'
 import { Tooltip } from '@/shared/ui/tooltip'
 
@@ -22,6 +23,8 @@ defineProps<{
   label: string
   // The popup holds links or other controls, so the keyboard has to be able to reach them
   interactive?: boolean
+  // Opens above the button by default, and moves elsewhere when it doesn't fit
+  preferredPlacement?: Placement
 }>()
 
 defineSlots<{
@@ -31,7 +34,7 @@ defineSlots<{
 </script>
 
 <template>
-  <Tooltip stays-open-on-click :interactive="interactive">
+  <Tooltip stays-open-on-click :interactive="interactive" :preferred-placement="preferredPlacement">
     <template #default="{ isOpen }">
       <InfoButton :label="label" :expanded="isOpen" />
     </template>

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { DOMWrapper, mount } from '@vue/test-utils'
 import type { VueWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
+import { Tooltip } from '@/shared/ui/tooltip'
 import InfoTooltip from './InfoTooltip.vue'
 
 describe('InfoTooltip', () => {
@@ -74,6 +75,17 @@ describe('InfoTooltip', () => {
 
     expect(findPopup().text()).toBe('Costs 5 CP')
     expect(findPopup().attributes('role')).toBeUndefined()
+  })
+
+  // Checks what `Tooltip` is given, because jsdom has no layout to show where the popup lands
+  it('opens above unless it is given another placement', () => {
+    mountInfoTooltip()
+    expect(wrapper?.findComponent(Tooltip).props('preferredPlacement')).toBe('top')
+    wrapper?.unmount()
+
+    mountInfoTooltip({ preferredPlacement: 'bottom' })
+
+    expect(wrapper?.findComponent(Tooltip).props('preferredPlacement')).toBe('bottom')
   })
 
   describe('Accessibility', () => {
