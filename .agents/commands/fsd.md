@@ -50,6 +50,7 @@ Entities in most cases would extend or re-import the generated types from Type-g
 Generated interfaces come from `frontend/src/shared/models/generated`.
 Generated interfaces are not committed to version control.
 Interfaces must only be imported via entities; if a component uses a generated interface it must be through an entity.
+The types every API response shares (`BeaconResponse`, `BeaconError`, `ErrorCode`) are the exception: import them from `@/shared/models`.
 Additional interfaces for an entity belong in `model/` along with a `use{Entity}` pinia store.
 API actions must utilize `useBeaconApi` and belong in `api/`.
 Components must not use api actions directly.

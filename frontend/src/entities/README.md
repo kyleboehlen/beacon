@@ -12,7 +12,7 @@ An empty error list means we don't know whether the request worked: the backend 
 crashed or the response was lost. Only retry a request that is safe to repeat. Creating a rules template isn't, because
 each call makes a new one.
 
-API types that no entity owns (`BeaconResponse`, `BeaconError`, `ErrorCode`) are imported from `@/shared/models`.
+Import the types every API response shares (`BeaconResponse`, `BeaconError`, `ErrorCode`) from `@/shared/models`.
 
 ## `useEntityStore` — State layer
 Pinia store (composition API). Owns state and actions that operate **only on that entity's own state**. Does not call other stores. See `_game/README.md` for the exception.

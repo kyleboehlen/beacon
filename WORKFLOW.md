@@ -64,6 +64,7 @@ source of truth. When a stage changes, change its own doc and this summary in th
    - **Seams** each step tests through, and the **automated tests per container** (each container in the Test
      strategies table of `.agents/DOCS-INDEX.md`; a step that changes a user flow, or behavior only a real browser
      shows, as `testing-conventions.md` defines them, names it and its Playwright test).
+   - **Error codes** for every step that adds or changes an endpoint: which it returns, and when.
    - **Manual tests** wherever a container can't prove the behavior.
    - **Accessibility requirements** for every step that touches a `.vue` file (a UI step without them isn't ready).
    - **Docs to update**, in the same step as the code, and any **ADRs**.

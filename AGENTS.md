@@ -38,6 +38,7 @@ Address dev containers by their Compose service, never by container name: `docke
 When adding or modifying generated TypeScript types (from `shared/models/generated/`), always re-export them from the owning entity's `models/types.ts` file.
 Consumers should import from the entity barrel (`@/entities/<entity>`) rather than directly from `shared/models/generated/`.
 This includes the store within the entity the type belongs to.
+The types every API response shares (`BeaconResponse`, `BeaconError`, `ErrorCode`) are the exception: import them from `@/shared/models`.
 
 ## Frontend architecture
 @frontend/src/entities/README.md

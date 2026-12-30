@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Implementation Plan
 
-Produce a plan file that `execute-plan` can run without guessing. Plans aim for the **smallest possible commits and PRs**: a plan is a sequence of small PRs, each made of small commits. Every decision a step needs (seams, tests, manual tests, accessibility, docs) is settled with the user here, so executing a step doesn't stop to re-decide it, and the per-step verifier (a fresh sub-agent with no conversation history) can check the step against the plan.
+Produce a plan file that `execute-plan` can run without guessing. Plans aim for the **smallest possible commits and PRs**: a plan is a sequence of small PRs, each made of small commits. Every decision a step needs (seams, tests, error codes, manual tests, accessibility, docs) is settled with the user here, so executing a step doesn't stop to re-decide it, and the per-step verifier (a fresh sub-agent with no conversation history) can check the step against the plan.
 
 Don't write code. Commit the plan file only with the user's codeword (see "Git" in `CLAUDE.md`).
 
@@ -40,6 +40,7 @@ Call the Skill tool with "grill-with-docs". Beyond the design itself, the grilli
   - a change too broad to review well in one sitting, by judgement, not a line count.
 - **Seams**: the public interfaces each step tests through, with a one-line note on what each catches and misses (see the `tdd` skill). These are the pre-agreed seams `execute-plan` will use.
 - **Automated tests per container**: for each test container in `.agents/DOCS-INDEX.md` (Test strategies), the tests each step adds, following that container's command doc. A step that changes a user flow, or behavior only a real browser shows (`.aiassistant/rules/testing-conventions.md`, "When a Flow Needs a Test"), names it and decides its Playwright e2e test here.
+- **Error codes**: for every step that adds or changes an endpoint, which `ErrorCode`s it returns and when. A new code ships in the same step as the endpoint that returns it (`.agents/commands/backend-architecture.md`, "Response wrapping").
 - **Manual tests**: what the user should check by hand after each step (running app, keyboard-only, screen reader, reload, live HTTP). Add one wherever a container can't prove the behavior.
 - **Accessibility requirements**: for every step that touches a `.vue` file, the concrete WCAG 2.1 AA requirements from `.agents/commands/accessibility.md` (keyboard path, focus, labels, ARIA states, announcements, contrast). This is mandatory. A step with UI and no accessibility requirements is not ready.
 - **Docs to update**: every architecture doc the work changes (see `domain-modeling`'s Beacon section), and in which step. Docs change in the same step as the code they describe.
