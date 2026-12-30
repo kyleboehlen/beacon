@@ -30,7 +30,8 @@ Any element in Beacon can be wrapped in one generic, accessible `Tooltip` that s
 - `aria-expanded` belongs to `InfoButton`, not `Tooltip`: on a wrapped "Buy" button it would describe the wrong thing.
 - Splash page (added 2026-12-30, after the user compared both versions in Storybook): `InfoTooltip` replaces `InfoPanel`, opening downward so it doesn't cover the title. In a window under roughly 800px tall it doesn't fit below and flips up over the title, which is accepted.
 - `InfoTooltip` gets an optional `preferredPlacement`, passed on to `Tooltip`. It doesn't report when it's open: the splash page stops `keydown` at an element around it instead, so keys pressed on the "i" or its link never count as "any key". `Tooltip` still gets Escape, because it listens on `document` with `capture`.
-- While the tooltip is only hovered, "press any key" still continues. After a click, the "i" has focus, so keys don't continue until focus leaves it.
+- While the tooltip is only hovered, "press any key" still continues, except for Escape, which closes the tooltip, and Tab (below). After a click, the "i" has focus, so keys don't continue until focus leaves it.
+- That element also has `tabindex="-1"`, so clicking the popup's plain text moves focus to it instead of the page. Otherwise the next key, including the "c" of Cmd+C, would open the dashboard while the popup is still open.
 - Tab doesn't count as "any key" on the splash page, or keyboard users could never reach the "i".
 
 ## Docs to update
@@ -354,7 +355,7 @@ None: the Playwright test above covers the keyboard check that was listed here
 **Suggested commit message:** #93 Keep Tab from leaving the splash page
 
 ### Step 13 — The splash page uses `InfoTooltip` (PR C)
-**Goal:** The splash page's "i" is an `InfoTooltip` that opens downward, with the panel's text and rulebook link. `features/info-panel` is deleted.
+**Goal:** The splash page's "i" is an `InfoTooltip` that opens downward, with the panel's text and rulebook link. It is `interactive`, so the popup stays inside the element that stops `keydown` and Tab reaches the link. `features/info-panel` is deleted.
 
 **Files:** `frontend/src/widgets/splash-titles/ui/{SplashTitles.vue,SplashTitles.spec.ts}`, `frontend/e2e/title-page.spec.ts`, `frontend/src/features/info-panel/` (deleted)
 
@@ -366,9 +367,9 @@ None: the Playwright test above covers the keyboard check that was listed here
 - `beacon-vitest`: the "i" shows the text and the rulebook link; clicking the "i" or pressing Enter on it doesn't open the dashboard; a key pressed on the link doesn't either; any key pressed elsewhere still does
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
-- `beacon-playwright`: at 1440×900 the popup opens below the "i"; Tab goes from the "i" to the rulebook link; Escape closes it and returns focus to the "i", still on the splash page
+- `beacon-playwright`: at 1440×900 the popup opens below the "i"; Tab goes from the "i" to the rulebook link; Escape closes it and returns focus to the "i", still on the splash page; while only hovered, Escape closes it and stays on the splash page, and another key opens the dashboard; after clicking the "i" and then the popup's text, a key press stays on the splash page with the popup open
 
-**Accessibility:** label "About B.E.A.C.O.N.", keyboard, contrast ("Coming soon" goes from `text-white/40` to `text-white/60` to meet 4.5:1)
+**Accessibility:** label "About B.E.A.C.O.N.", keyboard, a 44px touch target for the rulebook link (as in `Ruletip`), contrast ("Coming soon" goes from `text-white/40` to `text-white/60` to meet 4.5:1)
 
 **Docs:** N/A. #191 lists `InfoPanel.vue` as a file to audit: ask the user before commenting there that it's gone
 
