@@ -67,8 +67,8 @@ onUnmounted(() => {
         before the listener on `window`. The tooltip still gets Escape, because it catches the key
         earlier.
         The `tabindex` lets a click on the popup's text move focus here. Otherwise focus would go to
-        the page, and the next key, such as the "c" of Cmd+C, would open the dashboard. Tab never
-        stops here, so it needs no focus ring.
+        the page, and the next key would open the dashboard. Tab never stops here, so it needs no
+        focus ring.
       -->
       <div class="mt-5 focus:outline-hidden" tabindex="-1" @keydown.stop>
         <InfoTooltip label="About B.E.A.C.O.N." interactive preferred-placement="bottom">

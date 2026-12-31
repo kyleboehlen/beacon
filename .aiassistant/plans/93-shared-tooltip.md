@@ -31,8 +31,8 @@ Any element in Beacon can be wrapped in one generic, accessible `Tooltip` that s
 - Splash page (added 2026-12-30, after the user compared both versions in Storybook): `InfoTooltip` replaces `InfoPanel`, opening downward so it doesn't cover the title. In a window under roughly 800px tall it doesn't fit below and flips up over the title, which is accepted.
 - `InfoTooltip` gets an optional `preferredPlacement`, passed on to `Tooltip`. It doesn't report when it's open: the splash page stops `keydown` at an element around it instead, so keys pressed on the "i" or its link never count as "any key". `Tooltip` still gets Escape, because it listens on `document` with `capture`.
 - While the tooltip is only hovered, "press any key" still continues, except for Escape, which closes the tooltip, and Tab (below). After a click, the "i" has focus, so keys don't continue until focus leaves it or the element around it, even once the popup has closed.
-- That element also has `tabindex="-1"`, so clicking the popup's plain text moves focus to it instead of the page. Otherwise the next key, including the "c" of Cmd+C, would open the dashboard while the popup is still open.
-- Tab doesn't count as "any key" on the splash page, or keyboard users could never reach the "i".
+- That element also has `tabindex="-1"`, so clicking the popup's plain text moves focus to it instead of the page. Otherwise the next key would open the dashboard while the popup is still open.
+- Tab doesn't count as "any key" on the splash page, or keyboard users could never reach the "i". Neither do repeats of a held key, or shortcuts held with Ctrl, Cmd or Alt.
 
 ## Docs to update
 | Doc | Change | Step |
