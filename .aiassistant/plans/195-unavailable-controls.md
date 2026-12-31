@@ -68,8 +68,12 @@ econ round buttons use) and `IconButton` (icon-only).
   A variant of one button was rejected: it needed a style switch, the clipped CSS scoped to one variant, and it couldn't
   require the label only for icon buttons.
 - **`UnavailableTooltip`** (`frontend/src/shared/ui/unavailable-tooltip/`) always renders the shared Tooltip around its
-  slot, and fills the Tooltip's `content` only when there's a reason. A Tooltip with no content says nothing: no popup
-  and no description (a new Tooltip behavior, step 10, with no new prop). It never switches between wrapping and not
+  slot, and passes the reason as the Tooltip's `content`. It turns the Tooltip on and off with a new reactive Tooltip
+  prop, `active` (step 10), set to whether there's a reason: `:active="reason !== undefined"`. It follows the reason,
+  not `unavailable`, because a control shows a reason only when we know why it's unavailable. An inactive Tooltip says
+  nothing: no popup and no description, and a popup already open when it turns inactive closes (for example while
+  Initiate New Scenario's reason clears under the pointer). A prop was chosen over the Tooltip working out whether its
+  slot rendered anything: it says what it means, and a test only flips it. It never switches between wrapping and not
   wrapping, because that would make Vue rebuild the `<button>` and drop a keyboard user's focus (for example on Initiate
   New Scenario as it becomes available). Both wrapping rules (always wrap, and `inheritAttrs: false` below) go in the
   Tooltip's header comment in step 11, for the next component that wraps one.
@@ -143,7 +147,7 @@ econ round buttons use) and `IconButton` (icon-only).
 | `.aiassistant/rules/testing-conventions.md` (Playwright → Patterns) | The existing setup-project line is reworded, not added to: a later flow lists the stage's project in `dependencies`, which only orders the runs, and loads the saved state itself with `test.use({ storageState })` inside its own `describe`, so the file's other tests start fresh | 4 |
 | `.aiassistant/plans/137-playwright-required.md` (steps 10 and 11, its Docs table) | The `e2e/.auth/` gitignore already exists; no single `setup` project (the config has `chromium` and `storybook`); `rules-wizard.setup.ts` gets its own Desktop Chrome project, which only `chromium` depends on, with `dependencies: ['scenario-started']`, loads the saved game with `test.use({ storageState })`, clicks Settings first and doesn't start its own scenario; its `playwright.md` saved-state entries go | 4 |
 | `.agents/commands/accessibility.md` (Established Patterns) | Buttons get their unavailable behavior from `frontend/src/shared/lib/utils/unavailable.ts` | 5 |
-| `frontend/src/shared/lib/utils/README.md` | Retitled "Shared utilities", with today's Tailwind text as its own section, plus an `unavailable.ts` section: it holds what "unavailable" does to a control, and the rule itself is in `accessibility.md` | 5 |
+| `frontend/src/shared/lib/utils/README.md` | Adds an `unavailable.ts` section: it holds what "unavailable" does to a control, and the rule itself is in `accessibility.md`. The title and the Tailwind text stay as they are: they're out of date for Tailwind 4, and #239 fixes them (editing them here could drop classes the player colors rely on) | 5 |
 | `DESIGN.md` (Shape, Exceptions today, known failures) | Two button shapes: `ClippedButton` for the console's main actions (with the white hover line), the rounded `BasicButton` for everyday actions inside a panel (a lighter fill on hover). The `EconPanel` exception goes. The "Econ panel" known-failures row is split: the buttons' height (about 40px) moves to a `BasicButton` row, and the inputs' borders and height stay under Econ panel | 6 |
 | `.agents/commands/accessibility.md` (Established Patterns) | Adds the rounded `BasicButton` | 6 |
 | `DESIGN.md` (Shape, Glow) | Shape gains one "bare icon" entry naming `IconButton` and #93's `InfoButton`, and `IconButton`'s focus glow is listed among the glows that stay | 7 |
@@ -152,7 +156,7 @@ econ round buttons use) and `IconButton` (icon-only).
 | `.agents/commands/accessibility.md` (Established Patterns) | The `ClippedButton` line describes its unavailable state instead of "disabled state handling" | 9 |
 | `.agents/commands/storybook.md` | The example story name `Disabled` becomes `Unavailable` | 9 |
 | `frontend/src/shared/ui/tooltip/Tooltip.vue` (header comment) | The sentence on disabling triggers points to `accessibility.md` | 9 |
-| `frontend/src/shared/ui/tooltip/Tooltip.vue` (header comment) and `.agents/commands/accessibility.md` (Established Patterns, Tooltip) | A Tooltip with no content says nothing | 10 |
+| `frontend/src/shared/ui/tooltip/Tooltip.vue` (header comment) and `.agents/commands/accessibility.md` (Established Patterns, Tooltip) | The `active` prop: an inactive Tooltip says nothing, and closes a popup that's open | 10 |
 | `frontend/src/shared/ui/tooltip/Tooltip.vue` (header comment) | "Don't wrap anything that has its own click action" allows wrapping through `UnavailableTooltip`, which gives an available control no popup, and keeps its pointers to `InfoTooltip` and `InfoRuletip`; the two wrapping rules: always render the Tooltip (never switch between wrapping and not), and a wrapping component sets `inheritAttrs: false` and binds `$attrs` on its element | 11 |
 | `.agents/commands/accessibility.md` (ARIA Attributes, Established Patterns' Tooltip entry) | When the reason is known, `UnavailableTooltip` shows it; the Tooltip entry says unavailable controls are wrapped through `UnavailableTooltip` | 11 |
 | `.aiassistant/rules/testing-conventions.md` (Playwright → Patterns) | Clicks on an unavailable (`aria-disabled`) control use `locator.dispatchEvent('click')`: a plain `click()` waits for it to be enabled, and `force: true` fails lint | 12 |
@@ -346,7 +350,7 @@ Smallest possible commits: one behavior or one refactor move per step. PRs A and
 
 **Docs:**
 - `accessibility.md` (Established Patterns): buttons get their unavailable behavior from the shared functions.
-- `shared/lib/utils/README.md`: retitled "Shared utilities", the Tailwind text kept as a section, and an `unavailable.ts` section pointing to the rule in `accessibility.md`.
+- `shared/lib/utils/README.md`: an `unavailable.ts` section pointing to the rule in `accessibility.md`. The title and the Tailwind text are left to #239.
 
 **Manual tests (user):** none.
 
@@ -496,40 +500,40 @@ In the app this covers Initiate New Scenario, the wizard's Previous button and t
 
 **Suggested commit message:** #195 Keep unavailable buttons in Tab order
 
-### Step 10 — A Tooltip with no content says nothing (PR C)
-**Goal:** when the shared Tooltip's `content` slot renders nothing, the trigger gets no `aria-describedby` from the Tooltip and no popup opens on hover, focus or tap. The trigger is rendered exactly as it is otherwise, so content coming or going never rebuilds the trigger. No new prop. "Renders nothing" means no element and no text other than whitespace: `UnavailableTooltip` passes the reason as plain text, which the Tooltip's element finder ignores, so the check counts text too (as `containsText` does). It runs inside `TooltipTrigger`'s render, so it updates when the content changes.
+### Step 10 — A Tooltip can be turned off (PR C)
+**Goal:** the shared Tooltip gets a reactive `active` prop, `true` by default, so every Tooltip today is unchanged. While `active` is `false`, the trigger gets no `aria-describedby` from the Tooltip, no popup opens on hover, focus or tap, and a popup that's open closes (the popup's `v-show` and the open state both check `active`). The trigger is rendered exactly as it is otherwise, so `active` changing never rebuilds the trigger.
 
 **Files:**
 - `frontend/src/shared/ui/tooltip/Tooltip.vue`, `Tooltip.spec.ts` and `Tooltip.stories.ts`.
 - `.agents/commands/accessibility.md` (Established Patterns, Tooltip entry).
 
 **Seams (pre-agreed):**
-- `Tooltip` mounted around a button — catches a description or popup with no content, and the trigger losing focus when content comes or goes; misses the popup's position (unchanged).
+- `Tooltip` mounted around a button — catches a description or popup while inactive, a popup left open when it turns inactive, and the trigger losing focus as `active` changes; misses the popup's position (unchanged).
 
 **Automated tests:**
 - `beacon-vitest`:
-  - No content (no slot, a `v-if` that renders nothing, or only whitespace): no `aria-describedby` from the Tooltip (the trigger's own is kept), and hover, focus and click open nothing.
-  - Plain-text content counts as content.
-  - Content appearing and disappearing while the trigger has focus keeps focus on the same element, and the description follows.
-  - With content: the existing specs pass unchanged.
-- Storybook: a "No content" story that passes the a11y addon.
+  - Inactive: no `aria-describedby` from the Tooltip (the trigger's own is kept), and hover, focus and click open nothing.
+  - Open, then `active` turns `false`: the popup is hidden and focus stays on the trigger. Turning it back to `true` while the trigger still has focus describes it again.
+  - `active` changing while the trigger has focus keeps focus on the same element.
+  - Active (the default): the existing specs pass unchanged.
+- Storybook: an "Inactive" story that passes the a11y addon.
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
 - `beacon-playwright`: N/A (no flow uses it yet).
 
 **Error codes:** N/A
 
-**Accessibility:** a Tooltip with no content adds nothing a screen reader hears, and focus survives content changing.
+**Accessibility:** an inactive Tooltip adds nothing a screen reader hears, leaves no popup on screen, and focus survives `active` changing.
 
-**Docs:** `Tooltip.vue`'s header comment and `accessibility.md`'s Tooltip entry (Established Patterns): a Tooltip with no content says nothing.
+**Docs:** `Tooltip.vue`'s header comment and `accessibility.md`'s Tooltip entry (Established Patterns): the `active` prop, and that an inactive Tooltip says nothing and closes an open popup.
 
 **Manual tests (user):** none.
 
-**Suggested commit message:** #195 Let a Tooltip with no content say nothing
+**Suggested commit message:** #195 Let a Tooltip be turned off
 
 ### Step 11 — ClippedButton and BasicButton say why they're unavailable (PR C)
 **Goal:**
-- `UnavailableTooltip` exists, as in Decisions: it always renders the Tooltip around its slot, and fills its content only when there's a reason.
+- `UnavailableTooltip` exists, as in Decisions: it always renders the Tooltip around its slot, passes the reason as its content, and sets `:active="reason !== undefined"`.
 - `ClippedButton` and `BasicButton` wrap their `<button>` in it, passing `unavailableReason` while unavailable, with `inheritAttrs: false` and `v-bind="$attrs"` on the `<button>`.
 - Initiate New Scenario passes "B.E.A.C.O.N. is still starting up".
 
@@ -547,7 +551,7 @@ In the app this covers Initiate New Scenario, the wizard's Previous button and t
 
 **Automated tests:**
 - `beacon-vitest`:
-  - `UnavailableTooltip`: with a reason, the slotted button's `aria-describedby` points to an element holding it; without one, it has no description from us.
+  - `UnavailableTooltip`: with a reason, the slotted button's `aria-describedby` points to an element holding it; without one, it has no description from us. Hovered while the reason clears: no popup stays on screen.
   - Each button: unavailable with a reason is described by it; available, or no reason, means no description from us. Focus stays on the button when it turns available. `id` and `class` are on the `<button>` while unavailable and available.
   - `NewScenarioButton`: for the first four seconds it's unavailable with the reason, `#new-scenario-button` keeps its `w-64 h-16`, and a click emits no `startScenario`. After that it's available with no reason.
 - Storybook: "Unavailable with reason" stories for `UnavailableTooltip`, `ClippedButton` and `BasicButton` that pass the a11y addon.
@@ -768,3 +772,4 @@ Whole plan (checked on the last PR):
 - A read-only view of the rules after locking → #122
 - The wizard's button size and the clipped button's styling → #192
 - The wizard's navigation layout → #188
+- The dynamic Tailwind classes setup (Tailwind 3 patterns, an unloaded `tailwind.config.js`) and the utils README's Tailwind text → #239
