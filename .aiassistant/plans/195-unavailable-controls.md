@@ -15,7 +15,7 @@ econ round buttons use) and `IconButton` (icon-only).
 - Blocks: #137 PR D (`.aiassistant/plans/137-playwright-required.md`, steps 12 and 13 expect this behavior). They need
   only the wizard's Previous button and the rule switch, which land in PR C, so PR C's merge is what unblocks #137 PR D
 - Builds on: the shared Tooltip (`frontend/src/shared/ui/tooltip/Tooltip.vue`, `.aiassistant/plans/93-shared-tooltip.md`).
-  #93 PR B also edits `Tooltip.vue`; step 10 starts from whatever master has by then.
+  #93's work is on master; step 10 builds on today's `Tooltip.vue`.
 - Related: #122 (read-only view of locked rules), #188 and #192 (UI audits: the wizard's layout and the buttons' styling,
   including landscape wizard buttons, are decided there)
 
@@ -124,7 +124,8 @@ econ round buttons use) and `IconButton` (icon-only).
     `dependencies: ['scenario-started']`, which only sets the run order. Only `chromium` depends on it.
   - It loads the saved game with `test.use({ storageState })` like any other spec, clicks Settings first, and doesn't
     start its own scenario.
-  - #137's own entries documenting saved state in `playwright.md` go, so there's no second copy.
+  - #137's own entries documenting saved state in `playwright.md` go: `testing-conventions.md` holds it, so there's no
+    second copy.
 - How things look is checked by me, not handed to the user: for each step that could change a look, I take before and
   after screenshots of the running app (and Storybook) in a Playwright container and show them to the user. No step
   has a manual test.
@@ -135,18 +136,17 @@ econ round buttons use) and `IconButton` (icon-only).
 | Doc | Change | Step |
 |---|---|---|
 | `.agents/commands/accessibility.md` (scope example, Established Patterns) | `shared/ui/basic-button` and `BasicButton` become `shared/ui/clipped-button` and `ClippedButton` | 1 |
-| `.agents/commands/fsd.md` (Barrel Exports) and `.agents/commands/storybook.md` (lines 40 and 44) | Their `basic-button` example paths become `clipped-button` | 1 |
+| `.agents/commands/fsd.md` (Barrel Exports) and `.agents/commands/storybook.md` (Coverage Analysis, steps 1 and 2) | Their `basic-button` example paths become `clipped-button`, and storybook.md's `BasicButton` example file names become `ClippedButton` | 1 |
 | `DESIGN.md` | `BasicButton` becomes `ClippedButton` wherever it names the clipped button | 1 |
 | `.agents/commands/accessibility.md` (Keyboard) | "Custom components handle Enter and Space for activation" covers only controls that aren't `<button>`s; a `<button>` gets both from the browser | 4 |
-| `.aiassistant/rules/testing-conventions.md` (Playwright, File Naming) | Setup projects are `<stage>.setup.ts`, in `e2e/` next to the `<page-or-flow>.spec.ts` files, not in `e2e/stories/` | 4 |
-| `.aiassistant/rules/testing-conventions.md` (Playwright → Patterns) | Next to the existing setup-project line: `dependencies` only orders the runs, so a later flow loads the saved state itself, with `test.use({ storageState })` inside its own `describe` so the file's other tests start fresh | 4 |
-| `.agents/commands/playwright.md` | Where saved state lives: `frontend/e2e/.auth/`, gitignored | 4 |
+| `.aiassistant/rules/testing-conventions.md` (Playwright, File Naming) | Setup projects are `<stage>.setup.ts`, in `e2e/` next to the `<page-or-flow>.spec.ts` files, not in `e2e/stories/`; the state they save lives in `frontend/e2e/.auth/`, gitignored | 4 |
+| `.aiassistant/rules/testing-conventions.md` (Playwright → Patterns) | The existing setup-project line is reworded, not added to: a later flow lists the stage's project in `dependencies`, which only orders the runs, and loads the saved state itself with `test.use({ storageState })` inside its own `describe`, so the file's other tests start fresh | 4 |
 | `.aiassistant/plans/137-playwright-required.md` (steps 10 and 11, its Docs table) | The `e2e/.auth/` gitignore already exists; no single `setup` project (the config has `chromium` and `storybook`); `rules-wizard.setup.ts` gets its own Desktop Chrome project, which only `chromium` depends on, with `dependencies: ['scenario-started']`, loads the saved game with `test.use({ storageState })`, clicks Settings first and doesn't start its own scenario; its `playwright.md` saved-state entries go | 4 |
 | `.agents/commands/accessibility.md` (Established Patterns) | Buttons get their unavailable behavior from `frontend/src/shared/lib/utils/unavailable.ts` | 5 |
 | `frontend/src/shared/lib/utils/README.md` | Retitled "Shared utilities", with today's Tailwind text as its own section, plus an `unavailable.ts` section: it holds what "unavailable" does to a control, and the rule itself is in `accessibility.md` | 5 |
 | `DESIGN.md` (Shape, Exceptions today, known failures) | Two button shapes: `ClippedButton` for the console's main actions (with the white hover line), the rounded `BasicButton` for everyday actions inside a panel (a lighter fill on hover). The `EconPanel` exception goes. The "Econ panel" known-failures row is split: the buttons' height (about 40px) moves to a `BasicButton` row, and the inputs' borders and height stay under Econ panel | 6 |
 | `.agents/commands/accessibility.md` (Established Patterns) | Adds the rounded `BasicButton` | 6 |
-| `DESIGN.md` (Shape, Glow) | `IconButton` is a third shape (a bare icon, as #93's `InfoButton` already is), and its focus glow is listed among the glows that stay | 7 |
+| `DESIGN.md` (Shape, Glow) | Shape gains one "bare icon" entry naming `IconButton` and #93's `InfoButton`, and `IconButton`'s focus glow is listed among the glows that stay | 7 |
 | `.agents/commands/accessibility.md` (Screen Reader Compatibility, Established Patterns) | The icon-only line points to `IconButton` and `InfoButton`, both with a required `label`; adds the `IconButton` pattern | 7 |
 | `.agents/commands/accessibility.md` (ARIA Attributes) | Replaces "Disabled states use `aria-disabled`" with the one rule: an unavailable control uses `aria-disabled="true"`, never native `disabled`, stays in Tab order and does nothing on click, Enter, Space or submit; build it with the unavailable functions. Known exceptions until their steps: the rule switch (13) and tabs (15) | 9 |
 | `.agents/commands/accessibility.md` (Established Patterns) | The `ClippedButton` line describes its unavailable state instead of "disabled state handling" | 9 |
@@ -290,7 +290,7 @@ Smallest possible commits: one behavior or one refactor move per step. PRs A and
 - `frontend/src/shared/ui/clipped-button/ClippedButton.vue` and `ClippedButton.spec.ts`.
 - New: `frontend/e2e/scenario-started.setup.ts`.
 - `frontend/playwright.config.ts` (a `scenario-started` project matching only that file, with `...devices['Desktop Chrome']`, listed in the `chromium` project's `dependencies` and not the `storybook` project's) and `frontend/.gitignore` (`e2e/.auth/`).
-- `.agents/commands/accessibility.md`, `.agents/commands/playwright.md`, `.aiassistant/rules/testing-conventions.md` and `.aiassistant/plans/137-playwright-required.md`.
+- `.agents/commands/accessibility.md`, `.aiassistant/rules/testing-conventions.md` and `.aiassistant/plans/137-playwright-required.md`.
 
 **Seams (pre-agreed):**
 - `ClippedButton` mounted — catches the click guard breaking; misses key handling, which jsdom doesn't do.
@@ -308,8 +308,7 @@ Smallest possible commits: one behavior or one refactor move per step. PRs A and
 
 **Docs:**
 - `accessibility.md` (Keyboard): the Enter and Space line covers only controls that aren't `<button>`s.
-- `testing-conventions.md` (Playwright): File Naming adds `<stage>.setup.ts`, in `e2e/`, not `e2e/stories/`; Patterns, next to the existing setup-project line, adds that `dependencies` only orders runs, so a flow loads the saved state with `test.use({ storageState })` inside its own `describe`.
-- `playwright.md`: saved state lives in `frontend/e2e/.auth/`, gitignored.
+- `testing-conventions.md` (Playwright): File Naming adds `<stage>.setup.ts`, in `e2e/`, not `e2e/stories/`, with its saved state in `frontend/e2e/.auth/`, gitignored; Patterns rewords the existing setup-project line: `dependencies` only orders runs, so a flow loads the saved state with `test.use({ storageState })` inside its own `describe`.
 - `137-playwright-required.md` steps 10 and 11 and its Docs table: build on `scenario-started`, as in Decisions.
 
 **Manual tests (user):** none.
@@ -418,7 +417,7 @@ Smallest possible commits: one behavior or one refactor move per step. PRs A and
 **Accessibility:** "The shared buttons" requirements, for `IconButton`.
 
 **Docs:**
-- `DESIGN.md` (Shape, Glow): `IconButton` is a third shape, a bare icon (as `InfoButton` already is), and its focus glow is listed among the glows that stay.
+- `DESIGN.md` (Shape, Glow): Shape gains one "bare icon" entry naming `IconButton` and `InfoButton`, and `IconButton`'s focus glow is listed among the glows that stay.
 - `accessibility.md`: the icon-only line points to `IconButton` and `InfoButton`, and Established Patterns adds `IconButton`.
 
 **Manual tests (user):** none. I take before and after screenshots of the Settings icon before and after a scenario starts (at rest, hovered and focused) and show them.
