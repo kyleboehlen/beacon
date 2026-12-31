@@ -118,7 +118,7 @@ Smallest possible PRs, in merge order. Each one merges to `master` on its own an
 | PR | Steps | Branch | Merges after | Review risk |
 |---|---|---|---|---|
 | Plan | this file, plus roadmap.md's Lanes section (#235 before the rename, and #235's exception to alpha's file ownership) | `235-fresh-sessions-plan` | — | standard |
-| A — `worktree.sh where` | 1 | `235-fresh-sessions-a` | Plan | standard |
+| A — `worktree.sh where`, plus the session defaults and the plan's PRs E and F, all at the user's request | 1, plus `.claude/settings.json`'s defaults and its WORKFLOW pointer (Decisions, "Models and effort per role") and the text of PRs E and F | `235-fresh-sessions-a` | Plan | standard |
 | B — One close-out, one triage, fixed handoff labels, real-use checks in the template (docs only, no behavior change) | 2–5 | `235-fresh-sessions-b` | A | standard |
 | C — Hand-off prompts and resuming plans | 6–10 | `235-fresh-sessions-c` | B | standard |
 | D — `/prime-orch`, pauses and the check-in | 11–16 | `235-fresh-sessions-d` | C | standard |
@@ -332,8 +332,9 @@ Step 12 adds the pause case. WORKFLOW gets the one rule that sums it up: a sessi
 
 **Real-use checks (session):** before PR C's stamp, walk the new Close-out against this plan for each row:
 - after PR C merges → `/execute-plan .aiassistant/plans/235-fresh-sessions.md`;
-- after PR D, with PR E left → `/execute-plan .aiassistant/plans/235-fresh-sessions.md` (step 14 adds `/prime-orch` first);
-- after PR E, the last PR of a ticket outside the lanes → no `/execute-plan` (step 14 adds `/prime-orch`);
+- after PR D, with PRs E and F left → `/execute-plan .aiassistant/plans/235-fresh-sessions.md` (step 14 adds `/prime-orch` first);
+- after PR E, with PR F left → `/execute-plan .aiassistant/plans/235-fresh-sessions.md` (step 14 adds `/prime-orch` first);
+- after PR F, the last PR of a ticket outside the lanes → no `/execute-plan` (step 14 adds `/prime-orch`);
 - after the last PR of a lane's ticket, using delta's lane as the example → its next ticket's prompt.
 
 **Manual tests (user):** none.
@@ -669,7 +670,7 @@ Before writing the mod, check that Claude Code loads a plugin from the project's
 **Files:**
 - `.agents/skills/ports/.claude-plugin/plugin.json`, `hooks/hooks.json`, `hooks/register.tsx`: the mod
 - `.agents/skills/ports/tsconfig.json`: extends the types Claude Code writes into the mod's `.claude-plugin/types/` once it loads (or the fallback in the first check above), so `tsc` can check the mod
-- `.gitignore`: only if the first check finds `.claude-plugin/types/` isn't ignored
+- `.gitignore`: only if the second check (`git status` shows nothing new) finds `.claude-plugin/types/` isn't ignored
 - `.agents/skills/ports/hooks/register.test.tsx`: its test. It's named `.test.tsx`, not the repo's `.spec.ts`, because `claude plugin test` runs `*.test.ts(x)` files
 - `.agents/skills/ports/README.md`: what it does, that it draws `worktree.sh ports` and works out no port itself, and how to check it
 - `.agents/DOCS-INDEX.md`: the Architecture table lists the README, and `docs/worktrees.md`'s "Governs" cell mentions `/ports`
@@ -817,9 +818,9 @@ Whole plan (checked on the last PR):
 - One slot list → #216 (the rename)
 
 ## Session handoff
-- **Where:** PR A, branch `235-fresh-sessions-a` in the main checkout (`beacon`), PR review. The Plan PR (#236 Plan: fresh sessions per PR, hand-off prompts and Prime check-ins https://github.com/kyleboehlen/beacon/pull/236) and the architecture report's Rider fix (#237 Open the architecture report in Rider, not the browser https://github.com/kyleboehlen/beacon/pull/237) are merged. Step 1 is committed (`72f2eb9`); its real-use checks and verifier passed. `beacon-code-review` found nothing blocking, and the fixes the user accepted are committed (`4822eaf`). The user then added `/ports` to the plan as PR E (steps 17–18), committed as `c432c1f`. Its re-review's fixes are committed (`044367b`). The final round found nothing blocking; its four fixes are committed (`7cdb159`). All four required containers passed on `044367b`. The user then added PR F (models and effort per role, and a plan-writer sub-agent at Opus xhigh, steps 19–21) to the plan, and had the main thread's default set in this PR: `.claude/settings.json` now has `"model": "opus"` and `"effortLevel": "medium"` (`84dc8fb`), and PR F is planned (`b669fab`). At the user's request the session also set their own `~/.claude/settings.json` to medium (top level and the Opus 5.5 and 5.6 entries); that file isn't in the repo. The review of those two commits found the plan gaps now being fixed (step 19's files and WORKFLOW row, the verifier and container sub-agent running in parallel, the override of "Making any review lighter" recorded, a WORKFLOW pointer to the settings), uncommitted. A comment on issue #235 records the override.
-- **Next action:** commit these fixes, check them once (plan text and one WORKFLOW bullet), stamp with `push-ready.sh`, push and open PR A.
-- **Waiting on the user:** the commit approval, then the push question.
+- **Where:** PR A, branch `235-fresh-sessions-a` in the main checkout (`beacon`), PR review. The Plan PR (#236 Plan: fresh sessions per PR, hand-off prompts and Prime check-ins https://github.com/kyleboehlen/beacon/pull/236) and the architecture report's Rider fix (#237 Open the architecture report in Rider, not the browser https://github.com/kyleboehlen/beacon/pull/237) are merged. Step 1 is committed (`72f2eb9`); its real-use checks and verifier passed. `beacon-code-review` found nothing blocking, and the fixes the user accepted are committed (`4822eaf`). The user then added `/ports` to the plan as PR E (steps 17–18), committed as `c432c1f`. Its re-review's fixes are committed (`044367b`). The final round found nothing blocking; its four fixes are committed (`7cdb159`). All four required containers passed on `044367b`. The user then added PR F (models and effort per role, and a plan-writer sub-agent at Opus xhigh, steps 19–21) to the plan, and had the main thread's default set in this PR: `.claude/settings.json` now has `"model": "opus"` and `"effortLevel": "medium"` (`84dc8fb`), and PR F is planned (`b669fab`). At the user's request the session also set their own `~/.claude/settings.json` to medium (top level and the Opus 5.5 and 5.6 entries); that file isn't in the repo. The fixes from the review of `84dc8fb` and `b669fab` are in `fffc226`, and a comment on issue #235 records the override. PR A was pushed at `fffc226` and opened: #240 worktree.sh where, the session defaults, and plan PRs E and F https://github.com/kyleboehlen/beacon/pull/240. #235 is In Testing. Kilo's review passed with one warning and three suggestions, all accepted by the user and fixed in the commit after `fffc226` (step 7's walk-through now ends at PR F, step 18's `.gitignore` names the second check, PRs table row A lists what PR A carries, and this handoff).
+- **Next action:** review the Kilo fixes, stamp, push, and wait for Kilo's re-review; then the user merges.
+- **Waiting on the user:** the push question, then the merge.
 - **Decisions:**
   - The verifier's step 1 finding that `where` answers for its own copy's checkout is written into Decisions (`worktree.sh where`) and step 15's Goal.
   - Close-out doesn't copy the prompt to the clipboard; a slash command can't be chained after `/clear` either, so the prompt stays alone in a code block (user, 2026-12-31).
