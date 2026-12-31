@@ -32,7 +32,7 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
   - If a `<n>-*-plan` branch exists (locally or on origin) or a plan PR is open, it switches to that branch and continues from the plan's handoff.
   - It creates the plan branch and a skeleton plan file when grilling starts, and updates the handoff, uncommitted, after each round.
   - The last two points go beyond the issue's §2; the user asked for them (2026-12-30).
-- **`worktree.sh where`:** prints one line, `<kind> <main checkout path>`, where the kind is `main`, the slot's name (such as `alpha`), or `other`. It always exits 0. It reuses `checkout_slot`, except that a linked worktree which isn't a slot prints `other` instead of failing. The issue's hook finds the main checkout with `git rev-parse --git-common-dir`; `worktree.sh` already does that, so the hook calls `where` instead of copying the logic out of `worktree.sh`.
+- **`worktree.sh where`:** prints one line, `<kind> <main checkout path>`, where the kind is `main`, the slot's name (such as `alpha`), or `other`. It exits 0 in every checkout; extra arguments print usage and exit 2, like the other commands. It reuses `checkout_slot`, except that a linked worktree which isn't a slot prints `other` instead of failing. It answers for the checkout its own copy of `worktree.sh` lives in, not the current folder. The issue's hook finds the main checkout with `git rev-parse --git-common-dir`; `worktree.sh` already does that, so the hook calls the slot's own `worktree.sh where` (under `$CLAUDE_PROJECT_DIR`, never main's copy) instead of copying the logic out of `worktree.sh`.
 - **The check-in:** a SessionStart hook on `startup`, `resume` and `clear`, not `compact`, because a compacted session is the same session. Claude Code adds a SessionStart hook's output to the session's context. The hook does the lookups itself: `where`, then Prime's name from the state file. It prints one instruction, and the session sends one message: its slot, session name, branch, plan and next action. The hook prints nothing in the main checkout or in a worktree that isn't a slot. If there's no state file, or the message fails because Prime's name isn't listed, the session tells the user.
 - **Prime's name:** `/prime-orch` reads it from ListAgents ("This session is <name> [<ref>]") and writes both into the state file. The hook prints both. Slots message Prime by name, and add the ref only when ListAgents shows two sessions with that name.
 - **Prime's state:** `.aiassistant/prime/state.md`, gitignored. The template lives in the `prime-orch` skill. Lane order isn't copied into it: it points to roadmap.md's Lanes section. Prime overwrites the file after any change: a slot reporting (a check-in or a pause), a pause request, a PR opening or merging, a watch-list item firing, a decision by the user, and just before it gives its own restart prompt. When it starts, Prime checks the file against git, `gh pr list` and the board, and git and GitHub win.
@@ -94,7 +94,7 @@ Smallest possible PRs, in merge order. Each one merges to `master` on its own an
 Smallest possible commits: one behavior or one refactor move per step. No test container covers scripts, skills or hooks. Every step still leaves every required container green. The session runs every real-use check itself. Only typing `/clear` is left to the user, in steps 11, 13 and 15, because a session can't clear itself.
 
 ### Step 1 — `worktree.sh where` (PR A)
-**Goal:** `.agents/scripts/worktree.sh where` prints `<kind> <main checkout path>` on one line and exits 0. The kind is `main`, the slot's name, or `other` for a linked worktree that isn't a slot.
+**Goal:** `.agents/scripts/worktree.sh where` prints `<kind> <main checkout path>` on one line and exits 0 in every checkout (extra arguments print usage and exit 2). The kind is `main`, the slot's name, or `other` for a linked worktree that isn't a slot.
 
 **Files:** `.agents/scripts/worktree.sh` (a `where` command in `usage()` and the `case`; `checkout_slot`'s non-slot branch becomes reachable as `other` without changing what `env` does), `docs/worktrees.md`
 
@@ -517,7 +517,7 @@ Git and Rider rules are pointers to `CLAUDE.md`, and PR and ticket-link rules ar
 **Suggested commit message:** #235 Prime restarts with /prime-orch, then its plan
 
 ### Step 15 — Slots check in with Prime (PR D)
-**Goal:** `.agents/scripts/session-check-in.sh` runs on SessionStart (`startup`, `resume`, `clear`) and calls `worktree.sh where`:
+**Goal:** `.agents/scripts/session-check-in.sh` runs on SessionStart (`startup`, `resume`, `clear`) and calls this checkout's own `worktree.sh where` (`$CLAUDE_PROJECT_DIR/.agents/scripts/worktree.sh`; main's copy would answer for main):
 - If the kind isn't a slot's name, it prints nothing.
 - In a slot, it reads Prime's name and ref from the main checkout's `.aiassistant/prime/state.md` and prints: "You're in slot `<slot>`. Message `<Prime name>` (add ` [<ref>]` only if ListAgents shows two sessions with that name) with your slot, session name, branch, and your plan's next action from its handoff. If the message fails because that name isn't listed, tell the user Prime isn't running."
 - With no state file, it prints that Prime isn't recorded and tells the session to tell the user.
@@ -597,11 +597,12 @@ Whole plan (checked on the last PR):
 - One slot list → #216 (the rename)
 
 ## Session handoff
-- **Where:** PR A, branch `235-fresh-sessions-a` in the main checkout (`beacon`), step 1. The Plan PR (#236) and the architecture report's Rider fix (#237) are merged. Step 1 is implemented and its real-use checks pass; nothing on this branch is committed yet.
-- **Next action:** commit step 1, then PR A's review (`beacon-code-review` against `origin/master`), stamp and push.
-- **Waiting on the user:** the step 1 commit approval.
+- **Where:** PR A, branch `235-fresh-sessions-a` in the main checkout (`beacon`), PR review. The Plan PR (#236 Plan: fresh sessions per PR, hand-off prompts and Prime check-ins https://github.com/kyleboehlen/beacon/pull/236) and the architecture report's Rider fix (#237 Open the architecture report in Rider, not the browser https://github.com/kyleboehlen/beacon/pull/237) are merged. Step 1 is committed (`72f2eb9`); its real-use checks and verifier passed. `beacon-code-review` found nothing blocking; the fixes the user accepted (plan wording, the `where` doc, two script comments) are being committed.
+- **Next action:** commit the review fixes, stamp with `push-ready.sh`, push and open PR A.
+- **Waiting on the user:** the commit approval for the review fixes, then the push question.
 - **Decisions:**
-  - `where` with extra arguments prints usage and exits 2, like the other commands. "Always exits 0" means in every checkout, when it's called as `where`.
-  - `where` answers for the checkout its own copy lives in, so step 15's hook calls the slot's own `worktree.sh` (`$CLAUDE_PROJECT_DIR`), never main's (verifier, step 1).
+  - The verifier's step 1 finding that `where` answers for its own copy's checkout is written into Decisions (`worktree.sh where`) and step 15's Goal.
+  - Close-out doesn't copy the prompt to the clipboard; a slash command can't be chained after `/clear` either, so the prompt stays alone in a code block (user, 2026-12-31).
+  - Review findings waived by the user: renaming `checkout_slot` to `checkout_kind` (it already returned `main`), and plan 129's "four commands" (a finished plan).
 - **Promises to other lanes:** the ownership exception in roadmap.md's Lanes section.
 - **After this PR merges:** PR B: type `/clear`, then `/execute-plan .aiassistant/plans/235-fresh-sessions.md`.

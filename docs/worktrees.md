@@ -89,9 +89,10 @@ backend, Storybook and Mailpit URLs.
 ## `worktree.sh where`
 
 Prints one line, `<kind> <main checkout path>`, for the checkout the script belongs to. The kind is `main`, the slot's
-name (such as `alpha`), or `other` for a linked worktree that isn't a slot. It exits 0 in every checkout, so scripts
-and hooks can call it anywhere and decide from the kind; unlike `env`, it doesn't refuse in a non-slot worktree. It
-answers for the checkout its own copy lives in, not the current folder, so call that checkout's `worktree.sh`.
+name (such as `alpha`), or `other` for a linked worktree that isn't a slot. Called with no other arguments, it exits 0
+in every checkout, so scripts and hooks can call it anywhere and decide from the kind; unlike `env`, it doesn't refuse
+in a non-slot worktree. It answers for the checkout its own copy lives in, not the current folder, so call that
+checkout's `worktree.sh`.
 
 ## Limits
 

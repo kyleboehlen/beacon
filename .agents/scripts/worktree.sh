@@ -9,7 +9,8 @@
 set -euo pipefail
 
 # The slot table. A slot's index is its position in this list (alpha is 1), and its host ports are main's
-# plus 100 times its index (alpha 5273, bravo 5373, ...). Add a slot by appending its name.
+# plus 100 times its index (alpha 5273, bravo 5373, ...). Add a slot by appending its name
+# (never main or other: checkout_slot and `where` use those for the main checkout and non-slot worktrees).
 slot_names="alpha bravo charlie delta echo"
 
 usage() {
@@ -19,7 +20,7 @@ Usage: .agents/scripts/worktree.sh <command>
   init <slot>     create ../beacon-<slot> on a detached master, with its own settings
   destroy <slot>  stop the slot's stack, delete its volumes and remove the worktree
   status          list main and each initialized slot: branch, whether its stack runs, and its URLs
-  where           print "<kind> <main checkout path>": kind is main, this slot's name, or other
+  where           print "<kind> <main checkout path>": kind is main, the slot's name, or other
 Slots: $slot_names. See docs/worktrees.md.
 USAGE
 }
