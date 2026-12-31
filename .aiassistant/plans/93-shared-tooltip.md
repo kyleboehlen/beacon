@@ -406,16 +406,18 @@ Whole plan (checked on the last PR):
 - `TechLevelTree` accessibility, and whether it leaves Preline → #100. Tech tree findings made while executing this plan are added there as comments
 
 ## Session handoff
-- **Where:** PR C, branch `93-shared-tooltip-c` in `beacon-charlie`. Merged: PR A (steps 1–6), [#93 Shared accessible Tooltip](https://github.com/kyleboehlen/beacon/pull/221), and PR B (steps 7–10), [#93 InfoTooltip, Ruletip and InfoRuletip](https://github.com/kyleboehlen/beacon/pull/232). Step 11 is committed as `ceb4574`. Step 12 is built and waits for its commit
-- **Next action:** step 13. The user approved a preview of it: the text, "Coming soon", then the rulebook link as a full-width row like `Ruletip`'s
+- **Where:** PR C, branch `93-shared-tooltip-c` in `beacon-charlie`. Merged: PR A (steps 1–6), [#93 Shared accessible Tooltip](https://github.com/kyleboehlen/beacon/pull/221), and PR B (steps 7–10), [#93 InfoTooltip, Ruletip and InfoRuletip](https://github.com/kyleboehlen/beacon/pull/232). Step 11 is committed as `ceb4574`. Step 12 is committed as `14612fa`. Step 13 is built and waits for its manual test and commit
+- **Next action:** the end-of-plan architecture scan and `beacon-code-review`, then the ready stamp, the push and the PR
 - **Left alone on purpose in PR B's review:** the popup's font in a monospace area, and repeated test setup and prop comments
 - **After PR C merges:** stop. Don't start another plan or ticket. Leave the worktree clean and tell beacon prime this lane is paused, because prime is replacing the worktree slots with renamed ones
-- **Waiting on the user:** the commit of step 12
+- **Waiting on the user:** step 13's manual test and commit, and whether to comment on #191 that `InfoPanel.vue` is gone
 - **Decisions since planning:**
+  - The splash page's tooltip shows the text, "Coming soon", then the rulebook link as a full-width row like `Ruletip`'s. The link says "Master Rulebook", not "Rule reference". The user approved a preview of it
+  - The splash page ignores repeats of a held key, so holding Escape closes the tooltip without opening the dashboard
   - `InfoButton` is a white outline icon, the same one as the splash page's. The user picked it over one that fills in while open and a cyan one
   - `Ruletip` shows the notes, a thin divider, then the rulebook link with a new-tab icon. The user picked it over a plain link under the notes and a link above them
   - The specs find elements by role or tag, not `data-testid`. The user chose this, and `testing-conventions.md` now says so
-  - The end-of-plan architecture scan is triaged. Fixed: popup text styles, `page` required on both ruletips, `RuleReferenceLink`'s unused `label` prop, and the `data-testid` rule. Left alone: the helper lines repeated in three specs
+  - The architecture scan done on PR B is triaged; PR C gets its own, for its changes only. Fixed: popup text styles, `page` required on both ruletips, `RuleReferenceLink`'s unused `label` prop, and the `data-testid` rule. Left alone: the helper lines repeated in three specs
   - A tooltip opened by focus stays open while the whole window loses focus, so opening a link in a new tab doesn't lose the user's place
   - Safari doesn't focus a button on click, and hides the focus ring when a script moves focus after a click. A tablist that uses the tooltip has to focus the clicked tab itself and pass `focusVisible: true` when an arrow key moves focus, as the `OnUnavailableTab` story does. `TabsNav` does neither yet
   - The `placement` prop is now `preferredPlacement`, because the popup moves when it doesn't fit

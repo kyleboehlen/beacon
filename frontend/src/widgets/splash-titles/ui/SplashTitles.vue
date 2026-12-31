@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { InfoPanel } from '@/features/info-panel'
+import { InfoTooltip } from '@/shared/ui/info-tooltip'
+import { RuleReferenceLink } from '@/shared/ui/rule-reference-link'
 import { StarryBackground } from '@/shared/ui/starry-background'
 import { Icon } from '@iconify/vue'
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
-const showInfo = ref(false)
 
 const handleKeyPress = (event: KeyboardEvent) => {
+  // A held key repeats. Escape closes the info tooltip on the first press, and its repeats must not
+  // open the dashboard.
+  if (event.repeat) return
+
   // A modifier on its own doesn't count as "any key". Neither does Tab, or the keyboard could never
   // reach the info button.
   if (
@@ -21,23 +25,11 @@ const handleKeyPress = (event: KeyboardEvent) => {
     return
   }
 
-  // Don't navigate if info panel is open and user presses Escape
-  if (showInfo.value && event.key === 'Escape') {
-    showInfo.value = false
-    return
-  }
-
-  // Don't navigate if info panel interaction
-  if (showInfo.value) {
-    return
-  }
-
   // Navigate to the dashboard view (DashboardPage)
   router.push({ name: 'dashboard' })
 }
 
 const handleClick = () => {
-  if (showInfo.value) return
   router.push({ name: 'dashboard' })
 }
 
@@ -67,7 +59,40 @@ onUnmounted(() => {
         Press any key or click to continue...
       </button>
 
-      <InfoPanel v-model="showInfo" />
+      <!--
+        Keys pressed on the info button or its link must not count as "any key", so they stop here,
+        before the listener on `window`. The tooltip still gets Escape, because it catches the key
+        earlier.
+        The `tabindex` lets a click on the popup's text move focus here. Otherwise focus would go to
+        the page, and the next key, such as the "c" of Cmd+C, would open the dashboard. Tab never
+        stops here, so it needs no focus ring.
+      -->
+      <div class="mt-5 focus:outline-hidden" tabindex="-1" @keydown.stop>
+        <InfoTooltip label="About B.E.A.C.O.N." interactive preferred-placement="bottom">
+          <div class="space-y-3">
+            <p>
+              <strong class="text-white/90">B.E.A.C.O.N.</strong> is a digital companion app for
+              <em>Space Empires: All Good Things</em>. It can be used for simply tracking
+              bookkeeping with the physical game, or virtually playing the entire game. It isn't
+              meant to be a complete replacement for all of the physical game pieces, and is still
+              meant to be played with friends in person.
+            </p>
+            <p class="text-white/60 italic">Coming soon: Interactive Rules Tutorial</p>
+          </div>
+          <!--
+            Laid out like the link in `Ruletip`, which explains the margins. It has its own label,
+            because the built-in one calls the whole rulebook a "Rule reference".
+          -->
+          <RuleReferenceLink
+            reference-number="Master Rulebook"
+            aria-label="Master Rulebook - opens PDF in new tab"
+            class="-mx-3 mt-2 -mb-2 flex min-h-11 items-center justify-between gap-4 border-t border-white/20 px-3"
+          >
+            Master Rulebook
+            <Icon icon="mdi:open-in-new" class="size-4 shrink-0" aria-hidden="true" />
+          </RuleReferenceLink>
+        </InfoTooltip>
+      </div>
     </div>
   </div>
 </template>
