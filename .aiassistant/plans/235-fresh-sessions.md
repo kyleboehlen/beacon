@@ -1,7 +1,7 @@
 # Plan: Start a fresh session after every PR, with a hand-off prompt, and let Prime restart without losing anything (#235)
 
 ## Goal
-After each merged PR, every session starts fresh with `/clear` and still loses nothing. Before a PR merges, its plan's handoff says what comes next. After the merge, close-out gives the user the exact prompt to type after `/clear`: `/execute-plan <plan>` for the next PR, or the next ticket in the lane. `/implementation-plan` picks up a plan another session started instead of starting over. A cleared or new session in a slot checks in with Prime on its own. Prime keeps everything it knows in a gitignored state file, so `/clear` and `/prime-orch` can restart it at any time. The steps that come after a merge, and the steps for triaging a review, are each written in one place that the other docs point to.
+After each merged PR, every session starts fresh with `/clear` and still loses nothing. Before a PR merges, its plan's handoff says what comes next. After the merge, close-out gives the user the exact prompt to type after `/clear`: `/execute-plan <plan>` for the next PR, or the next ticket in the lane. `/implementation-plan` picks up a plan another session started instead of starting over. A cleared or new session in a slot checks in with Prime on its own. Prime keeps everything it knows in a gitignored state file, so `/clear` and `/prime-orch` can restart it at any time. The steps that come after a merge, and the steps for triaging a review, are each written in one place that the other docs point to. Since every checkout has its own ports, `/ports` opens a pane listing this checkout's dev URLs (`Storybook: http://localhost:6006`), closed with Esc.
 
 ## Links
 - Issue: Start a fresh session after every PR, with a hand-off prompt, and let Prime restart without losing anything https://github.com/kyleboehlen/beacon/issues/235
@@ -39,6 +39,11 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
 - **Replies to check-ins:** Prime records every check-in, but replies only when the watch list or a promise has something for that slot. The issue says Prime always replies; the user chose this instead, to save a message per session (user, 2026-12-30).
 - **Restart triggers for Prime:** after one of Prime's own PRs merges (close-out's prompt, above), after a big coordination event (such as the rename), and after a compaction.
 - **Prime owns tickets outside the lanes:** #235 is Prime's own ticket, with a branch for each PR like any lane's ticket. `/prime-orch`'s role is the one place that says so. WORKFLOW's Prime bullet points to it and stops saying "always on master".
+- **`/ports`:** added to #235 by the user during PR A (2026-12-31), as PR E after D. It isn't in the issue's text.
+  - It's a Claude Code mod (a plugin Claude Code runs itself), not a skill: a skill's answer is a model turn in the chat, and a mod opens a pane at once, with no model involved. The pane opens with `closeOnEscape: true`.
+  - The mod draws what `worktree.sh ports` prints and works out no port itself, so the ports stay in the script's slot table alone.
+  - It lives, committed, in `.agents/skills/ports/`. Claude Code loads a plugin from the project's `.claude/skills/<name>/` (a symlink to `.agents/skills/`) by itself, so every checkout has it and each shows its own ports. That loading is from the plugin docs, not yet tried here: step 18 checks it first and stops if it doesn't hold.
+  - `ports` refuses in a linked worktree that isn't a slot, as `env` does: no stack can run there.
 - No ADR. Each decision lives in the skill or script it governs.
 
 ## Docs to update
@@ -75,6 +80,10 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
 | `WORKFLOW.md` | "The sessions", the Lanes bullet: a new or cleared slot session checks in with Prime | 15 |
 | `.agents/DOCS-INDEX.md` | WORKFLOW's "Governs" cell mentions the sessions and the check-in (only if the Docs axis finds it out of date) | 15 |
 | `.agents/skills/prime-orch/SKILL.md` | How Prime handles a check-in | 16 |
+| `docs/worktrees.md` | Documents `worktree.sh ports`, what it prints and where it refuses | 17 |
+| `.agents/skills/ports/README.md` | New: what the `/ports` mod does, that it draws `worktree.sh ports`, and how to check it | 18 |
+| `.agents/DOCS-INDEX.md` | Lists the mod's README (its re-scan of `*README.md` would find it) | 18 |
+| `docs/worktrees.md` | "Working in a slot", the Browser bullet: `/ports` lists the slot's URLs | 18 |
 
 ## Accessibility requirements
 N/A: no step touches a `.vue` file.
@@ -89,9 +98,10 @@ Smallest possible PRs, in merge order. Each one merges to `master` on its own an
 | B — One close-out, one triage, fixed handoff labels, real-use checks in the template (docs only, no behavior change) | 2–5 | `235-fresh-sessions-b` | A | standard |
 | C — Hand-off prompts and resuming plans | 6–10 | `235-fresh-sessions-c` | B | standard |
 | D — `/prime-orch`, pauses and the check-in | 11–16 | `235-fresh-sessions-d` | C | standard |
+| E — `worktree.sh ports` and a `/ports` pane | 17–18 | `235-fresh-sessions-e` | D | standard |
 
 ## Steps
-Smallest possible commits: one behavior or one refactor move per step. No test container covers scripts, skills or hooks. Every step still leaves every required container green. The session runs every real-use check itself. Only typing `/clear` is left to the user, in steps 11, 13 and 15, because a session can't clear itself.
+Smallest possible commits: one behavior or one refactor move per step. No test container covers scripts, skills, hooks or mods. Every step still leaves every required container green. The session runs every real-use check itself. Only typing `/clear` is left to the user, in steps 11, 13 and 15, because a session can't clear itself, and in step 18 typing `/ports` and pressing Esc, because a session can't type into its own interface.
 
 ### Step 1 — `worktree.sh where` (PR A)
 **Goal:** `.agents/scripts/worktree.sh where` prints `<kind> <main checkout path>` on one line and exits 0 in every checkout (extra arguments print usage and exit 2). The kind is `main`, the slot's name, or `other` for a linked worktree that isn't a slot.
@@ -297,7 +307,8 @@ Step 12 adds the pause case. WORKFLOW gets the one rule that sums it up: a sessi
 
 **Real-use checks (session):** before PR C's stamp, walk the new Close-out against this plan for each row:
 - after PR C merges → `/execute-plan .aiassistant/plans/235-fresh-sessions.md`;
-- after PR D, the last PR of a ticket outside the lanes → no `/execute-plan` (step 14 adds `/prime-orch`);
+- after PR D, with PR E left → `/execute-plan .aiassistant/plans/235-fresh-sessions.md`;
+- after PR E, the last PR of a ticket outside the lanes → no `/execute-plan` (step 14 adds `/prime-orch`);
 - after the last PR of a lane's ticket, using delta's lane as the example → its next ticket's prompt.
 
 **Manual tests (user):** none.
@@ -579,6 +590,81 @@ Then validate `.claude/settings.json` with `jq`.
 
 **Suggested commit message:** #235 Prime records each check-in and replies only when it has something
 
+### Step 17 — `worktree.sh ports` (PR E)
+**Goal:** `.agents/scripts/worktree.sh ports` prints this checkout's dev URLs, one `<resource>: <link>` line each, in this order:
+- `Frontend: http://localhost:<port>`
+- `Backend: http://localhost:<port>`
+- `Storybook: http://localhost:<port>`
+- `Mailpit: http://localhost:<port>`
+- `Mongo: mongodb://localhost:<port>`
+
+The ports come from `slot_port`, so main gets its own and a slot gets its slot's. In a linked worktree that isn't a slot, it refuses with `env`'s message and exits 1. Extra arguments print usage and exit 2, like the other commands.
+
+**Files:** `.agents/scripts/worktree.sh` (a `ports` command in `usage()` and the `case`), `docs/worktrees.md`
+
+**Seams (pre-agreed):**
+- The `ports` command's output lines. Catches a wrong port, resource or order in each checkout type. Misses how the pane draws them (step 18).
+
+**Automated tests** (one line per container):
+- `beacon-vitest`: N/A (no frontend change)
+- `beacon-xunit`: N/A (no backend change)
+- `beacon-http-test-dev`: N/A (no endpoint change)
+- `beacon-playwright`: N/A (no user flow changes)
+
+**Error codes:** N/A
+
+**Accessibility:** N/A
+
+**Docs:** `docs/worktrees.md`
+
+**Real-use checks (session):** run `ports`:
+- in the main checkout → main's five URLs, the same ports as `status` and the slot table in `docs/worktrees.md`;
+- in a slot, from a copy in its gitignored `.scratch/` (as in step 1) → that slot's ports from the table;
+- in a throwaway `git worktree add` folder that isn't a slot → `env`'s refusal, exit 1.
+
+Open the frontend, backend, Storybook and Mailpit URLs main prints with `curl` and check each answers.
+
+**Manual tests (user):** none.
+
+**Suggested commit message:** #235 Add worktree.sh ports: this checkout's dev URLs
+
+### Step 18 — `/ports` opens a pane of this checkout's URLs (PR E)
+**Goal:** a Claude Code mod in `.agents/skills/ports/` registers `/ports`. Running it opens a pane titled "Ports" with `focus: true` and `closeOnEscape: true`, which runs this checkout's own `worktree.sh ports` (the session's project folder) and draws each line it prints as a row. If the script fails, the pane shows its error instead. No model turn runs.
+
+Before writing the mod, check that Claude Code loads a plugin from the project's `.claude/skills/<name>/`: add only `.claude-plugin/plugin.json` and `hooks/hooks.json` with a module that registers the command, and check the session lists `/ports`. If it doesn't load, stop and bring it to the user before going on: the mod's home is then a decision for them.
+
+**Files:**
+- `.agents/skills/ports/.claude-plugin/plugin.json`, `hooks/hooks.json`, `hooks/register.tsx`: the mod
+- `.agents/skills/ports/hooks/register.test.tsx`: its test
+- `.agents/skills/ports/README.md`: what it does, that it draws `worktree.sh ports` and works out no port itself, and how to check it
+- `.agents/DOCS-INDEX.md`: lists the README
+- `docs/worktrees.md`: the "Working in a slot" Browser bullet points to `/ports`
+
+**Seams (pre-agreed):**
+- The pane's drawn rows, from the `ui.render` hook for the pane. Catches rows that differ from the script's output, and a script failure that draws nothing. Misses ports the script gets wrong (step 17).
+- `/ports`'s `command.run` hook. Catches a command that doesn't open the pane, or opens it without Esc closing it.
+
+**Automated tests** (one line per container):
+- `beacon-vitest`: N/A (no frontend change)
+- `beacon-xunit`: N/A (no backend change)
+- `beacon-http-test-dev`: N/A (no endpoint change)
+- `beacon-playwright`: N/A (no user flow changes)
+- Outside the containers, `register.test.tsx` runs with `claude plugin test .agents/skills/ports`: `/ports` opens the pane with `closeOnEscape`, the pane draws one row per line of the script's output, and a failing script draws its error.
+
+**Error codes:** N/A
+
+**Accessibility:** N/A (no `.vue` changes; the pane is Claude Code's own UI)
+
+**Docs:** `.agents/skills/ports/README.md`, `.agents/DOCS-INDEX.md`, `docs/worktrees.md`
+
+**Real-use checks (session):** `claude plugin validate .agents/skills/ports` reports nothing refused, the type-check passes, and `claude plugin test .agents/skills/ports` passes.
+
+**Manual tests (user):**
+1. **Do:** in Prime's terminal (`~/RiderProjects/beacon`), type `/ports` → **Expect:** a pane with main's five URLs (Storybook `http://localhost:6006`), with no reply from Claude. Press Esc → **Expect:** the pane closes.
+2. **Do:** the session switches the paused charlie slot to the local PR E branch (`git -C ~/RiderProjects/beacon-charlie switch --detach 235-fresh-sessions-e`). In charlie's session, type `/ports` → **Expect:** charlie's URLs (Storybook `http://localhost:6306`). Afterwards the session switches charlie back to its branch.
+
+**Suggested commit message:** #235 /ports opens a pane of this checkout's dev URLs
+
 ## Definition of done
 Per PR:
 - [ ] Every test container marked required in `.agents/DOCS-INDEX.md` (Test strategies) passes
@@ -597,9 +683,9 @@ Whole plan (checked on the last PR):
 - One slot list → #216 (the rename)
 
 ## Session handoff
-- **Where:** PR A, branch `235-fresh-sessions-a` in the main checkout (`beacon`), PR review. The Plan PR (#236 Plan: fresh sessions per PR, hand-off prompts and Prime check-ins https://github.com/kyleboehlen/beacon/pull/236) and the architecture report's Rider fix (#237 Open the architecture report in Rider, not the browser https://github.com/kyleboehlen/beacon/pull/237) are merged. Step 1 is committed (`72f2eb9`); its real-use checks and verifier passed. `beacon-code-review` found nothing blocking; the fixes the user accepted (plan wording, the `where` doc, two script comments) are being committed.
-- **Next action:** commit the review fixes, stamp with `push-ready.sh`, push and open PR A.
-- **Waiting on the user:** the commit approval for the review fixes, then the push question.
+- **Where:** PR A, branch `235-fresh-sessions-a` in the main checkout (`beacon`), PR review. The Plan PR (#236 Plan: fresh sessions per PR, hand-off prompts and Prime check-ins https://github.com/kyleboehlen/beacon/pull/236) and the architecture report's Rider fix (#237 Open the architecture report in Rider, not the browser https://github.com/kyleboehlen/beacon/pull/237) are merged. Step 1 is committed (`72f2eb9`); its real-use checks and verifier passed. `beacon-code-review` found nothing blocking, and the fixes the user accepted are committed (`4822eaf`). The user then added `/ports` to the plan as PR E (steps 17–18); that plan edit is being committed.
+- **Next action:** commit the PR E plan edit, review it with `beacon-code-review` (it's a new change since the last review), stamp with `push-ready.sh`, push and open PR A.
+- **Waiting on the user:** the commit approval for the PR E plan edit, then the push question.
 - **Decisions:**
   - The verifier's step 1 finding that `where` answers for its own copy's checkout is written into Decisions (`worktree.sh where`) and step 15's Goal.
   - Close-out doesn't copy the prompt to the clipboard; a slash command can't be chained after `/clear` either, so the prompt stays alone in a code block (user, 2026-12-31).
