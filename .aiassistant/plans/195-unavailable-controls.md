@@ -40,7 +40,7 @@ econ round buttons use) and `IconButton` (icon-only).
   - `unavailableAttributes(unavailable: boolean)` returns the attributes to bind on the control's element. Until step 9
     it returns exactly today's `ClippedButton` markup, so PRs A and B change nothing for players: native `disabled`, and
     `aria-disabled` as `"true"` or `"false"`. From step 9 it returns `aria-disabled="true"` while unavailable and no
-    `aria-disabled` at all while available, and never native `disabled`. (Between steps 8 and 9 the Menu button shows
+    `aria-disabled` at all while available, and never native `disabled`. (Until step 9, Settings from step 7 and Menu from step 8 show
     `aria-disabled="false"`, which screen readers treat as available.)
   - `guardWhenUnavailable(unavailable: () => boolean, handler)` returns a click handler that, while the control is
     unavailable, calls `preventDefault()` (so a submit button doesn't submit) and doesn't call `handler`.
@@ -100,16 +100,22 @@ econ round buttons use) and `IconButton` (icon-only).
   16, and #137 PR D for the wizard). What a screen reader hears is also tested in Playwright, through Chrome's
   accessibility tree (`toBeDisabled()`, which accepts `aria-disabled`, and `toHaveAccessibleDescription()`), instead of a
   manual VoiceOver check: the user has no screen reader. Playwright waits for an element to be enabled before a click
-  and counts `aria-disabled` as disabled, so clicks on unavailable controls use `click({ force: true })`. Step 12 writes
-  that into `.aiassistant/rules/testing-conventions.md` (Playwright → Patterns), the one place Playwright conventions
-  are defined, and points #137 PR D step 13 at it.
+  and counts `aria-disabled` as disabled, so a plain `click()` on an unavailable control waits until it times out.
+  `click({ force: true })` fails lint (the e2e config's `playwright/no-force-option` warns, and the push stamp allows no
+  warnings), so clicks on unavailable controls use `locator.dispatchEvent('click')`, which fires a click event straight
+  at the element. Step 12 writes that into `.aiassistant/rules/testing-conventions.md` (Playwright → Patterns), the one
+  place Playwright conventions are defined, and points #137 PR D step 13 at it.
 - The real-browser checks for the wizard's Previous button (step 9) and the rule switch (step 13) are #137 PR D's
   steps 12 and 13, which PR C unblocks. This plan doesn't write them too: that would make two specs for the same flow.
 - A started scenario is a Playwright setup project, `frontend/e2e/scenario-started.setup.ts` (step 4), as
   `testing-conventions.md` asks: later tests (step 15) start from its saved state instead of starting a scenario again.
-  It saves only the game, not which panel is open, so a test from it opens on Dashboard. Step 4 updates #137's plan so
-  its PR D builds on it: the `e2e/.auth/` gitignore and the config's setup project already exist, and
-  `rules-wizard.setup.ts` depends on `scenario-started` instead of starting its own scenario.
+  It saves only the game, not which panel is open, so a test from it opens on Dashboard. In `playwright.config.ts` it's
+  its own project, `scenario-started` (matching only that file), and the `chromium` project lists it in
+  `dependencies`. A spec applies the saved state with `test.use({ storageState })` inside its own `describe`, so the
+  file's other tests start fresh. Step 4 updates #137's plan so its PR D builds on it: the `e2e/.auth/` gitignore
+  already exists; `rules-wizard.setup.ts` gets its own project with `dependencies: ['scenario-started']`, clicks
+  Settings first, and doesn't start its own scenario; and #137's own entries documenting saved state in
+  `playwright.md` go, so there's no second copy.
 - How things look is checked by me, not handed to the user: for each step that could change a look, I take before and
   after screenshots of the running app (and Storybook) in a Playwright container and show them to the user. No step
   has a manual test.
@@ -124,10 +130,11 @@ econ round buttons use) and `IconButton` (icon-only).
 | `DESIGN.md` | `BasicButton` becomes `ClippedButton` wherever it names the clipped button | 1 |
 | `.agents/commands/accessibility.md` (Keyboard) | "Custom components handle Enter and Space for activation" covers only controls that aren't `<button>`s; a `<button>` gets both from the browser | 4 |
 | `.aiassistant/rules/testing-conventions.md` (Playwright, File Naming) | Setup projects are `<stage>.setup.ts`, next to the `<page-or-flow>.spec.ts` files | 4 |
-| `.agents/commands/playwright.md` | Saved state: setup projects save to `frontend/e2e/.auth/` (gitignored), and a spec applies one with `test.use({ storageState })` in its own `describe` so the file's fresh-page tests stay fresh | 4 |
-| `.aiassistant/plans/137-playwright-required.md` (steps 10 and 11) | The `e2e/.auth/` gitignore and the config's setup project already exist; `rules-wizard.setup.ts` depends on `scenario-started` instead of starting its own scenario | 4 |
+| `.aiassistant/rules/testing-conventions.md` (Playwright → Patterns) | Each setup stage is its own Playwright project that later projects list in `dependencies`; a spec applies saved state with `test.use({ storageState })` inside its own `describe`, so the file's other tests start fresh | 4 |
+| `.agents/commands/playwright.md` | Where saved state lives: `frontend/e2e/.auth/`, gitignored | 4 |
+| `.aiassistant/plans/137-playwright-required.md` (steps 10 and 11, its Docs table) | The `e2e/.auth/` gitignore already exists; `rules-wizard.setup.ts` gets its own project with `dependencies: ['scenario-started']`, clicks Settings first and doesn't start its own scenario; its `playwright.md` saved-state entries go | 4 |
 | `.agents/commands/accessibility.md` (Established Patterns) | Buttons get their unavailable behavior from `frontend/src/shared/lib/utils/unavailable.ts` | 5 |
-| `frontend/src/shared/lib/utils/README.md` | A short line: `unavailable.ts` holds what "unavailable" does to a control; the rule itself is in `accessibility.md` | 5 |
+| `frontend/src/shared/lib/utils/README.md` | Retitled "Shared utilities", with today's Tailwind text as its own section, plus an `unavailable.ts` section: it holds what "unavailable" does to a control, and the rule itself is in `accessibility.md` | 5 |
 | `DESIGN.md` (Shape, Exceptions today, known failures) | Two button shapes: `ClippedButton` for the console's main actions (with the white hover line), the rounded `BasicButton` for everyday actions inside a panel (a lighter fill on hover). The `EconPanel` exception goes. The "Econ panel" known-failures row is split: the buttons' height (about 40px) moves to a `BasicButton` row, and the inputs' borders and height stay under Econ panel | 6 |
 | `.agents/commands/accessibility.md` (Established Patterns) | Adds the rounded `BasicButton` | 6 |
 | `DESIGN.md` (Shape, Glow) | `IconButton` is a third shape (a bare icon), and its focus glow is listed among the glows that stay | 7 |
@@ -139,7 +146,7 @@ econ round buttons use) and `IconButton` (icon-only).
 | `frontend/src/shared/ui/tooltip/Tooltip.vue` (header comment) | A Tooltip with no content says nothing | 10 |
 | `frontend/src/shared/ui/tooltip/Tooltip.vue` (header comment) | "Don't wrap anything that has its own click action" allows wrapping through `UnavailableTooltip`, which gives an available control no popup; the two wrapping rules: always render the Tooltip (never switch between wrapping and not), and a wrapping component sets `inheritAttrs: false` and binds `$attrs` on its element | 11 |
 | `.agents/commands/accessibility.md` (ARIA Attributes) | When the reason is known, `UnavailableTooltip` shows it | 11 |
-| `.aiassistant/rules/testing-conventions.md` (Playwright → Patterns) | Clicks on an unavailable (`aria-disabled`) control use `click({ force: true })`, because Playwright waits for it to be enabled | 12 |
+| `.aiassistant/rules/testing-conventions.md` (Playwright → Patterns) | Clicks on an unavailable (`aria-disabled`) control use `locator.dispatchEvent('click')`: a plain `click()` waits for it to be enabled, and `force: true` fails lint | 12 |
 | `.aiassistant/plans/137-playwright-required.md` (step 13) | Its clicks on the unavailable switch follow that pattern | 12 |
 | `.agents/commands/accessibility.md` (ARIA Attributes, Established Patterns) | The rule switch exception goes; the BooleanRule line adds the unavailable switch | 13 |
 | `.agents/commands/accessibility.md` (ARIA Attributes, Established Patterns) | The tabs exception goes; the TabsNav line: arrow keys reach unavailable tabs without opening them, and the roving tab stop follows focus | 15 |
@@ -273,7 +280,7 @@ Smallest possible commits: one behavior or one refactor move per step. PRs A and
 **Files:**
 - `frontend/src/shared/ui/clipped-button/ClippedButton.vue` and `ClippedButton.spec.ts`.
 - New: `frontend/e2e/scenario-started.setup.ts`.
-- `frontend/playwright.config.ts` (a setup project for it) and `frontend/.gitignore` (`e2e/.auth/`).
+- `frontend/playwright.config.ts` (a `scenario-started` project matching only that file, listed in the `chromium` project's `dependencies`) and `frontend/.gitignore` (`e2e/.auth/`).
 - `.agents/commands/accessibility.md`, `.agents/commands/playwright.md`, `.aiassistant/rules/testing-conventions.md` and `.aiassistant/plans/137-playwright-required.md`.
 
 **Seams (pre-agreed):**
@@ -292,9 +299,9 @@ Smallest possible commits: one behavior or one refactor move per step. PRs A and
 
 **Docs:**
 - `accessibility.md` (Keyboard): the Enter and Space line covers only controls that aren't `<button>`s.
-- `testing-conventions.md` (Playwright, File Naming): `<stage>.setup.ts`.
-- `playwright.md`: where saved state goes and how a spec applies it (`test.use` in its own `describe`).
-- `137-playwright-required.md` steps 10 and 11: build on `scenario-started`, the gitignore and the setup project.
+- `testing-conventions.md` (Playwright): File Naming adds `<stage>.setup.ts`; Patterns adds one project per setup stage and `test.use({ storageState })` inside a spec's own `describe`.
+- `playwright.md`: saved state lives in `frontend/e2e/.auth/`, gitignored.
+- `137-playwright-required.md` steps 10 and 11 and its Docs table: build on `scenario-started`, as in Decisions.
 
 **Manual tests (user):** none.
 
@@ -331,7 +338,7 @@ Smallest possible commits: one behavior or one refactor move per step. PRs A and
 
 **Docs:**
 - `accessibility.md` (Established Patterns): buttons get their unavailable behavior from the shared functions.
-- `shared/lib/utils/README.md`: a line pointing to `unavailable.ts` and to the rule in `accessibility.md`.
+- `shared/lib/utils/README.md`: retitled "Shared utilities", the Tailwind text kept as a section, and an `unavailable.ts` section pointing to the rule in `accessibility.md`.
 
 **Manual tests (user):** none.
 
@@ -577,14 +584,14 @@ In the app this covers Initiate New Scenario, the wizard's Previous button and t
 - `beacon-playwright`: `frontend/e2e/unavailable-controls.spec.ts`, on a fresh page:
   - Tab reaches the Settings button (`toBeFocused()`).
   - It's `toBeDisabled()`, with `toHaveAccessibleDescription('Start a scenario first')`.
-  - Enter, Space and `click({ force: true })` on it leave Settings closed.
+  - Enter, Space and `dispatchEvent('click')` on it leave Settings closed.
 
 **Error codes:** N/A
 
 **Accessibility:** "When a reason is known", for `IconButton`.
 
 **Docs:**
-- `testing-conventions.md` (Playwright → Patterns): clicks on an unavailable control use `click({ force: true })`.
+- `testing-conventions.md` (Playwright → Patterns): clicks on an unavailable control use `locator.dispatchEvent('click')`.
 - `137-playwright-required.md` step 13: its clicks on the unavailable switch follow that pattern.
 
 **Manual tests (user):** none. I take a screenshot of the "Start a scenario first" tooltip on the Settings icon (hovered, and focused by keyboard) and show it.
@@ -615,7 +622,7 @@ In the app this covers Initiate New Scenario, the wizard's Previous button and t
   - Its `aria-describedby` still points to its message ("Incompatible with X" or "Requires X").
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
-- `beacon-playwright`: N/A here. #137 PR D step 13 checks it in a real browser, with `click({ force: true })`.
+- `beacon-playwright`: N/A here. #137 PR D step 13 checks it in a real browser, clicking with `dispatchEvent('click')`.
 
 **Error codes:** N/A
 
@@ -664,7 +671,7 @@ This is one step on purpose: none of these parts makes a difference a player can
 
 **Files:**
 - `frontend/src/shared/ui/tabs-nav/TabsNav.vue`, `TabsNav.spec.ts` and `TabsNav.stories.ts`.
-- `frontend/e2e/unavailable-controls.spec.ts` and `frontend/playwright.config.ts` (the spec depends on the `scenario-started` setup project).
+- `frontend/e2e/unavailable-controls.spec.ts` (the `chromium` project already depends on `scenario-started` from step 4).
 - `.agents/commands/accessibility.md`.
 
 **Seams (pre-agreed):**
@@ -722,7 +729,7 @@ This is one step on purpose: none of these parts makes a difference a player can
 - `beacon-playwright`: in `frontend/e2e/unavailable-controls.spec.ts`, on a fresh page:
   - Focus the Dashboard tab and press ArrowRight.
   - The Econ tab is focused, `toBeDisabled()`, has `aria-selected="false"` and `toHaveAccessibleDescription('Start a scenario first')`.
-  - Enter, Space and `click({ force: true })` on it leave the dashboard panel shown.
+  - Enter, Space and `dispatchEvent('click')` on it leave the dashboard panel shown.
 
 **Error codes:** N/A
 
