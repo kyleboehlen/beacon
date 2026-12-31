@@ -24,6 +24,21 @@ export const Default: Story = {
   }),
 }
 
+// Opens below, for a button that sits under something the popup shouldn't cover
+export const OpensBelow: Story = {
+  render: () => ({
+    components: { InfoTooltip },
+    template: `
+      <div class="bg-black p-24 flex flex-col items-center gap-2 text-white/80">
+        <span>Maintenance: 12 CP</span>
+        <InfoTooltip label="About maintenance" preferred-placement="bottom">
+          What your ships cost to keep each round.
+        </InfoTooltip>
+      </div>
+    `,
+  }),
+}
+
 // Tab goes from the button to the link in its popup
 export const Interactive: Story = {
   render: () => ({

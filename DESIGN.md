@@ -78,7 +78,6 @@ WCAG 2.1 AA wins over anything else in this file. The checklist is `.agents/comm
 
 | Where | Problem |
 |---|---|
-| Title page info panel | The "Coming soon" note is `white/40` (about 3.7:1) |
 | Rules summary | Rules that are off are `white/40` (about 3.8:1) |
 | Tech tree levels | White numbers on purchased levels are below 4.5:1 in 10 of the 13 palette colors (2.4:1 on yellow). The borders of levels you can buy are below 3:1 in 11 of 13 (1.8:1 on violet and red). The buttons are 24px |
 | Tech tree info icon | It is `white/30` (about 2.6:1) and 14px wide; focus only brightens it |
@@ -86,7 +85,6 @@ WCAG 2.1 AA wins over anything else in this file. The checklist is `.agents/comm
 | Wizard steps | Completed steps, which can be pressed, are 28px high |
 | Attention dot, toasts, rule switches | They keep pulsing or sliding with reduced motion on |
 | Rule switches | The track is `white/20` when off (about 1.9:1) |
-| Title page info button | The focus ring is `white/30` (about 2.6:1), and the button is 40px |
 | Toasts | The close button is 24px |
 | Player color | `blue-700` is right at the 3:1 limit (2.9 to 3.1) |
 
