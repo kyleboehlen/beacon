@@ -68,7 +68,7 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
 | `.agents/skills/prime-orch/SKILL.md` | Prime's role, including owning tickets outside the lanes | 12 |
 | `WORKFLOW.md` | "The sessions", the Prime bullet: points to `/prime-orch`, no longer "always on master" | 12 |
 | `docs/worktrees.md` | Slots never switch to `master` because it belongs to main and slots branch from `origin/master`, not because main always has it checked out; the next sentence ("the skills branch from `origin/master` for this reason") is reworded so it isn't circular | 12 |
-| `.agents/skills/execute-plan/SKILL.md`, `.agents/skills/implementation-plan/SKILL.md` | Their reasons ("`master` is checked out in the main checkout", "a dev worktree slot can't check `master` out") are reworded to the one in `docs/worktrees.md`, and point there | 12 |
+| `.agents/skills/execute-plan/SKILL.md`, `.agents/skills/implementation-plan/SKILL.md` | Their own reasons ("`master` is checked out in the main checkout", "a dev worktree slot can't check `master` out") are dropped; they point to `docs/worktrees.md` instead | 12 |
 | `.agents/skills/prime-orch/SKILL.md` | When Prime restarts outside close-out | 13 |
 | `.agents/skills/execute-plan/SKILL.md` | Close-out's row for a ticket outside the lanes becomes `/prime-orch`, then `/execute-plan` | 13 |
 | `WORKFLOW.md` | "The sessions", the Lanes bullet: a new or cleared slot session checks in with Prime | 14 |
@@ -570,7 +570,7 @@ Whole plan (checked on the last PR):
 - One slot list → #216 (the rename)
 
 ## Session handoff
-- **Where:** Plan PR, branch `235-fresh-sessions-plan` in the main checkout (`beacon`). The plan and the fixes from seven `beacon-code-review` rounds are committed.
+- **Where:** Plan PR, branch `235-fresh-sessions-plan` in the main checkout (`beacon`). The plan and the fixes from eight `beacon-code-review` rounds are committed.
 - **Next action:** review again, stamp, then push and open the PR (`Part of #235`, `Worktree: beacon`). #235 moves to Ready.
 - **Waiting on the user:** nothing until the push question.
 - **Decisions:** all in "Decisions" above.
