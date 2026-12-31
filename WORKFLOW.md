@@ -11,6 +11,8 @@ source of truth. When a stage changes, change its own doc and this summary in th
   PRs. It never plans, implements or commits a lane's ticket.
 - **Lanes**: one dev worktree slot each (alpha, bravo, charlie, delta, echo; see `docs/worktrees.md`). A lane is a
   queue worked one ticket at a time, in the order in the roadmap's Lanes section.
+- **Model and effort**: every session starts on the model and effort `.claude/settings.json` sets. A per-model
+  `effortLevel` in your own `~/.claude/settings.json` (which `/effort` saves) may override it there.
 
 ## The order
 

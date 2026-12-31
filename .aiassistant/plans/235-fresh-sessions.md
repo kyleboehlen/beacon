@@ -9,7 +9,7 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
 - Builds on #137's rule that plans ship as their own first PR (Require Playwright e2e tests now, starting with the rules wizard https://github.com/kyleboehlen/beacon/issues/137)
 
 ## Out of scope
-- Making any review lighter. Fresh sessions make long tickets cheaper; reviews stay as they are.
+- Making any review lighter. Fresh sessions make long tickets cheaper; reviews stay as they are. The one exception is PR F, which the user asked for (see Decisions, "Models and effort per role").
 - One slot list (the slot names are repeated in `worktree.sh`, WORKFLOW and `docs/worktrees.md`) → done in the rename, #216.
 - The architecture report opening in Rider instead of the browser: not part of #235. It is Prime's next small PR, right after this plan PR, so it needs no ticket.
 
@@ -43,7 +43,7 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
   - It's a Claude Code mod (a plugin Claude Code runs itself), not a skill: a skill's answer is a model turn in the chat, and a mod opens a pane at once, with no model involved.
   - The mod draws what `worktree.sh ports` prints and works out no port itself: the script stays the source of truth for ports (`docs/worktrees.md`'s table is its documented copy). `ports` and `status` share one list of the URLs they print. `write_env` and `init`'s port check keep their own lists, as today: making them read it too is a bigger refactor than PR E needs.
   - It lives, committed, in `.agents/skills/ports/`. Claude Code loads a plugin from the project's `.claude/skills/<name>/` (a symlink to `.agents/skills/`) by itself, so every checkout has it and each shows its own ports. That loading is from the plugin docs, not yet tried here: step 18 checks it first and stops if it doesn't hold.
-- **Models and effort per role:** added to #235 by the user during PR A (2026-12-31), as PR F after E. It isn't in the issue's text. Today every sub-agent inherits the main thread's model and runs at its agent type's default effort. The user chose:
+- **Models and effort per role:** added to #235 by the user during PR A (2026-12-31), as PR F after E. It goes against the issue's Out of scope ("Making any review, verifier or test run lighter") and this plan's: the Docs check, the lookahead and the container runs move to Sonnet. The user chose that override (2026-12-31), and a comment on the issue records it. Today every sub-agent inherits the main thread's model and runs at its agent type's default effort. The user chose:
 
   | Role | Skill | Model | Effort |
   |---|---|---|---|
@@ -60,12 +60,14 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
   - This table is the plan's one copy. In the repo, each skill names the model and effort of its own roles, and nowhere else repeats them.
   - The Agent tool takes `model` and `effort` per sub-agent, and allows `effort` when a skill asks for it. When the verifier runs the review checks itself (a single step's diff), they run at the verifier's Opus high.
   - The plan writer: grilling stays in the main thread, because the user answers there. Once it's done, a fresh sub-agent writes the plan file from the skeleton plan (step 10) and the issue, at the effort the user chose for planning, while the main thread stays at medium. It writes only the plan file, with the Edit and Write tools, so the user sees it as an IDE diff. Anything grilling didn't settle comes back as a question for the user; it never decides. The session makes any roadmap.md edit, and every later fix to the plan (review rounds) itself.
-  - The main thread is the session, so no skill can set it. At the user's request it was set in PR A, not PR F: `.claude/settings.json` has `"model": "opus"` and `"effortLevel": "medium"`, both keys in Claude Code's settings schema. Project settings override a user's top-level ones, but a per-model `effortLevel` in a user's own `~/.claude/settings.json` (which `/effort` saves) may still win; that's the user's own file to change.- No ADR. Each decision lives in the skill or script it governs.
+  - The main thread is the session, so no skill can set it. At the user's request it was set in PR A, not PR F: `.claude/settings.json` has `"model": "opus"` and `"effortLevel": "medium"`, both keys in Claude Code's settings schema. Project settings override a user's top-level ones, but a per-model `effortLevel` in a user's own `~/.claude/settings.json` (which `/effort` saves) may still win; that's the user's own file to change.
+- No ADR. Each decision lives in the skill or script it governs.
 
 ## Docs to update
 | Doc | Change | Step |
 |---|---|---|
 | `docs/worktrees.md` | Documents `worktree.sh where` and what it prints | 1 |
+| `WORKFLOW.md` | "The sessions": every session starts on the model and effort `.claude/settings.json` sets, and a personal per-model effort may override it. Done in PR A with the settings change, at the user's request | PR A |
 | `.agents/skills/execute-plan/SKILL.md` | A new "Close-out" section holds everything after a merge, including when roadmap.md changes ship; the PR loop, "Pull request" and "Ticket status" point to it | 2 |
 | `WORKFLOW.md` | Step 9 (Merge), and the roadmap sentence in "Inside implementation-plan" item 4, point to execute-plan's Close-out | 2 |
 | `.agents/skills/implementation-plan/SKILL.md` | The hand-off and the roadmap sentence in "Write the plan" point to execute-plan's Close-out | 2 |
@@ -102,6 +104,7 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
 | `docs/worktrees.md` | "Working in a slot", the Browser bullet: `/ports` lists the slot's URLs | 18 |
 | `AGENTS.md` | "Skills live in `.agents/skills/`" also says the folder holds Beacon's mods (`ports`), each with a README instead of a `SKILL.md` | 18 |
 | `.agents/skills/execute-plan/SKILL.md` | The lookahead, a new test-container sub-agent and the verifier each name their model and effort; the verifier no longer runs the containers | 19 |
+| `WORKFLOW.md` | "Inside execute-plan", item 4: a test-container sub-agent runs the containers, in parallel with the verifier's review. "The sessions", the Model and effort bullet: sub-agents run on the model and effort their skill names | 19 |
 | `.agents/skills/beacon-code-review/SKILL.md` | Each check's sub-agent names its model and effort | 20 |
 | `.agents/skills/implementation-plan/SKILL.md` | "Write the plan": a plan-writer sub-agent writes the file, with its brief, model and effort | 21 |
 | `WORKFLOW.md` | "Inside implementation-plan", item 4 (Write the plan): a sub-agent writes it | 21 |
@@ -700,15 +703,22 @@ Before writing the mod, check that Claude Code loads a plugin from the project's
 ### Step 19 — `execute-plan`'s sub-agents name their model and effort (PR F)
 **Goal:** `execute-plan` spawns each of its sub-agents with the model and effort in Decisions ("Models and effort per role"):
 - the lookahead (2b);
-- a new test-container sub-agent, split out of the verifier. It checks every required container with the command doc DOCS-INDEX names, runs `beacon-playwright` again, and reports each result. It's spawned beside the verifier in 2d, and again for section 3 step 4's definition of done;
-- the verifier (2d), which keeps the review, the tests check and the verdict. Its brief no longer runs the containers: the session hands it the test-container sub-agent's report.
+- a new test-container sub-agent, split out of the verifier. It checks every required container with the command doc DOCS-INDEX names, runs `beacon-playwright` again, and reports each result. Like the verifier, it writes nothing. It's spawned in parallel with the verifier in 2d, wherever the verifier is run again, and for section 3 step 4's definition of done;
+- the verifier (2d), which keeps the review, the tests check and the verdict. Its brief no longer runs the containers. Its tests check judges the tests themselves, so it doesn't need the container results.
 
-The session combines the two reports in 2e, as it does today with the verifier's.
+The session combines the two reports in 2e: the step is ready for commit only when the verifier says so and every container is green.
 
-**Files:** `.agents/skills/execute-plan/SKILL.md` (2b, 2d, 2e and section 3 step 4)
+**Files:**
+- `.agents/skills/execute-plan/SKILL.md`:
+  - the frontmatter `description` ("checks the containers");
+  - the list of roles at the top ("independent review of the step and of the containers");
+  - the sub-agent rules ("The verifier writes nothing");
+  - 2b, 2d and 2e;
+  - section 3 step 4, and the verifier runs after fixes in 2d and in "Pull request" step 5.
+- `WORKFLOW.md`: "Inside execute-plan", item 4 (Verifier), and "The sessions", the Model and effort bullet (sub-agents run on what their skill names).
 
 **Seams (pre-agreed):**
-- Each sub-agent's spawn line in the skill. Catches a role spawned on the wrong model or effort, and a verifier still running containers. Misses whether a sub-agent run on Sonnet does the job well enough (the trial in step 20).
+- Each sub-agent's spawn line in the skill. Catches a role spawned on the wrong model or effort, and a verifier still running containers. Misses whether the Sonnet lookahead and test-container sub-agent do the job well enough: no trial covers them, so the user judges them in use. The lookahead only proposes, and the container runs are mechanical.
 
 **Automated tests** (one line per container):
 - `beacon-vitest`: N/A (skill text)
@@ -720,7 +730,7 @@ The session combines the two reports in 2e, as it does today with the verifier's
 
 **Accessibility:** N/A
 
-**Docs:** execute-plan
+**Docs:** execute-plan, `WORKFLOW.md`
 
 **Real-use checks (session):** step 20 is run with the new skill: its lookahead, test-container sub-agent and verifier are spawned with the model and effort Decisions gives each, and the test-container report covers all four required containers.
 
@@ -748,7 +758,7 @@ The session combines the two reports in 2e, as it does today with the verifier's
 
 **Docs:** `beacon-code-review`
 
-**Real-use checks (session):** the trial. PR F's own `beacon-code-review` runs with the new skill, and also runs the Docs check a second time on Opus medium over the same diff. The handoff records what each found. If the Sonnet check misses a blocking finding the Opus one caught, the session brings it to the user, who decides whether the Docs check goes back to Opus.
+**Real-use checks (session):** the trial, run at PR F's review (section 3), after step 21, not during this step. PR F's own `beacon-code-review` runs with the new skill, and also runs the Docs check a second time on Opus medium over the same diff. The handoff records what each found. If the Sonnet check misses a blocking finding the Opus one caught, the session brings it to the user, who decides whether the Docs check goes back to Opus.
 
 **Manual tests (user):** none.
 
@@ -759,7 +769,7 @@ The session combines the two reports in 2e, as it does today with the verifier's
 - **Its brief:**
   - the issue with its comments;
   - the skeleton plan file with every decision grilling settled (step 10);
-  - the architecture scan's picks;
+  - the architecture scan's picks, as the skeleton plan's Decisions and Out of scope record them;
   - `TEMPLATE.md` and `.agents/DOCS-INDEX.md`.
 - **What it does:** it writes the whole plan file with the Edit and Write tools, and nothing else: no other file, no shell edits, no git commands that change state.
 - **What it reports back:** any point a step needs that grilling didn't settle, as a question, never a decision.
@@ -807,9 +817,9 @@ Whole plan (checked on the last PR):
 - One slot list → #216 (the rename)
 
 ## Session handoff
-- **Where:** PR A, branch `235-fresh-sessions-a` in the main checkout (`beacon`), PR review. The Plan PR (#236 Plan: fresh sessions per PR, hand-off prompts and Prime check-ins https://github.com/kyleboehlen/beacon/pull/236) and the architecture report's Rider fix (#237 Open the architecture report in Rider, not the browser https://github.com/kyleboehlen/beacon/pull/237) are merged. Step 1 is committed (`72f2eb9`); its real-use checks and verifier passed. `beacon-code-review` found nothing blocking, and the fixes the user accepted are committed (`4822eaf`). The user then added `/ports` to the plan as PR E (steps 17–18), committed as `c432c1f`. Its re-review's fixes are committed (`044367b`). The final round found nothing blocking; its four fixes are committed (`7cdb159`). All four required containers passed on `044367b`. The user then added PR F (models and effort per role, and a plan-writer sub-agent at Opus xhigh, steps 19–21) to the plan, and had the main thread's default set in this PR: `.claude/settings.json` now has `"model": "opus"` and `"effortLevel": "medium"`. Both are uncommitted. At the user's request the session also set their own `~/.claude/settings.json` to medium (top level and the Opus 5.5 and 5.6 entries); that file isn't in the repo.
-- **Next action:** commit the settings change, then the PR F plan edit; review both (one combined check), stamp with `push-ready.sh`, push and open PR A.
-- **Waiting on the user:** the commit approvals.
+- **Where:** PR A, branch `235-fresh-sessions-a` in the main checkout (`beacon`), PR review. The Plan PR (#236 Plan: fresh sessions per PR, hand-off prompts and Prime check-ins https://github.com/kyleboehlen/beacon/pull/236) and the architecture report's Rider fix (#237 Open the architecture report in Rider, not the browser https://github.com/kyleboehlen/beacon/pull/237) are merged. Step 1 is committed (`72f2eb9`); its real-use checks and verifier passed. `beacon-code-review` found nothing blocking, and the fixes the user accepted are committed (`4822eaf`). The user then added `/ports` to the plan as PR E (steps 17–18), committed as `c432c1f`. Its re-review's fixes are committed (`044367b`). The final round found nothing blocking; its four fixes are committed (`7cdb159`). All four required containers passed on `044367b`. The user then added PR F (models and effort per role, and a plan-writer sub-agent at Opus xhigh, steps 19–21) to the plan, and had the main thread's default set in this PR: `.claude/settings.json` now has `"model": "opus"` and `"effortLevel": "medium"` (`84dc8fb`), and PR F is planned (`b669fab`). At the user's request the session also set their own `~/.claude/settings.json` to medium (top level and the Opus 5.5 and 5.6 entries); that file isn't in the repo. The review of those two commits found the plan gaps now being fixed (step 19's files and WORKFLOW row, the verifier and container sub-agent running in parallel, the override of "Making any review lighter" recorded, a WORKFLOW pointer to the settings), uncommitted. A comment on issue #235 records the override.
+- **Next action:** commit these fixes, check them once (plan text and one WORKFLOW bullet), stamp with `push-ready.sh`, push and open PR A.
+- **Waiting on the user:** the commit approval, then the push question.
 - **Decisions:**
   - The verifier's step 1 finding that `where` answers for its own copy's checkout is written into Decisions (`worktree.sh where`) and step 15's Goal.
   - Close-out doesn't copy the prompt to the clipboard; a slash command can't be chained after `/clear` either, so the prompt stays alone in a code block (user, 2026-12-31).
