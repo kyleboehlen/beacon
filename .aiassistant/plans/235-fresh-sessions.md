@@ -597,9 +597,11 @@ Whole plan (checked on the last PR):
 - One slot list → #216 (the rename)
 
 ## Session handoff
-- **Where:** Plan PR, branch `235-fresh-sessions-plan` in the main checkout (`beacon`). The plan, the fixes from ten `beacon-code-review` rounds and the fixes from Kilo's first review are committed. PR https://github.com/kyleboehlen/beacon/pull/236 is open.
-- **Next action:** review again, stamp, push, then wait for Kilo's next review and the user's merge. #235 is in Ready.
-- **Waiting on the user:** nothing until the push question.
-- **Decisions:** all in "Decisions" above.
+- **Where:** PR A, branch `235-fresh-sessions-a` in the main checkout (`beacon`), step 1. The Plan PR (#236) and the architecture report's Rider fix (#237) are merged. Step 1 is implemented and its real-use checks pass; nothing on this branch is committed yet.
+- **Next action:** commit step 1, then PR A's review (`beacon-code-review` against `origin/master`), stamp and push.
+- **Waiting on the user:** the step 1 commit approval.
+- **Decisions:**
+  - `where` with extra arguments prints usage and exits 2, like the other commands. "Always exits 0" means in every checkout, when it's called as `where`.
+  - `where` answers for the checkout its own copy lives in, so step 15's hook calls the slot's own `worktree.sh` (`$CLAUDE_PROJECT_DIR`), never main's (verifier, step 1).
 - **Promises to other lanes:** the ownership exception in roadmap.md's Lanes section.
-- **After this PR merges:** the Rider fix for the architecture report (Prime's next PR), then PR A: type `/clear`, then `/execute-plan .aiassistant/plans/235-fresh-sessions.md`.
+- **After this PR merges:** PR B: type `/clear`, then `/execute-plan .aiassistant/plans/235-fresh-sessions.md`.

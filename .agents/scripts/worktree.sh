@@ -19,6 +19,7 @@ Usage: .agents/scripts/worktree.sh <command>
   init <slot>     create ../beacon-<slot> on a detached master, with its own settings
   destroy <slot>  stop the slot's stack, delete its volumes and remove the worktree
   status          list main and each initialized slot: branch, whether its stack runs, and its URLs
+  where           print "<kind> <main checkout path>": kind is main, this slot's name, or other
 Slots: $slot_names. See docs/worktrees.md.
 USAGE
 }
@@ -71,7 +72,8 @@ slot_initialized() {
   git -C "$main_root" worktree list --porcelain | grep -qxF "worktree $(slot_root "$1")"
 }
 
-# Prints "main" for the main checkout at $1, or the slot name for a linked worktree named beacon-<slot>.
+# Prints "main" for the main checkout at $1, the slot name for a linked worktree named beacon-<slot>, or "other"
+# for any other linked worktree.
 checkout_slot() {
   local root="$1"
   # Both resolve to the same .git directory in the main checkout and differ in a linked worktree.
@@ -84,8 +86,8 @@ checkout_slot() {
   folder_name="$(basename "$root")"
   slot="${folder_name#beacon-}"
   if [[ "$folder_name" != beacon-* ]] || ! slot_index "$slot" > /dev/null; then
-    echo "worktree: $root is a linked worktree but not a dev slot; slots are ../beacon-<slot> for one of: $slot_names" >&2
-    exit 1
+    echo other
+    return
   fi
   echo "$slot"
 }
@@ -121,6 +123,10 @@ write_atomically() {
 write_env() {
   local root="$1" slot
   slot="$(checkout_slot "$root")"
+  if [[ "$slot" == other ]]; then
+    echo "worktree: $root is a linked worktree but not a dev slot; slots are ../beacon-<slot> for one of: $slot_names" >&2
+    exit 1
+  fi
 
   local build_env="$root/beacon-infra/build.env"
   if [[ ! -f "$build_env" ]]; then
@@ -279,6 +285,10 @@ case "$command_name" in
   status)
     [[ $# -eq 1 ]] || { usage; exit 2; }
     show_status
+    ;;
+  where)
+    [[ $# -eq 1 ]] || { usage; exit 2; }
+    echo "$(checkout_slot "$script_root") $main_root"
     ;;
   init|destroy)
     [[ $# -eq 2 ]] || { usage; exit 2; }
