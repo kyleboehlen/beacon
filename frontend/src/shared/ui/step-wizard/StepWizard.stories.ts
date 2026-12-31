@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 import StepWizard from './StepWizard.vue'
-import { BasicButton } from '@/shared/ui/basic-button'
+import { ClippedButton } from '@/shared/ui/clipped-button'
 import { Icon } from '@iconify/vue'
 
 const meta: Meta<typeof StepWizard> = {
@@ -263,7 +263,7 @@ export const WithFormContent: Story = {
 
 export const CustomButtons: Story = {
   render: () => ({
-    components: { StepWizard, BasicButton, Icon },
+    components: { StepWizard, ClippedButton, Icon },
     setup() {
       const steps = [
         { label: 'Step 1', id: 'step1' },
@@ -285,7 +285,7 @@ export const CustomButtons: Story = {
           <StepWizard :steps="steps" @completed="handleComplete">
             <!-- Custom Back Button -->
             <template #back-button="{ handleBack, isFirstStep }">
-              <BasicButton
+              <ClippedButton
                 :disabled="isFirstStep"
                 @click="handleBack"
                 aria-label="Previous step"
@@ -295,12 +295,12 @@ export const CustomButtons: Story = {
                   <Icon icon="mdi:arrow-left-circle" class="size-6" aria-hidden="true" />
                   <p class="ml-2">Previous</p>
                 </div>
-              </BasicButton>
+              </ClippedButton>
             </template>
 
             <!-- Custom Next/Finish Button -->
             <template #next-button="{ handleNext, handleFinish, isLastStep }">
-              <BasicButton
+              <ClippedButton
                 v-if="!isLastStep"
                 @click="handleNext"
                 aria-label="Next step"
@@ -310,9 +310,9 @@ export const CustomButtons: Story = {
                   <p class="mr-2">Continue</p>
                   <Icon icon="mdi:arrow-right-circle" class="size-6" aria-hidden="true" />
                 </div>
-              </BasicButton>
+              </ClippedButton>
 
-              <BasicButton
+              <ClippedButton
                 v-else
                 @click="handleFinish"
                 aria-label="Complete wizard"
@@ -322,7 +322,7 @@ export const CustomButtons: Story = {
                   <Icon icon="mdi:check-circle" class="size-6 mr-2" aria-hidden="true" />
                   <p>Complete</p>
                 </div>
-              </BasicButton>
+              </ClippedButton>
             </template>
 
             <template #step1>

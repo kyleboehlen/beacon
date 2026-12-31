@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { BasicButton } from '@/shared/ui/basic-button'
+import { ClippedButton } from '@/shared/ui/clipped-button'
 import { SystemStatus } from '@/shared/ui/system-status'
 
 const emit = defineEmits(['startScenario'])
@@ -35,14 +35,14 @@ const checkLoadingStatus = (): Promise<boolean> => {
         Loading{{ dots }}{{ status === 'failed' ? ' no scenario found' : '' }}
       </SystemStatus>
     </div>
-    <BasicButton
+    <ClippedButton
       class="w-64 h-16"
       id="new-scenario-button"
       :disabled="!buttonEnabled"
       @click="emit('startScenario')"
     >
       <p>Initiate New Scenario</p>
-    </BasicButton>
+    </ClippedButton>
   </div>
 </template>
 

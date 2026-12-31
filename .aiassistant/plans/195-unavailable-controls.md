@@ -244,10 +244,11 @@ Smallest possible commits: one behavior or one refactor move per step. PRs A and
 - `frontend/src/widgets/dashboard-panel/ui/NewScenarioButton.vue`.
 
 **Seams (pre-agreed):**
-- `ClippedButton`'s props — catches a caller still passing `disabled` (`vue-tsc`); misses nothing.
+- `ClippedButton`'s props — `StepWizard.spec.ts`'s `props('unavailable')` catches the wizard's Back button left on `disabled`; misses the other callers. `vue-tsc` catches a wrong type, not a leftover `disabled`: the tsconfig doesn't check unknown props (turning that on flags dozens of valid attributes), so `disabled` falls through to the `<button>`, which blocks clicks but leaves `aria-disabled="false"`. A search for `:disabled` on every `ClippedButton` in `frontend/src` (stories included, since `vue-tsc` never checks their string templates) catches the rest.
 
 **Automated tests:**
-- `beacon-vitest`: the existing specs pass with the new name, and `vue-tsc` reports 0 errors.
+- `beacon-vitest`: the existing specs pass with the new name (`StepWizard.spec.ts` reads `props('unavailable')`), and `vue-tsc` reports 0 errors.
+- The search above finds no `ClippedButton` still passed `disabled`.
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
 - `beacon-playwright`: N/A. The existing specs still pass.
@@ -776,3 +777,11 @@ Whole plan (checked on the last PR):
 - The wizard's button size and the clipped button's styling → #192
 - The wizard's navigation layout → #188
 - The dynamic Tailwind classes setup (Tailwind 3 patterns, an unloaded `tailwind.config.js`) and the utils README's Tailwind text → #239
+
+## Session handoff
+- **PR:** A, branch `195-unavailable-controls-a`, no PR opened yet. It already holds f4c7140 (the roadmap gets #239), unpushed.
+- **Step in progress:** step 1 (rename `BasicButton` to `ClippedButton`), implemented, verified ready for commit, uncommitted. No step committed yet.
+- **Done in step 1:** the folder move, 5 callers, 4 docs, and the lookahead brief in `.agents/skills/execute-plan/SKILL.md` (2b), which now keeps lookaheads out of the working tree. All four required containers green after it (vitest 415, `vue-tsc` 0, xunit 37, HTTP 24, Playwright 8), and lint is clean.
+- **Next action:** once step 1 is committed, start step 2 (its lookahead package is in `.scratch/plans/195/step-2/`).
+- **Waiting on the user:** step 1's commit approval (then the lookahead brief fix as its own commit).
+- **Decisions since the plan:** #195 was reopened and moved to In progress (it had been closed by hand). The execute-plan lookahead brief fix ships in PR A. Step 2's seam was reworded with the user's agreement: `vue-tsc` doesn't catch a leftover `disabled`, so the StepWizard spec and a search do; steps 3 and 5–8 make no such claim.

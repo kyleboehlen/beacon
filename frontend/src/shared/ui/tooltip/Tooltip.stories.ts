@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 import { Badge } from '@/shared/ui/badge'
-import { BasicButton } from '@/shared/ui/basic-button'
+import { ClippedButton } from '@/shared/ui/clipped-button'
 import { RuleReferenceLink } from '@/shared/ui/rule-reference-link'
 import { SideDrawer } from '@/shared/ui/side-drawer'
 import Tooltip from './Tooltip.vue'
@@ -228,14 +228,14 @@ export const OnUnavailableTab: Story = {
 // Escape has to close the tooltip and leave the drawer open. Tab has to reach the link and stay in the drawer.
 export const InsideSideDrawer: Story = {
   render: () => ({
-    components: { Badge, BasicButton, RuleReferenceLink, SideDrawer, Tooltip },
+    components: { Badge, ClippedButton, RuleReferenceLink, SideDrawer, Tooltip },
     setup() {
       const drawer = ref<InstanceType<typeof SideDrawer>>()
       return { drawer }
     },
     template: `
       <div class="bg-black p-24 flex justify-center">
-        <BasicButton @click="drawer.open()">Open drawer</BasicButton>
+        <ClippedButton @click="drawer.open()">Open drawer</ClippedButton>
 
         <SideDrawer ref="drawer">
           <template #header>

@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
-import BasicButton from './BasicButton.vue'
+import ClippedButton from './ClippedButton.vue'
 
-describe('BasicButton', () => {
+describe('ClippedButton', () => {
   it('renders slot content', () => {
-    const wrapper = mount(BasicButton, {
+    const wrapper = mount(ClippedButton, {
       slots: {
         default: 'Click Me',
       },
@@ -14,7 +14,7 @@ describe('BasicButton', () => {
   })
 
   it('applies disabled attribute when disabled', () => {
-    const wrapper = mount(BasicButton, {
+    const wrapper = mount(ClippedButton, {
       props: {
         disabled: true,
       },
@@ -27,7 +27,7 @@ describe('BasicButton', () => {
   })
 
   it('emits click event when clicked', async () => {
-    const wrapper = mount(BasicButton, {
+    const wrapper = mount(ClippedButton, {
       slots: {
         default: 'Button',
       },
@@ -40,7 +40,7 @@ describe('BasicButton', () => {
   })
 
   it('does not emit click event when disabled', async () => {
-    const wrapper = mount(BasicButton, {
+    const wrapper = mount(ClippedButton, {
       props: {
         disabled: true,
       },
@@ -55,7 +55,7 @@ describe('BasicButton', () => {
   })
 
   it('has type="button" by default', () => {
-    const wrapper = mount(BasicButton, {
+    const wrapper = mount(ClippedButton, {
       slots: {
         default: 'Button',
       },
@@ -65,7 +65,7 @@ describe('BasicButton', () => {
   })
 
   it('accepts custom type prop', () => {
-    const wrapper = mount(BasicButton, {
+    const wrapper = mount(ClippedButton, {
       props: {
         type: 'submit',
       },
@@ -78,7 +78,7 @@ describe('BasicButton', () => {
   })
 
   it('has aria-disabled when disabled', () => {
-    const wrapper = mount(BasicButton, {
+    const wrapper = mount(ClippedButton, {
       props: {
         disabled: true,
       },
@@ -91,7 +91,7 @@ describe('BasicButton', () => {
   })
 
   it('accepts aria-label prop', () => {
-    const wrapper = mount(BasicButton, {
+    const wrapper = mount(ClippedButton, {
       props: {
         ariaLabel: 'Close dialog',
       },
@@ -104,7 +104,7 @@ describe('BasicButton', () => {
   })
 
   it('emits click on Enter key press', async () => {
-    const wrapper = mount(BasicButton, {
+    const wrapper = mount(ClippedButton, {
       slots: {
         default: 'Button',
       },
@@ -117,7 +117,7 @@ describe('BasicButton', () => {
   })
 
   it('emits click on Space key press', async () => {
-    const wrapper = mount(BasicButton, {
+    const wrapper = mount(ClippedButton, {
       slots: {
         default: 'Button',
       },
@@ -130,7 +130,7 @@ describe('BasicButton', () => {
   })
 
   it('does not emit click on Enter when disabled', async () => {
-    const wrapper = mount(BasicButton, {
+    const wrapper = mount(ClippedButton, {
       props: {
         disabled: true,
       },
@@ -145,7 +145,7 @@ describe('BasicButton', () => {
   })
 
   it('does not emit click on Space when disabled', async () => {
-    const wrapper = mount(BasicButton, {
+    const wrapper = mount(ClippedButton, {
       props: {
         disabled: true,
       },
@@ -160,7 +160,7 @@ describe('BasicButton', () => {
   })
 
   it('has focus-visible styles', () => {
-    const wrapper = mount(BasicButton, {
+    const wrapper = mount(ClippedButton, {
       slots: {
         default: 'Button',
       },

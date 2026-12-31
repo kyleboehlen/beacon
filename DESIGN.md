@@ -28,7 +28,7 @@ Each color has a job. A new color, or a new job for one of these, needs the user
 
 **Exceptions today**, not to be copied:
 - `GameStatusCard` uses blue, purple, orange and cyan for its icons and some of its numbers, and `MissionDataTable` uses blue for completed missions and full progress bars.
-- `EconPanel`'s own buttons are plain rounded boxes instead of `BasicButton`'s clipped shape.
+- `EconPanel`'s own buttons are plain rounded boxes instead of `ClippedButton`'s clipped shape.
 - The menu drawer (`SideDrawer`) and the avatar's color picker are plain white, or dark gray when the device is in dark mode.
 
 ## Glow
@@ -55,7 +55,7 @@ Never use purple or blue gradients, gradient text or frosted glass. The toast's 
 
 ## Shape
 
-- **Buttons and tabs have clipped corners:** 12px by 8px on all four corners of `BasicButton`, and 18px by 12px on the top two of each tab. A white line underneath marks hover on buttons and the selected tab.
+- **Buttons and tabs have clipped corners:** 12px by 8px on all four corners of `ClippedButton`, and 18px by 12px on the top two of each tab. A white line underneath marks hover on buttons and the selected tab.
 - **The console frame** has 48px corner brackets with 2px lines, thin edges that fade out at both ends, and small ticks and diamonds down the sides.
 - **Cards** (`BasicCard`) are `white/5` with a `white/10` border, `rounded-lg` and 24px of padding. Boxes inside them are `black/20` with a `white/5` border.
 - **Tooltips** (`Tooltip`) are solid `neutral-900` with a `white/30` border, so stars never show through the text.

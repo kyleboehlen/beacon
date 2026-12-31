@@ -37,11 +37,11 @@ After checking build status, perform coverage analysis for the selected scope.
 
 ### Step 1: Discover shared components
 
-Find all Vue components in `frontend/src/shared/ui/` matching the selected scope. Each subdirectory typically contains one component (e.g., `shared/ui/basic-button/BasicButton.vue`).
+Find all Vue components in `frontend/src/shared/ui/` matching the selected scope. Each subdirectory typically contains one component (e.g., `shared/ui/clipped-button/ClippedButton.vue`).
 
 ### Step 2: Check for matching story files
 
-For each component, check if a co-located `*.stories.ts` file exists (e.g., `BasicButton.stories.ts` next to `BasicButton.vue`).
+For each component, check if a co-located `*.stories.ts` file exists (e.g., `ClippedButton.stories.ts` next to `ClippedButton.vue`).
 
 ### Step 3: Report coverage
 

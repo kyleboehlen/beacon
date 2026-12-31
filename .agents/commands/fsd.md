@@ -107,7 +107,7 @@ Every module/slice should have an `index.ts` barrel file that re-exports its pub
 
 - `frontend/src/features/rules-wizard/index.ts` should exist
 - `frontend/src/entities/rules/index.ts` should exist
-- `frontend/src/shared/ui/basic-button/index.ts` should exist
+- `frontend/src/shared/ui/clipped-button/index.ts` should exist
 
 Other files should import from the barrel, not from internal paths:
 

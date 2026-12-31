@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { Icon } from '@iconify/vue'
-import { BasicButton } from '@/shared/ui/basic-button'
+import { ClippedButton } from '@/shared/ui/clipped-button'
 
 export interface Step {
   id: string
@@ -165,7 +165,7 @@ const isLastStep = computed(() => currentStep.value === props.steps.length - 1)
         :current-step="currentStep"
       >
         <!-- Default Back Button -->
-        <BasicButton
+        <ClippedButton
           :disabled="isFirstStep"
           @click="handleBack"
           aria-label="Previous step"
@@ -174,7 +174,7 @@ const isLastStep = computed(() => currentStep.value === props.steps.length - 1)
             <Icon icon="mdi:chevron-left" class="size-6" aria-hidden="true" />
             <p>Back</p>
           </div>
-        </BasicButton>
+        </ClippedButton>
       </slot>
 
       <!-- Next/Finish Button Slot -->
@@ -186,7 +186,7 @@ const isLastStep = computed(() => currentStep.value === props.steps.length - 1)
         :current-step="currentStep"
       >
         <!-- Default Next Button (shown for all steps except last) -->
-        <BasicButton
+        <ClippedButton
           v-if="!isLastStep"
           @click="handleNext"
           aria-label="Next step"
@@ -195,10 +195,10 @@ const isLastStep = computed(() => currentStep.value === props.steps.length - 1)
             <p>Next</p>
             <Icon icon="mdi:chevron-right" class="size-6" aria-hidden="true" />
           </div>
-        </BasicButton>
+        </ClippedButton>
 
         <!-- Default Finish Button (shown only on last step) -->
-        <BasicButton
+        <ClippedButton
           v-else
           @click="handleFinish"
           aria-label="Complete wizard"
@@ -207,7 +207,7 @@ const isLastStep = computed(() => currentStep.value === props.steps.length - 1)
             <p>Finish</p>
             <Icon icon="mdi:check" class="size-6 ml-1" aria-hidden="true" />
           </div>
-        </BasicButton>
+        </ClippedButton>
       </slot>
     </div>
 
