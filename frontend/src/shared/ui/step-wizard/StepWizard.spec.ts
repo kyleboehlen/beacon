@@ -55,17 +55,17 @@ describe('StepWizard', () => {
   })
 
   describe('Navigation', () => {
-    it('disables Back button on first step', () => {
+    it('makes the Back button unavailable on the first step', () => {
       const backButton = wrapper.findAllComponents({ name: 'ClippedButton' })[0]
-      expect(backButton.props('disabled')).toBe(true)
+      expect(backButton.props('unavailable')).toBe(true)
     })
 
-    it('enables Back button after moving forward', async () => {
+    it('makes the Back button available after moving forward', async () => {
       const nextButton = wrapper.findAllComponents({ name: 'ClippedButton' })[1]
       await nextButton.trigger('click')
 
       const backButton = wrapper.findAllComponents({ name: 'ClippedButton' })[0]
-      expect(backButton.props('disabled')).toBe(false)
+      expect(backButton.props('unavailable')).toBe(false)
     })
 
     it('advances to next step when Next is clicked', async () => {
@@ -346,8 +346,8 @@ describe('StepWizard', () => {
       })
 
       const buttons = singleStepWrapper.findAllComponents({ name: 'ClippedButton' })
-      expect(buttons).toHaveLength(2) // Back (disabled) and Finish
-      expect(buttons[0].props('disabled')).toBe(true)
+      expect(buttons).toHaveLength(2) // Back (unavailable) and Finish
+      expect(buttons[0].props('unavailable')).toBe(true)
       expect(buttons[1].text()).toContain('Finish')
     })
 

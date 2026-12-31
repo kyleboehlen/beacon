@@ -286,7 +286,7 @@ export const CustomButtons: Story = {
             <!-- Custom Back Button -->
             <template #back-button="{ handleBack, isFirstStep }">
               <ClippedButton
-                :disabled="isFirstStep"
+                :unavailable="isFirstStep"
                 @click="handleBack"
                 aria-label="Previous step"
                 class="bg-red-500/20 hover:bg-red-500/30 border-red-500/50"

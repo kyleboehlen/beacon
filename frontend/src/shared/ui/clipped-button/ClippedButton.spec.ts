@@ -13,10 +13,10 @@ describe('ClippedButton', () => {
     expect(wrapper.text()).toBe('Click Me')
   })
 
-  it('applies disabled attribute when disabled', () => {
+  it('applies the native disabled attribute when unavailable', () => {
     const wrapper = mount(ClippedButton, {
       props: {
-        disabled: true,
+        unavailable: true,
       },
       slots: {
         default: 'Button',
@@ -39,10 +39,10 @@ describe('ClippedButton', () => {
     expect(wrapper.emitted('click')?.[0]).toBeTruthy()
   })
 
-  it('does not emit click event when disabled', async () => {
+  it('does not emit click event when unavailable', async () => {
     const wrapper = mount(ClippedButton, {
       props: {
-        disabled: true,
+        unavailable: true,
       },
       slots: {
         default: 'Button',
@@ -77,10 +77,10 @@ describe('ClippedButton', () => {
     expect(wrapper.attributes('type')).toBe('submit')
   })
 
-  it('has aria-disabled when disabled', () => {
+  it('has aria-disabled when unavailable', () => {
     const wrapper = mount(ClippedButton, {
       props: {
-        disabled: true,
+        unavailable: true,
       },
       slots: {
         default: 'Button',
@@ -129,10 +129,10 @@ describe('ClippedButton', () => {
     expect(wrapper.emitted('click')?.[0]).toBeTruthy()
   })
 
-  it('does not emit click on Enter when disabled', async () => {
+  it('does not emit click on Enter when unavailable', async () => {
     const wrapper = mount(ClippedButton, {
       props: {
-        disabled: true,
+        unavailable: true,
       },
       slots: {
         default: 'Button',
@@ -144,10 +144,10 @@ describe('ClippedButton', () => {
     expect(wrapper.emitted('click')).toBeFalsy()
   })
 
-  it('does not emit click on Space when disabled', async () => {
+  it('does not emit click on Space when unavailable', async () => {
     const wrapper = mount(ClippedButton, {
       props: {
-        disabled: true,
+        unavailable: true,
       },
       slots: {
         default: 'Button',

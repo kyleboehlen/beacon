@@ -166,7 +166,7 @@ const isLastStep = computed(() => currentStep.value === props.steps.length - 1)
       >
         <!-- Default Back Button -->
         <ClippedButton
-          :disabled="isFirstStep"
+          :unavailable="isFirstStep"
           @click="handleBack"
           aria-label="Previous step"
         >

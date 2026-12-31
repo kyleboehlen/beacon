@@ -780,8 +780,8 @@ Whole plan (checked on the last PR):
 
 ## Session handoff
 - **PR:** A, branch `195-unavailable-controls-a`, no PR opened yet. It already holds f4c7140 (the roadmap gets #239), unpushed.
-- **Step in progress:** step 1 (rename `BasicButton` to `ClippedButton`), implemented, verified ready for commit, uncommitted. No step committed yet.
-- **Done in step 1:** the folder move, 5 callers, 4 docs, and the lookahead brief in `.agents/skills/execute-plan/SKILL.md` (2b), which now keeps lookaheads out of the working tree. All four required containers green after it (vitest 415, `vue-tsc` 0, xunit 37, HTTP 24, Playwright 8), and lint is clean.
-- **Next action:** once step 1 is committed, start step 2 (its lookahead package is in `.scratch/plans/195/step-2/`).
-- **Waiting on the user:** step 1's commit approval (then the lookahead brief fix as its own commit).
+- **Step in progress:** step 2 (`ClippedButton`'s `disabled` → `unavailable`), implemented test-first (8 specs went red, then green; full vitest 415, `vue-tsc` 0), verifier says ready for commit (all four containers green, lint clean). Last committed: step 1 as 62629fa, then the lookahead brief fix as 48d0d99.
+- **Step 3's lookahead (blocking, for the user):** `DashboardNav` builds an untyped `const tabs = [...]`, so a leftover `disabled:` key isn't caught by `vue-tsc`. Proposed: export `Tab` from `TabsNav.vue` and `tabs-nav/index.ts`, and type the array `Tab[]`; step 3's seam and files change to match.
+- **Next action:** once step 2 is committed and step 3's item is settled, start step 3 (package in `.scratch/plans/195/step-3/`).
+- **Waiting on the user:** step 2's commit approval, then a decision on step 3's blocking drift item.
 - **Decisions since the plan:** #195 was reopened and moved to In progress (it had been closed by hand). The execute-plan lookahead brief fix ships in PR A. Step 2's seam was reworded with the user's agreement: `vue-tsc` doesn't catch a leftover `disabled`, so the StepWizard spec and a search do; steps 3 and 5–8 make no such claim.

@@ -38,7 +38,7 @@ const checkLoadingStatus = (): Promise<boolean> => {
     <ClippedButton
       class="w-64 h-16"
       id="new-scenario-button"
-      :disabled="!buttonEnabled"
+      :unavailable="!buttonEnabled"
       @click="emit('startScenario')"
     >
       <p>Initiate New Scenario</p>
