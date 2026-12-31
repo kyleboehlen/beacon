@@ -27,7 +27,7 @@ econ round buttons use) and `IconButton` (icon-only).
 - The wizard's button size (landscape, like Initiate New Scenario) and the clipped button's styling → #192. The wizard's
   navigation layout (a bottom bar, a stepper you can't click) → #188.
 - SplashTitles' continue button: never unavailable, and deliberately plain text. Moving it onto a shared button is for
-  the end-of-plan architecture scan or #171 to raise. The splash page's info icon is being replaced by #93's info tooltip.
+  the end-of-plan architecture scan or #171 to raise. The splash page's info icon has been replaced by #93's `InfoTooltip`.
 
 ## Decisions
 - Unavailable controls use `aria-disabled="true"`, never native `disabled` — native `disabled` drops the control out of
@@ -60,6 +60,10 @@ econ round buttons use) and `IconButton` (icon-only).
     so an icon button without an accessible name fails `vue-tsc`; a default slot takes extras such as an
     `AttentionBadge`. It keeps today's icon-button look, including the white glow on focus, which DESIGN.md lists as an
     existing glow that stays; whether it should is #192's call. Settings and Menu in `DashboardNav` move onto it.
+  - `IconButton` and #93's `InfoButton` (`frontend/src/shared/ui/info-button/`) stay separate, though both are
+    icon-only with a required `label`. `InfoButton` is a Tooltip's trigger: it declares no `click` event, stops the
+    click (`@click.stop`), takes `expanded`, and is never unavailable. From step 12 `IconButton` wraps itself in a
+    Tooltip, so it could never be a trigger. Merging them would put one's needs on the other.
 
   A variant of one button was rejected: it needed a style switch, the clipped CSS scoped to one variant, and it couldn't
   require the label only for icon buttons.
@@ -110,13 +114,17 @@ econ round buttons use) and `IconButton` (icon-only).
 - A started scenario is a Playwright setup project, `frontend/e2e/scenario-started.setup.ts` (step 4), as
   `testing-conventions.md` asks: later tests (step 15) start from its saved state instead of starting a scenario again.
   It saves only the game, not which panel is open, so a test from it opens on Dashboard. In `playwright.config.ts` it's
-  its own project, `scenario-started` (matching only that file), and the `chromium` project lists it in
-  `dependencies`. A spec applies the saved state with `test.use({ storageState })` inside its own `describe`, so the
-  file's other tests start fresh. Step 4 updates #137's plan so its PR D builds on it: the `e2e/.auth/` gitignore
-  already exists; `rules-wizard.setup.ts` gets its own project with `dependencies: ['scenario-started']` (run order)
-  and loads the saved game with `test.use({ storageState })` like any other spec, clicks
-  Settings first, and doesn't start its own scenario; and #137's own entries documenting saved state in
-  `playwright.md` go, so there's no second copy.
+  its own project, `scenario-started` (matching only that file, and setting `...devices['Desktop Chrome']` itself,
+  because the config's top-level `use` names no device). Only the `chromium` project lists it in `dependencies`; the
+  `storybook` project (`e2e/stories/`) never does. A spec applies the saved state with `test.use({ storageState })`
+  inside its own `describe`, so the file's other tests start fresh. Step 4 updates #137's plan so its PR D builds on it:
+  - The `e2e/.auth/` gitignore already exists, and there's no single `setup` project to add: the config has
+    `chromium` and `storybook` projects.
+  - `rules-wizard.setup.ts` gets its own project (Desktop Chrome, like `scenario-started`) with
+    `dependencies: ['scenario-started']`, which only sets the run order. Only `chromium` depends on it.
+  - It loads the saved game with `test.use({ storageState })` like any other spec, clicks Settings first, and doesn't
+    start its own scenario.
+  - #137's own entries documenting saved state in `playwright.md` go, so there's no second copy.
 - How things look is checked by me, not handed to the user: for each step that could change a look, I take before and
   after screenshots of the running app (and Storybook) in a Playwright container and show them to the user. No step
   has a manual test.
@@ -127,26 +135,26 @@ econ round buttons use) and `IconButton` (icon-only).
 | Doc | Change | Step |
 |---|---|---|
 | `.agents/commands/accessibility.md` (scope example, Established Patterns) | `shared/ui/basic-button` and `BasicButton` become `shared/ui/clipped-button` and `ClippedButton` | 1 |
-| `.agents/commands/fsd.md` (line 108) and `.agents/commands/storybook.md` (lines 40 and 44) | Their `basic-button` example paths become `clipped-button` | 1 |
+| `.agents/commands/fsd.md` (Barrel Exports) and `.agents/commands/storybook.md` (lines 40 and 44) | Their `basic-button` example paths become `clipped-button` | 1 |
 | `DESIGN.md` | `BasicButton` becomes `ClippedButton` wherever it names the clipped button | 1 |
 | `.agents/commands/accessibility.md` (Keyboard) | "Custom components handle Enter and Space for activation" covers only controls that aren't `<button>`s; a `<button>` gets both from the browser | 4 |
-| `.aiassistant/rules/testing-conventions.md` (Playwright, File Naming) | Setup projects are `<stage>.setup.ts`, next to the `<page-or-flow>.spec.ts` files | 4 |
+| `.aiassistant/rules/testing-conventions.md` (Playwright, File Naming) | Setup projects are `<stage>.setup.ts`, in `e2e/` next to the `<page-or-flow>.spec.ts` files, not in `e2e/stories/` | 4 |
 | `.aiassistant/rules/testing-conventions.md` (Playwright → Patterns) | Next to the existing setup-project line: `dependencies` only orders the runs, so a later flow loads the saved state itself, with `test.use({ storageState })` inside its own `describe` so the file's other tests start fresh | 4 |
 | `.agents/commands/playwright.md` | Where saved state lives: `frontend/e2e/.auth/`, gitignored | 4 |
-| `.aiassistant/plans/137-playwright-required.md` (steps 10 and 11, its Docs table) | The `e2e/.auth/` gitignore already exists; `rules-wizard.setup.ts` gets its own project with `dependencies: ['scenario-started']`, loads the saved game with `test.use({ storageState })`, clicks Settings first and doesn't start its own scenario; its `playwright.md` saved-state entries go | 4 |
+| `.aiassistant/plans/137-playwright-required.md` (steps 10 and 11, its Docs table) | The `e2e/.auth/` gitignore already exists; no single `setup` project (the config has `chromium` and `storybook`); `rules-wizard.setup.ts` gets its own Desktop Chrome project, which only `chromium` depends on, with `dependencies: ['scenario-started']`, loads the saved game with `test.use({ storageState })`, clicks Settings first and doesn't start its own scenario; its `playwright.md` saved-state entries go | 4 |
 | `.agents/commands/accessibility.md` (Established Patterns) | Buttons get their unavailable behavior from `frontend/src/shared/lib/utils/unavailable.ts` | 5 |
 | `frontend/src/shared/lib/utils/README.md` | Retitled "Shared utilities", with today's Tailwind text as its own section, plus an `unavailable.ts` section: it holds what "unavailable" does to a control, and the rule itself is in `accessibility.md` | 5 |
 | `DESIGN.md` (Shape, Exceptions today, known failures) | Two button shapes: `ClippedButton` for the console's main actions (with the white hover line), the rounded `BasicButton` for everyday actions inside a panel (a lighter fill on hover). The `EconPanel` exception goes. The "Econ panel" known-failures row is split: the buttons' height (about 40px) moves to a `BasicButton` row, and the inputs' borders and height stay under Econ panel | 6 |
 | `.agents/commands/accessibility.md` (Established Patterns) | Adds the rounded `BasicButton` | 6 |
-| `DESIGN.md` (Shape, Glow) | `IconButton` is a third shape (a bare icon), and its focus glow is listed among the glows that stay | 7 |
-| `.agents/commands/accessibility.md` (Screen Reader Compatibility, Established Patterns) | The icon-only line points to `IconButton`, whose `label` is required; adds the `IconButton` pattern | 7 |
+| `DESIGN.md` (Shape, Glow) | `IconButton` is a third shape (a bare icon, as #93's `InfoButton` already is), and its focus glow is listed among the glows that stay | 7 |
+| `.agents/commands/accessibility.md` (Screen Reader Compatibility, Established Patterns) | The icon-only line points to `IconButton` and `InfoButton`, both with a required `label`; adds the `IconButton` pattern | 7 |
 | `.agents/commands/accessibility.md` (ARIA Attributes) | Replaces "Disabled states use `aria-disabled`" with the one rule: an unavailable control uses `aria-disabled="true"`, never native `disabled`, stays in Tab order and does nothing on click, Enter, Space or submit; build it with the unavailable functions. Known exceptions until their steps: the rule switch (13) and tabs (15) | 9 |
 | `.agents/commands/accessibility.md` (Established Patterns) | The `ClippedButton` line describes its unavailable state instead of "disabled state handling" | 9 |
 | `.agents/commands/storybook.md` | The example story name `Disabled` becomes `Unavailable` | 9 |
 | `frontend/src/shared/ui/tooltip/Tooltip.vue` (header comment) | The sentence on disabling triggers points to `accessibility.md` | 9 |
-| `frontend/src/shared/ui/tooltip/Tooltip.vue` (header comment) | A Tooltip with no content says nothing | 10 |
-| `frontend/src/shared/ui/tooltip/Tooltip.vue` (header comment) | "Don't wrap anything that has its own click action" allows wrapping through `UnavailableTooltip`, which gives an available control no popup; the two wrapping rules: always render the Tooltip (never switch between wrapping and not), and a wrapping component sets `inheritAttrs: false` and binds `$attrs` on its element | 11 |
-| `.agents/commands/accessibility.md` (ARIA Attributes) | When the reason is known, `UnavailableTooltip` shows it | 11 |
+| `frontend/src/shared/ui/tooltip/Tooltip.vue` (header comment) and `.agents/commands/accessibility.md` (Established Patterns, Tooltip) | A Tooltip with no content says nothing | 10 |
+| `frontend/src/shared/ui/tooltip/Tooltip.vue` (header comment) | "Don't wrap anything that has its own click action" allows wrapping through `UnavailableTooltip`, which gives an available control no popup, and keeps its pointers to `InfoTooltip` and `InfoRuletip`; the two wrapping rules: always render the Tooltip (never switch between wrapping and not), and a wrapping component sets `inheritAttrs: false` and binds `$attrs` on its element | 11 |
+| `.agents/commands/accessibility.md` (ARIA Attributes, Established Patterns' Tooltip entry) | When the reason is known, `UnavailableTooltip` shows it; the Tooltip entry says unavailable controls are wrapped through `UnavailableTooltip` | 11 |
 | `.aiassistant/rules/testing-conventions.md` (Playwright → Patterns) | Clicks on an unavailable (`aria-disabled`) control use `locator.dispatchEvent('click')`: a plain `click()` waits for it to be enabled, and `force: true` fails lint | 12 |
 | `.aiassistant/plans/137-playwright-required.md` (step 13) | Its clicks on the unavailable switch follow that pattern | 12 |
 | `.agents/commands/accessibility.md` (ARIA Attributes, Established Patterns) | The rule switch exception goes; the BooleanRule line adds the unavailable switch | 13 |
@@ -281,7 +289,7 @@ Smallest possible commits: one behavior or one refactor move per step. PRs A and
 **Files:**
 - `frontend/src/shared/ui/clipped-button/ClippedButton.vue` and `ClippedButton.spec.ts`.
 - New: `frontend/e2e/scenario-started.setup.ts`.
-- `frontend/playwright.config.ts` (a `scenario-started` project matching only that file, listed in the `chromium` project's `dependencies`) and `frontend/.gitignore` (`e2e/.auth/`).
+- `frontend/playwright.config.ts` (a `scenario-started` project matching only that file, with `...devices['Desktop Chrome']`, listed in the `chromium` project's `dependencies` and not the `storybook` project's) and `frontend/.gitignore` (`e2e/.auth/`).
 - `.agents/commands/accessibility.md`, `.agents/commands/playwright.md`, `.aiassistant/rules/testing-conventions.md` and `.aiassistant/plans/137-playwright-required.md`.
 
 **Seams (pre-agreed):**
@@ -300,7 +308,7 @@ Smallest possible commits: one behavior or one refactor move per step. PRs A and
 
 **Docs:**
 - `accessibility.md` (Keyboard): the Enter and Space line covers only controls that aren't `<button>`s.
-- `testing-conventions.md` (Playwright): File Naming adds `<stage>.setup.ts`; Patterns, next to the existing setup-project line, adds that `dependencies` only orders runs, so a flow loads the saved state with `test.use({ storageState })` inside its own `describe`.
+- `testing-conventions.md` (Playwright): File Naming adds `<stage>.setup.ts`, in `e2e/`, not `e2e/stories/`; Patterns, next to the existing setup-project line, adds that `dependencies` only orders runs, so a flow loads the saved state with `test.use({ storageState })` inside its own `describe`.
 - `playwright.md`: saved state lives in `frontend/e2e/.auth/`, gitignored.
 - `137-playwright-required.md` steps 10 and 11 and its Docs table: build on `scenario-started`, as in Decisions.
 
@@ -410,8 +418,8 @@ Smallest possible commits: one behavior or one refactor move per step. PRs A and
 **Accessibility:** "The shared buttons" requirements, for `IconButton`.
 
 **Docs:**
-- `DESIGN.md` (Shape, Glow): `IconButton` is a third shape, a bare icon, and its focus glow is listed among the glows that stay.
-- `accessibility.md`: the icon-only line points to `IconButton`, and Established Patterns adds it.
+- `DESIGN.md` (Shape, Glow): `IconButton` is a third shape, a bare icon (as `InfoButton` already is), and its focus glow is listed among the glows that stay.
+- `accessibility.md`: the icon-only line points to `IconButton` and `InfoButton`, and Established Patterns adds `IconButton`.
 
 **Manual tests (user):** none. I take before and after screenshots of the Settings icon before and after a scenario starts (at rest, hovered and focused) and show them.
 
@@ -494,6 +502,7 @@ In the app this covers Initiate New Scenario, the wizard's Previous button and t
 
 **Files:**
 - `frontend/src/shared/ui/tooltip/Tooltip.vue`, `Tooltip.spec.ts` and `Tooltip.stories.ts`.
+- `.agents/commands/accessibility.md` (Established Patterns, Tooltip entry).
 
 **Seams (pre-agreed):**
 - `Tooltip` mounted around a button — catches a description or popup with no content, and the trigger losing focus when content comes or goes; misses the popup's position (unchanged).
@@ -513,7 +522,7 @@ In the app this covers Initiate New Scenario, the wizard's Previous button and t
 
 **Accessibility:** a Tooltip with no content adds nothing a screen reader hears, and focus survives content changing.
 
-**Docs:** `Tooltip.vue`'s header comment: a Tooltip with no content says nothing.
+**Docs:** `Tooltip.vue`'s header comment and `accessibility.md`'s Tooltip entry (Established Patterns): a Tooltip with no content says nothing.
 
 **Manual tests (user):** none.
 
@@ -552,8 +561,8 @@ In the app this covers Initiate New Scenario, the wizard's Previous button and t
 **Accessibility:** "When a reason is known", for `ClippedButton` and `BasicButton`.
 
 **Docs:**
-- `accessibility.md` (ARIA Attributes): `UnavailableTooltip` shows a known reason.
-- `Tooltip.vue`'s header comment: wrapping a control with its own click action is fine through `UnavailableTooltip`, and the two wrapping rules (always render the Tooltip; `inheritAttrs: false` with `$attrs` on the element).
+- `accessibility.md` (ARIA Attributes): `UnavailableTooltip` shows a known reason. Established Patterns' Tooltip entry: unavailable controls are wrapped through `UnavailableTooltip`.
+- `Tooltip.vue`'s header comment: wrapping a control with its own click action is fine through `UnavailableTooltip` (the pointers to `InfoTooltip` and `InfoRuletip` stay), and the two wrapping rules (always render the Tooltip; `inheritAttrs: false` with `$attrs` on the element).
 
 **Manual tests (user):** none. I take a screenshot of the tooltip on Initiate New Scenario in its first four seconds (hovered, and focused by keyboard) and show it.
 
@@ -691,7 +700,7 @@ This is one step on purpose: none of these parts makes a difference a player can
 - Storybook: the TabsNav story with unavailable tabs passes the a11y addon.
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
-- `beacon-playwright`: in `frontend/e2e/unavailable-controls.spec.ts`, a `describe` that applies the `scenario-started` state with `test.use({ storageState })`, so the file's fresh-page tests (steps 12 and 16) stay fresh. The saved state opens on Dashboard with the rules unlocked, so the test first clicks Settings and checks its panel is visible (no tab is open now). Then Shift+Tab from the Settings button lands on a tab (`toBeFocused()` on a `role=tab`), and ArrowRight moves focus to the next tab without changing the open panel. The reasons are checked in step 16.
+- `beacon-playwright`: in `frontend/e2e/unavailable-controls.spec.ts`, a `describe` that applies the `scenario-started` state with `test.use({ storageState })`, so the file's fresh-page tests (steps 12 and 16) stay fresh (the same shape as `frontend/e2e/title-page.spec.ts`'s `test.use` inside `test.describe`). The saved state opens on Dashboard with the rules unlocked, so the test first clicks Settings and checks its panel is visible (no tab is open now). Then Shift+Tab from the Settings button lands on a tab (`toBeFocused()` on a `role=tab`), and ArrowRight moves focus to the next tab without changing the open panel. The reasons are checked in step 16.
 
 **Error codes:** N/A
 
