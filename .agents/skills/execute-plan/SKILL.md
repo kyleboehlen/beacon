@@ -100,7 +100,12 @@ Spawn a fresh sub-agent **when you start step N**, in the background, with:
 
 - The plan path and the full text of step N+1 (skip this if N is the last step).
 - The brief:
-  > You are one step ahead. **Don't modify the working tree.** Write only under `.scratch/plans/<issue>/step-<N+1>/`:
+  > You are one step ahead. **Don't modify the working tree.** The main thread is editing it while you work, so any change you make there, an undo included, can destroy its work.
+  > - Write only under `.scratch/plans/<issue>/step-<N+1>/`, and name every path you write, move or delete in full (absolute), never relative to a `cd`.
+  > - To try out a diff, copy the current files into that folder first (`cp`, so the main thread's uncommitted edits come along) and edit the copies, or check it with `git apply --check`. Never move, rename, `sed` or apply a patch to a file in the repo.
+  > - If you change a repo file by mistake, don't restore or delete anything: stop and say which files, so the main thread can sort it out.
+  >
+  > Write there:
   > - `tests/`: proposed test files for step N+1, mirroring their repo paths, written at the step's pre-agreed seams per `.agents/skills/tdd/SKILL.md` and the Beacon test strategy files.
   > - `suggested.diff`: a suggested unified diff implementing step N+1 against the current code.
   > - `drift.md`: anything in the current codebase that makes step N+1 wrong, harder or already done: changed interfaces, files that moved, assumptions that no longer hold, conflicts with the docs in `.agents/DOCS-INDEX.md`. Mark each item **blocking** or **note**.
