@@ -115,8 +115,8 @@ one place those rules are written, and a hook (`.agents/scripts/git-permission-h
 
 - **Commits and pushes need the codeword, and pushes need the ready stamp** (see "Git" in `CLAUDE.md`).
 - **Never push to `master`.** Every change goes through a PR.
-- **Ask before posting to GitHub** (comments, replies, resolving threads), and before opening a file in Rider, except
-  where "Showing files and plans" in `CLAUDE.md` says not to.
+- **Ask before posting to GitHub** (comments, replies, resolving threads), and before opening a file in Rider (for the
+  exceptions, see "Showing files and plans" in `CLAUDE.md`).
 - **Ticket and PR references** always carry a short title and the full URL.
 - **Every PR description ends with the checkout it came from**, as its last line: `Worktree: <folder>`, the
   checkout's folder name (`basename "$(git rev-parse --show-toplevel)"`), for example `Worktree: beacon-alpha`, or
