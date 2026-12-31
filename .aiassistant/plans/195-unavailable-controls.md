@@ -69,7 +69,8 @@ econ round buttons use) and `IconButton` (icon-only).
   require the label only for icon buttons.
 - **`UnavailableTooltip`** (`frontend/src/shared/ui/unavailable-tooltip/`) always renders the shared Tooltip around its
   slot, and passes the reason as the Tooltip's `content`. It turns the Tooltip on and off with a new reactive Tooltip
-  prop, `active` (step 10), set to whether there's a reason: `:active="reason !== undefined"`. It follows the reason,
+  prop, `active` (step 10), set to whether there's a non-empty reason: `:active="Boolean(reason)"`, so `undefined` and
+  `''` both mean no reason. It follows the reason,
   not `unavailable`, because a control shows a reason only when we know why it's unavailable. An inactive Tooltip says
   nothing: no popup and no description, and a popup already open when it turns inactive closes (for example while
   Initiate New Scenario's reason clears under the pointer). A prop was chosen over the Tooltip working out whether its
@@ -501,7 +502,7 @@ In the app this covers Initiate New Scenario, the wizard's Previous button and t
 **Suggested commit message:** #195 Keep unavailable buttons in Tab order
 
 ### Step 10 — A Tooltip can be turned off (PR C)
-**Goal:** the shared Tooltip gets a reactive `active` prop, `true` by default, so every Tooltip today is unchanged. While `active` is `false`, the trigger gets no `aria-describedby` from the Tooltip, and hover, focus and tap don't set the open state. When `active` turns `false` with the popup open, the Tooltip runs its existing close path (`returnFocusFromPopup()`, then `close()`), so the open state (and the slot's scoped `isOpen`) is false, the timer is cleared, and the document `keydown` and `pointerdown` listeners and `autoUpdate` stop. Hiding the popup alone isn't enough: an open but hidden popup would still swallow Escape. The trigger's `aria-describedby` is built from its own id plus the popup's id only while active, and is left off (`undefined`, never `""`) when nothing is left. The trigger is rendered exactly as it is otherwise, so `active` changing never rebuilds the trigger.
+**Goal:** the shared Tooltip gets a reactive `active` prop, `true` by default, so every Tooltip today is unchanged. While `active` is `false`, the trigger gets no `aria-describedby` from the Tooltip, and hover, focus and tap don't set the open state. When `active` turns `false` with the popup open, the Tooltip runs its existing close path (`returnFocusFromPopup()`, then `close()`), so the open state (and the slot's scoped `isOpen`) is false, the timer is cleared, and the document `keydown` and `pointerdown` listeners and `autoUpdate` stop. Hiding the popup alone isn't enough: an open but hidden popup would still swallow Escape. The trigger's `aria-describedby` is built from its own id plus the popup's id only while active, and is left off (`undefined`, never `""`) when nothing is left. When `active` turns `true` again, the description is added at once, but the popup waits for the next hover, focus or tap: it never appears under a pointer or focus that was already there. The trigger is rendered exactly as it is otherwise, so `active` changing never rebuilds the trigger.
 
 **Files:**
 - `frontend/src/shared/ui/tooltip/Tooltip.vue`, `Tooltip.spec.ts` and `Tooltip.stories.ts`.
@@ -513,7 +514,7 @@ In the app this covers Initiate New Scenario, the wizard's Previous button and t
 **Automated tests:**
 - `beacon-vitest`:
   - Inactive: no `aria-describedby` from the Tooltip (the trigger's own is kept), and hover, focus and click open nothing.
-  - Open, then `active` turns `false`: the popup is hidden, the slot's `isOpen` is false, and focus stays on the trigger. Turning it back to `true` while the trigger still has focus describes it again.
+  - Open, then `active` turns `false`: the popup is hidden, the slot's `isOpen` is false, and focus stays on the trigger. Turning it back to `true` while the trigger still has focus, or is still hovered, describes it again but opens no popup; the next hover or focus opens it.
   - Once inactive, Escape reaches the page: a `keydown` listener on `document` hears it, not stopped by the Tooltip.
   - Inactive, with no `aria-describedby` of the trigger's own: the trigger has no `aria-describedby` attribute at all.
   - `active` changing while the trigger has focus keeps focus on the same element.
@@ -535,7 +536,7 @@ In the app this covers Initiate New Scenario, the wizard's Previous button and t
 
 ### Step 11 — ClippedButton and BasicButton say why they're unavailable (PR C)
 **Goal:**
-- `UnavailableTooltip` exists, as in Decisions: it always renders the Tooltip around its slot, passes the reason as its content, and sets `:active="reason !== undefined"`.
+- `UnavailableTooltip` exists, as in Decisions: it always renders the Tooltip around its slot, passes the reason as its content, and sets `:active="Boolean(reason)"`.
 - `ClippedButton` and `BasicButton` wrap their `<button>` in it, passing `unavailableReason` while unavailable, with `inheritAttrs: false` and `v-bind="$attrs"` on the `<button>`.
 - Initiate New Scenario passes "B.E.A.C.O.N. is still starting up".
 
@@ -553,7 +554,7 @@ In the app this covers Initiate New Scenario, the wizard's Previous button and t
 
 **Automated tests:**
 - `beacon-vitest`:
-  - `UnavailableTooltip`: with a reason, the slotted button's `aria-describedby` points to an element holding it; without one, it has no description from us. Hovered while the reason clears: no popup stays on screen.
+  - `UnavailableTooltip`: with a reason, the slotted button's `aria-describedby` points to an element holding it; without one, or with `''`, it has no description from us and opens no popup. Hovered while the reason clears: no popup stays on screen.
   - Each button: unavailable with a reason is described by it; available, or no reason, means no description from us. Focus stays on the button when it turns available. `id` and `class` are on the `<button>` while unavailable and available.
   - `NewScenarioButton`: for the first four seconds it's unavailable with the reason, `#new-scenario-button` keeps its `w-64 h-16`, and a click emits no `startScenario`. After that it's available with no reason.
 - Storybook: "Unavailable with reason" stories for `UnavailableTooltip`, `ClippedButton` and `BasicButton` that pass the a11y addon.
