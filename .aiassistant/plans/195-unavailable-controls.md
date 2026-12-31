@@ -113,7 +113,8 @@ econ round buttons use) and `IconButton` (icon-only).
   its own project, `scenario-started` (matching only that file), and the `chromium` project lists it in
   `dependencies`. A spec applies the saved state with `test.use({ storageState })` inside its own `describe`, so the
   file's other tests start fresh. Step 4 updates #137's plan so its PR D builds on it: the `e2e/.auth/` gitignore
-  already exists; `rules-wizard.setup.ts` gets its own project with `dependencies: ['scenario-started']`, clicks
+  already exists; `rules-wizard.setup.ts` gets its own project with `dependencies: ['scenario-started']` (run order)
+  and `use: { storageState: 'e2e/.auth/scenario-started.json' }` (the saved game), clicks
   Settings first, and doesn't start its own scenario; and #137's own entries documenting saved state in
   `playwright.md` go, so there's no second copy.
 - How things look is checked by me, not handed to the user: for each step that could change a look, I take before and
@@ -130,9 +131,9 @@ econ round buttons use) and `IconButton` (icon-only).
 | `DESIGN.md` | `BasicButton` becomes `ClippedButton` wherever it names the clipped button | 1 |
 | `.agents/commands/accessibility.md` (Keyboard) | "Custom components handle Enter and Space for activation" covers only controls that aren't `<button>`s; a `<button>` gets both from the browser | 4 |
 | `.aiassistant/rules/testing-conventions.md` (Playwright, File Naming) | Setup projects are `<stage>.setup.ts`, next to the `<page-or-flow>.spec.ts` files | 4 |
-| `.aiassistant/rules/testing-conventions.md` (Playwright → Patterns) | Each setup stage is its own Playwright project that later projects list in `dependencies`; a spec applies saved state with `test.use({ storageState })` inside its own `describe`, so the file's other tests start fresh | 4 |
+| `.aiassistant/rules/testing-conventions.md` (Playwright → Patterns) | Next to the existing setup-project line: `dependencies` only orders the runs, so a later flow loads the saved state itself, with `test.use({ storageState })` inside its own `describe` so the file's other tests start fresh | 4 |
 | `.agents/commands/playwright.md` | Where saved state lives: `frontend/e2e/.auth/`, gitignored | 4 |
-| `.aiassistant/plans/137-playwright-required.md` (steps 10 and 11, its Docs table) | The `e2e/.auth/` gitignore already exists; `rules-wizard.setup.ts` gets its own project with `dependencies: ['scenario-started']`, clicks Settings first and doesn't start its own scenario; its `playwright.md` saved-state entries go | 4 |
+| `.aiassistant/plans/137-playwright-required.md` (steps 10 and 11, its Docs table) | The `e2e/.auth/` gitignore already exists; `rules-wizard.setup.ts` gets its own project with `dependencies: ['scenario-started']` and `use: { storageState }` pointing at the saved game, clicks Settings first and doesn't start its own scenario; its `playwright.md` saved-state entries go | 4 |
 | `.agents/commands/accessibility.md` (Established Patterns) | Buttons get their unavailable behavior from `frontend/src/shared/lib/utils/unavailable.ts` | 5 |
 | `frontend/src/shared/lib/utils/README.md` | Retitled "Shared utilities", with today's Tailwind text as its own section, plus an `unavailable.ts` section: it holds what "unavailable" does to a control, and the rule itself is in `accessibility.md` | 5 |
 | `DESIGN.md` (Shape, Exceptions today, known failures) | Two button shapes: `ClippedButton` for the console's main actions (with the white hover line), the rounded `BasicButton` for everyday actions inside a panel (a lighter fill on hover). The `EconPanel` exception goes. The "Econ panel" known-failures row is split: the buttons' height (about 40px) moves to a `BasicButton` row, and the inputs' borders and height stay under Econ panel | 6 |
@@ -299,7 +300,7 @@ Smallest possible commits: one behavior or one refactor move per step. PRs A and
 
 **Docs:**
 - `accessibility.md` (Keyboard): the Enter and Space line covers only controls that aren't `<button>`s.
-- `testing-conventions.md` (Playwright): File Naming adds `<stage>.setup.ts`; Patterns adds one project per setup stage and `test.use({ storageState })` inside a spec's own `describe`.
+- `testing-conventions.md` (Playwright): File Naming adds `<stage>.setup.ts`; Patterns, next to the existing setup-project line, adds that `dependencies` only orders runs, so a flow loads the saved state with `test.use({ storageState })` inside its own `describe`.
 - `playwright.md`: saved state lives in `frontend/e2e/.auth/`, gitignored.
 - `137-playwright-required.md` steps 10 and 11 and its Docs table: build on `scenario-started`, as in Decisions.
 
