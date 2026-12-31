@@ -501,19 +501,21 @@ In the app this covers Initiate New Scenario, the wizard's Previous button and t
 **Suggested commit message:** #195 Keep unavailable buttons in Tab order
 
 ### Step 10 — A Tooltip can be turned off (PR C)
-**Goal:** the shared Tooltip gets a reactive `active` prop, `true` by default, so every Tooltip today is unchanged. While `active` is `false`, the trigger gets no `aria-describedby` from the Tooltip, no popup opens on hover, focus or tap, and a popup that's open closes (the popup's `v-show` and the open state both check `active`). The trigger is rendered exactly as it is otherwise, so `active` changing never rebuilds the trigger.
+**Goal:** the shared Tooltip gets a reactive `active` prop, `true` by default, so every Tooltip today is unchanged. While `active` is `false`, the trigger gets no `aria-describedby` from the Tooltip, and hover, focus and tap don't set the open state. When `active` turns `false` with the popup open, the Tooltip runs its existing close path (`returnFocusFromPopup()`, then `close()`), so the open state (and the slot's scoped `isOpen`) is false, the timer is cleared, and the document `keydown` and `pointerdown` listeners and `autoUpdate` stop. Hiding the popup alone isn't enough: an open but hidden popup would still swallow Escape. The trigger's `aria-describedby` is built from its own id plus the popup's id only while active, and is left off (`undefined`, never `""`) when nothing is left. The trigger is rendered exactly as it is otherwise, so `active` changing never rebuilds the trigger.
 
 **Files:**
 - `frontend/src/shared/ui/tooltip/Tooltip.vue`, `Tooltip.spec.ts` and `Tooltip.stories.ts`.
 - `.agents/commands/accessibility.md` (Established Patterns, Tooltip entry).
 
 **Seams (pre-agreed):**
-- `Tooltip` mounted around a button — catches a description or popup while inactive, a popup left open when it turns inactive, and the trigger losing focus as `active` changes; misses the popup's position (unchanged).
+- `Tooltip` mounted around a button — catches a description or popup while inactive, a popup left open when it turns inactive, Escape still swallowed after it, and the trigger losing focus as `active` changes; misses the popup's position (unchanged).
 
 **Automated tests:**
 - `beacon-vitest`:
   - Inactive: no `aria-describedby` from the Tooltip (the trigger's own is kept), and hover, focus and click open nothing.
-  - Open, then `active` turns `false`: the popup is hidden and focus stays on the trigger. Turning it back to `true` while the trigger still has focus describes it again.
+  - Open, then `active` turns `false`: the popup is hidden, the slot's `isOpen` is false, and focus stays on the trigger. Turning it back to `true` while the trigger still has focus describes it again.
+  - Once inactive, Escape reaches the page: a `keydown` listener on `document` hears it, not stopped by the Tooltip.
+  - Inactive, with no `aria-describedby` of the trigger's own: the trigger has no `aria-describedby` attribute at all.
   - `active` changing while the trigger has focus keeps focus on the same element.
   - Active (the default): the existing specs pass unchanged.
 - Storybook: an "Inactive" story that passes the a11y addon.
@@ -545,7 +547,7 @@ In the app this covers Initiate New Scenario, the wizard's Previous button and t
 - `.agents/commands/accessibility.md` and `frontend/src/shared/ui/tooltip/Tooltip.vue` (header comment only).
 
 **Seams (pre-agreed):**
-- `UnavailableTooltip` mounted around a button — catches a description with no reason, and a missing one with a reason.
+- `UnavailableTooltip` mounted around a button — catches a description with no reason, a missing one with a reason, and a popup left on screen when the reason clears while hovered.
 - The two buttons mounted — catch a stale description once available, focus lost as availability changes, and `id` or `class` dropped while unavailable.
 - `NewScenarioButton` mounted with fake timers — catches the reason before startup finishes, and its removal after.
 
