@@ -18,7 +18,7 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
 - **The Plan PR carries a roadmap edit:** TEMPLATE.md says the Plan row is "this plan alone", but implementation-plan's "Write the plan" has a plan update roadmap.md when it changes the order. implementation-plan wins, and step 2's Close-out says so once.
 - **Fresh means `/clear`:** a session starts fresh by typing `/clear` in the same terminal, not by opening a new one (user, 2026-12-31). `/clear` keeps a name set with `/rename` or `--name`, but not an AI-generated title, and `/clear <name>` starts the new session unnamed (Claude Code docs, "Manage sessions"). So sessions are named with `/rename`, and cleared with a bare `/clear`. Names are the address both ways: a slot messages Prime by name, and Prime replies to the check-in's sender, so no session ref has to survive a `/clear`.
 - **"After this PR merges" is written before the merge.** The handoff line naming the next PR and its prompt, or the next ticket, is committed in the PR itself. After the merge, the next session branches from `origin/master`, so a handoff edited after the merge would be left uncommitted on a dead branch. Close-out after the merge only reads that line and checks it against git, GitHub and Prime's state; it commits nothing. This departs from the issue's §1, which says the session "updates the plan's `## Session handoff`" when a PR merges (user, 2026-12-30).
-- **Fixed handoff labels, one source:** TEMPLATE.md's `## Session handoff` defines the labels (Where, Next action, Waiting on the user, Decisions, Promises to other lanes, After this PR merges). execute-plan and implementation-plan point to it.
+- **Fixed handoff labels, one source:** TEMPLATE.md's `## Session handoff` defines the labels (Where, Next action, Waiting on the user, Decisions, Promises to other lanes, After this PR merges). execute-plan points to them; implementation-plan already writes every plan from TEMPLATE.md.
 - **One copy of close-out and triage:** close-out is a new section of execute-plan. Triage lives in execute-plan's section 3 step 3 (the `beacon-code-review` findings) and "Pull request" steps 3–7 (the PR's review comments: the automated review and CodeRabbit), each for its own review. WORKFLOW and implementation-plan point to them instead of restating them.
 - **When roadmap.md changes ship:** today implementation-plan says the plan PR and execute-plan says the last PR. They cover different times, so both stay true. A change found while planning ships in the plan PR, and a change found while executing ships in the last PR, before it merges. Close-out states both, once.
 - **How the next ticket is found:** the slot's lane in roadmap.md, the ticket after the current one, with a blocked-by link still winning. If `origin/master:.aiassistant/plans/<n>-*.md` exists, the prompt is `/execute-plan <path>`, otherwise `/implementation-plan <n>`.
@@ -53,28 +53,28 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
 | `.agents/skills/implementation-plan/TEMPLATE.md` | A `## Session handoff` section with the fixed labels | 4 |
 | `.agents/skills/execute-plan/SKILL.md` | "Session handoff" points to the template's labels instead of listing its own | 4 |
 | `WORKFLOW.md` | The list of plan parts in "Inside implementation-plan" item 4 includes the session handoff | 4 |
-| `.agents/skills/implementation-plan/TEMPLATE.md` | Each step block gains a `**Real-use checks (session):**` line: the checks the session runs itself, never handed to the user | 4 |
-| `.agents/skills/execute-plan/SKILL.md` | "After this PR merges" is written before the last stamp | 5 |
-| `.agents/skills/execute-plan/SKILL.md` | Close-out gives the prompt to type after `/clear` | 6 |
-| `.agents/skills/implementation-plan/SKILL.md` | The hand-off ends with close-out's prompt after the plan PR merges | 6 |
-| `WORKFLOW.md` | One rule: a session ends when its PR merges, and hands off with a prompt for after `/clear` | 6 |
-| `.agents/skills/execute-plan/SKILL.md` | Triage: findings that show the plan is wrong are fixed in the plan | 7 |
-| `.agents/skills/implementation-plan/SKILL.md` | Load step: resume a merged or started plan | 8 |
-| `WORKFLOW.md` | "Inside implementation-plan", item 1 (Load): resumes a merged or started plan | 8 |
-| `.agents/skills/implementation-plan/SKILL.md` | Grill step: skeleton plan and handoff after each round | 9 |
-| `WORKFLOW.md` | "Inside implementation-plan", items 3 (Grill) and 5 (Hand off): the branch and skeleton plan come at the grill, and the hand-off only commits | 9 |
-| `.agents/skills/prime-orch/SKILL.md`, `STATE.md` | New: starting up, recording Prime's name, the state template and keeping it current | 10 |
-| `.agents/skills/prime-orch/SKILL.md`, `STATE.md` | A pause request is marked in the slot's row, and set to paused when the lane reports; "pause requested" is one of the template's Status values | 11 |
-| `.agents/skills/execute-plan/SKILL.md` | Close-out reads Prime's state for a pause on a lane's last PR | 11 |
-| `.agents/skills/prime-orch/SKILL.md` | Prime's role, including owning tickets outside the lanes | 12 |
-| `WORKFLOW.md` | "The sessions", the Prime bullet: points to `/prime-orch`, no longer "always on master" | 12 |
-| `docs/worktrees.md` | Slots never switch to `master` because it belongs to main and slots branch from `origin/master`, not because main always has it checked out; the next sentence ("the skills branch from `origin/master` for this reason") is reworded so it isn't circular | 12 |
-| `.agents/skills/execute-plan/SKILL.md`, `.agents/skills/implementation-plan/SKILL.md` | Their own reasons ("`master` is checked out in the main checkout", "a dev worktree slot can't check `master` out") are dropped; they point to `docs/worktrees.md` instead | 12 |
-| `.agents/skills/prime-orch/SKILL.md` | When Prime restarts outside close-out | 13 |
-| `.agents/skills/execute-plan/SKILL.md` | Close-out's row for a ticket outside the lanes becomes `/prime-orch`, then `/execute-plan` | 13 |
-| `WORKFLOW.md` | "The sessions", the Lanes bullet: a new or cleared slot session checks in with Prime | 14 |
-| `.agents/DOCS-INDEX.md` | WORKFLOW's "Governs" cell mentions the sessions and the check-in (only if the Docs axis finds it out of date) | 14 |
-| `.agents/skills/prime-orch/SKILL.md` | How Prime handles a check-in | 15 |
+| `.agents/skills/implementation-plan/TEMPLATE.md` | Each step block gains a `**Real-use checks (session):**` line, just before `**Manual tests (user):**`: the checks the session runs itself, never handed to the user | 5 |
+| `.agents/skills/execute-plan/SKILL.md` | "After this PR merges" is written before the last stamp | 6 |
+| `.agents/skills/execute-plan/SKILL.md` | Close-out gives the prompt to type after `/clear` | 7 |
+| `.agents/skills/implementation-plan/SKILL.md` | The hand-off ends with close-out's prompt after the plan PR merges | 7 |
+| `WORKFLOW.md` | One rule: a session ends when its PR merges, and hands off with a prompt for after `/clear` | 7 |
+| `.agents/skills/execute-plan/SKILL.md` | Triage: findings that show the plan is wrong are fixed in the plan | 8 |
+| `.agents/skills/implementation-plan/SKILL.md` | Load step: resume a merged or started plan | 9 |
+| `WORKFLOW.md` | "Inside implementation-plan", item 1 (Load): resumes a merged or started plan | 9 |
+| `.agents/skills/implementation-plan/SKILL.md` | Grill step: skeleton plan and handoff after each round | 10 |
+| `WORKFLOW.md` | "Inside implementation-plan", items 3 (Grill) and 5 (Hand off): the branch and skeleton plan come at the grill, and the hand-off only commits | 10 |
+| `.agents/skills/prime-orch/SKILL.md`, `STATE.md` | New: starting up, recording Prime's name, the state template and keeping it current | 11 |
+| `.agents/skills/prime-orch/SKILL.md`, `STATE.md` | A pause request is marked in the slot's row, and set to paused when the lane reports; "pause requested" is one of the template's Status values | 12 |
+| `.agents/skills/execute-plan/SKILL.md` | Close-out reads Prime's state for a pause on a lane's last PR | 12 |
+| `.agents/skills/prime-orch/SKILL.md` | Prime's role, including owning tickets outside the lanes | 13 |
+| `WORKFLOW.md` | "The sessions", the Prime bullet: points to `/prime-orch`, no longer "always on master" | 13 |
+| `docs/worktrees.md` | Slots never switch to `master` because it belongs to main and slots branch from `origin/master`, not because main always has it checked out; the next sentence ("the skills branch from `origin/master` for this reason") is reworded so it isn't circular | 13 |
+| `.agents/skills/execute-plan/SKILL.md`, `.agents/skills/implementation-plan/SKILL.md` | Their own reasons ("`master` is checked out in the main checkout", "a dev worktree slot can't check `master` out") are dropped; they point to `docs/worktrees.md` instead | 13 |
+| `.agents/skills/prime-orch/SKILL.md` | When Prime restarts outside close-out | 14 |
+| `.agents/skills/execute-plan/SKILL.md` | Close-out's row for a ticket outside the lanes becomes `/prime-orch`, then `/execute-plan` | 14 |
+| `WORKFLOW.md` | "The sessions", the Lanes bullet: a new or cleared slot session checks in with Prime | 15 |
+| `.agents/DOCS-INDEX.md` | WORKFLOW's "Governs" cell mentions the sessions and the check-in (only if the Docs axis finds it out of date) | 15 |
+| `.agents/skills/prime-orch/SKILL.md` | How Prime handles a check-in | 16 |
 
 ## Accessibility requirements
 N/A: no step touches a `.vue` file.
@@ -86,12 +86,12 @@ Smallest possible PRs, in merge order. Each one merges to `master` on its own an
 |---|---|---|---|---|
 | Plan | this file, plus roadmap.md's Lanes section (#235 before the rename, and #235's exception to alpha's file ownership) | `235-fresh-sessions-plan` | — | standard |
 | A — `worktree.sh where` | 1 | `235-fresh-sessions-a` | Plan | standard |
-| B — One close-out, one triage, fixed handoff labels (docs only, no behavior change) | 2–4 | `235-fresh-sessions-b` | A | standard |
-| C — Hand-off prompts and resuming plans | 5–9 | `235-fresh-sessions-c` | B | standard |
-| D — `/prime-orch`, pauses and the check-in | 10–15 | `235-fresh-sessions-d` | C | standard |
+| B — One close-out, one triage, fixed handoff labels, real-use checks in the template (docs only, no behavior change) | 2–5 | `235-fresh-sessions-b` | A | standard |
+| C — Hand-off prompts and resuming plans | 6–10 | `235-fresh-sessions-c` | B | standard |
+| D — `/prime-orch`, pauses and the check-in | 11–16 | `235-fresh-sessions-d` | C | standard |
 
 ## Steps
-Smallest possible commits: one behavior or one refactor move per step. No test container covers scripts, skills or hooks. Every step still leaves every required container green. The session runs every real-use check itself. Only typing `/clear` is left to the user, in steps 10, 12 and 14, because a session can't clear itself.
+Smallest possible commits: one behavior or one refactor move per step. No test container covers scripts, skills or hooks. Every step still leaves every required container green. The session runs every real-use check itself. Only typing `/clear` is left to the user, in steps 11, 13 and 15, because a session can't clear itself.
 
 ### Step 1 — `worktree.sh where` (PR A)
 **Goal:** `.agents/scripts/worktree.sh where` prints `<kind> <main checkout path>` on one line and exits 0. The kind is `main`, the slot's name, or `other` for a linked worktree that isn't a slot.
@@ -99,7 +99,7 @@ Smallest possible commits: one behavior or one refactor move per step. No test c
 **Files:** `.agents/scripts/worktree.sh` (a `where` command in `usage()` and the `case`; `checkout_slot`'s non-slot branch becomes reachable as `other` without changing what `env` does), `docs/worktrees.md`
 
 **Seams (pre-agreed):**
-- The `where` command's output line. Catches the wrong kind or path in each checkout type. Misses callers that parse it wrongly (steps 11 and 14 check their own).
+- The `where` command's output line. Catches the wrong kind or path in each checkout type. Misses callers that parse it wrongly (steps 12 and 15 check their own).
 
 **Automated tests** (one line per container in `.agents/DOCS-INDEX.md`, Test strategies):
 - `beacon-vitest`: N/A (no frontend change)
@@ -135,7 +135,7 @@ Before removing the throwaway folder, run `worktree.sh env` in it and check it s
 - `.agents/skills/implementation-plan/TEMPLATE.md`: the PRs table's note says the Plan row may carry a roadmap.md edit, pointing to Close-out.
 
 **Seams (pre-agreed):**
-- execute-plan's Close-out section, the one copy. Catches the after-merge rules drifting apart. Misses behavior (step 6 adds it).
+- execute-plan's Close-out section, the one copy. Catches the after-merge rules drifting apart. Misses behavior (step 7 adds it).
 
 **Automated tests** (one line per container):
 - `beacon-vitest`: N/A (docs only)
@@ -190,7 +190,7 @@ Before removing the throwaway folder, run `worktree.sh env` in it and check it s
 - **Promises to other lanes**
 - **After this PR merges**
 
-execute-plan's "Session handoff" paragraph points to these labels instead of listing its own four. Its four items all fit under the new labels, so nothing is dropped. The list of plan parts in WORKFLOW's "Inside implementation-plan" item 4 adds the session handoff; implementation-plan's "Write the plan" already says to use TEMPLATE.md, so it needs no edit. TEMPLATE.md's step block also gains a `**Real-use checks (session):**` line, after the automated tests: the checks the session runs itself, never handed to the user. This plan already uses it.
+execute-plan's "Session handoff" paragraph points to these labels instead of listing its own four. Its four items all fit under the new labels, so nothing is dropped. The list of plan parts in WORKFLOW's "Inside implementation-plan" item 4 adds the session handoff; implementation-plan's "Write the plan" already says to use TEMPLATE.md, so it needs no edit.
 
 **Files:** `.agents/skills/implementation-plan/TEMPLATE.md`, `.agents/skills/execute-plan/SKILL.md`, `WORKFLOW.md`
 
@@ -215,13 +215,39 @@ execute-plan's "Session handoff" paragraph points to these labels instead of lis
 
 **Suggested commit message:** #235 Give the plan's session handoff fixed labels
 
-### Step 5 — "After this PR merges" is written before the merge (PR C)
-**Goal:** before the PR's final stamp, execute-plan fills in the handoff's "After this PR merges" line. It names the next PR and `/execute-plan <plan path>`, or, on the last PR, the next ticket and its prompt as found by step 6's rule. It's re-checked before every later stamp (after review fixes), so the merged plan always says what comes next.
+### Step 5 — Every plan step lists the checks the session runs (PR B)
+**Goal:** TEMPLATE.md's step block gains a `**Real-use checks (session):**` line, just before `**Manual tests (user):**`: the checks the session runs itself, never handed to the user. Manual tests then hold only what a session can't do. This plan's steps already use the line in that place.
+
+**Files:** `.agents/skills/implementation-plan/TEMPLATE.md`
+
+**Seams (pre-agreed):**
+- The template's step block. Catches plans that hand the user a check the session could run. Misses plans written before (they keep their own blocks until next edited).
+
+**Automated tests** (one line per container):
+- `beacon-vitest`: N/A (docs only)
+- `beacon-xunit`: N/A (docs only)
+- `beacon-http-test-dev`: N/A (docs only)
+- `beacon-playwright`: N/A (docs only)
+
+**Error codes:** N/A
+
+**Accessibility:** N/A
+
+**Docs:** TEMPLATE.md
+
+**Real-use checks (session):** `grep -n "Real-use checks (session)\|Manual tests (user)" .agents/skills/implementation-plan/TEMPLATE.md` shows the new line directly before the Manual tests line, with the same label this plan uses.
+
+**Manual tests (user):** none.
+
+**Suggested commit message:** #235 Every plan step lists the checks the session runs itself
+
+### Step 6 — "After this PR merges" is written before the merge (PR C)
+**Goal:** before the PR's final stamp, execute-plan fills in the handoff's "After this PR merges" line. It names the next PR and `/execute-plan <plan path>`, or, on the last PR, the next ticket and its prompt as found by step 7's rule. It's re-checked before every later stamp (after review fixes), so the merged plan always says what comes next.
 
 **Files:** `.agents/skills/execute-plan/SKILL.md` ("Pull request" step 1)
 
 **Seams (pre-agreed):**
-- The merged plan file on `origin/master`. Catches a merge that leaves the next session guessing. Misses a next ticket that changes after the merge (close-out re-checks it, step 6).
+- The merged plan file on `origin/master`. Catches a merge that leaves the next session guessing. Misses a next ticket that changes after the merge (close-out re-checks it, step 7).
 
 **Automated tests** (one line per container):
 - `beacon-vitest`: N/A (skill text)
@@ -241,16 +267,16 @@ execute-plan's "Session handoff" paragraph points to these labels instead of lis
 
 **Suggested commit message:** #235 Write what comes after the merge into the handoff before the PR merges
 
-### Step 6 — Close-out gives the prompt to type after `/clear` (PR C)
+### Step 7 — Close-out gives the prompt to type after `/clear` (PR C)
 **Goal:** after the user says a PR merged, close-out reads "After this PR merges" from `origin/master`'s plan and checks it against git and GitHub. For the last PR, it re-checks the lane in roadmap.md, blocked-by links, and whether `origin/master:.aiassistant/plans/<n>-*.md` exists. Then it ends the reply with "Type `/clear`, then:" and the prompt alone in a code block:
 
 | What just merged | The prompt |
 |---|---|
 | The plan PR, or a code PR with more left, of a lane's ticket | `/execute-plan <plan path>` |
 | The last PR of a lane's ticket | `/implementation-plan <next ticket>` if it has no merged plan, else `/execute-plan <its plan path>` |
-| Any PR of a ticket outside the lanes (Prime's own), the plan PR included | `/execute-plan <plan path>` while PRs remain; nothing after the last PR. Step 13 adds `/prime-orch` first, once it exists |
+| Any PR of a ticket outside the lanes (Prime's own), the plan PR included | `/execute-plan <plan path>` while PRs remain; nothing after the last PR. Step 14 adds `/prime-orch` first, once it exists |
 
-Step 11 adds the pause case. WORKFLOW gets the one rule that sums it up: a session ends when its PR merges, and hands off with the prompt to type after `/clear`. Both skills stay user-only (`disable-model-invocation`), so the user types the prompt.
+Step 12 adds the pause case. WORKFLOW gets the one rule that sums it up: a session ends when its PR merges, and hands off with the prompt to type after `/clear`. Both skills stay user-only (`disable-model-invocation`), so the user types the prompt.
 
 **Files:** `.agents/skills/execute-plan/SKILL.md` (Close-out), `.agents/skills/implementation-plan/SKILL.md` (its hand-off ends with close-out's prompt after the plan PR merges), `WORKFLOW.md` (the rule)
 
@@ -271,14 +297,14 @@ Step 11 adds the pause case. WORKFLOW gets the one rule that sums it up: a sessi
 
 **Real-use checks (session):** before PR C's stamp, walk the new Close-out against this plan for each row:
 - after PR C merges → `/execute-plan .aiassistant/plans/235-fresh-sessions.md`;
-- after PR D, the last PR of a ticket outside the lanes → no `/execute-plan` (step 13 adds `/prime-orch`);
+- after PR D, the last PR of a ticket outside the lanes → no `/execute-plan` (step 14 adds `/prime-orch`);
 - after the last PR of a lane's ticket, using delta's lane as the example → its next ticket's prompt.
 
 **Manual tests (user):** none.
 
 **Suggested commit message:** #235 Close-out ends with the prompt to type after /clear
 
-### Step 7 — Findings that show the plan is wrong are fixed in the plan (PR C)
+### Step 8 — Findings that show the plan is wrong are fixed in the plan (PR C)
 **Goal:** execute-plan's triage (section 3 step 3 and "Pull request" step 4) says: a Kilo or `beacon-code-review` finding that shows the plan is wrong is triaged as usual. If the user accepts it, the plan file is fixed in the same PR and the code follows the plan. A finding is never waived because the plan says otherwise.
 
 **Files:** `.agents/skills/execute-plan/SKILL.md`
@@ -304,7 +330,7 @@ Step 11 adds the pause case. WORKFLOW gets the one rule that sums it up: a sessi
 
 **Suggested commit message:** #235 A review finding that shows the plan is wrong fixes the plan
 
-### Step 8 — `/implementation-plan` resumes a plan (PR C)
+### Step 9 — `/implementation-plan` resumes a plan (PR C)
 **Goal:** implementation-plan's load step checks, in order:
 1. If `origin/master:.aiassistant/plans/<n>-*.md` exists, it says the plan is merged and gives `/execute-plan <path>`, and stops.
 2. If a `<n>-*-plan` branch exists (locally or on origin) or a plan PR is open, it switches to the branch, reads the plan's handoff, and checks it against git and GitHub (git and GitHub win). Then it tells the user where it's resuming and continues from the next action.
@@ -336,7 +362,7 @@ Step 11 adds the pause case. WORKFLOW gets the one rule that sums it up: a sessi
 
 **Suggested commit message:** #235 implementation-plan resumes a plan that's merged or started
 
-### Step 9 — Skeleton plan and a handoff after every grilling round (PR C)
+### Step 10 — Skeleton plan and a handoff after every grilling round (PR C)
 **Goal:** when grilling starts, implementation-plan writes a skeleton plan from TEMPLATE.md with what's decided so far, on the plan branch, which it now creates at that point instead of at hand-off. After each grilling round it overwrites the plan's handoff (rounds done, decisions so far, the next questions), uncommitted, so a session that is cleared or dies mid-grilling loses nothing.
 
 **Files:** `.agents/skills/implementation-plan/SKILL.md` (steps 3–5: the branch is created at step 3, so step 5 only commits on it), `WORKFLOW.md` ("Inside implementation-plan", items 3 and 5)
@@ -362,7 +388,7 @@ Step 11 adds the pause case. WORKFLOW gets the one rule that sums it up: a sessi
 
 **Suggested commit message:** #235 implementation-plan writes the plan and its handoff as grilling goes
 
-### Step 10 — `/prime-orch` starts Prime from its state file (PR D)
+### Step 11 — `/prime-orch` starts Prime from its state file (PR D)
 **Goal:** a user-typed `/prime-orch` skill starts Prime from `.aiassistant/prime/state.md`. On start-up it does these, in order:
 - reads its own name and ref from ListAgents and writes them into the state file, creating the file from `STATE.md` if it's missing;
 - checks the state against git, `gh pr list` and the board; where they disagree, git and GitHub win and the file is fixed;
@@ -379,7 +405,7 @@ From then on it overwrites the state file after any change: a slot reporting (a 
 The one-off move of today's `.aiassistant/plans/drafts/prime-state.md` into `.aiassistant/prime/state.md` is done once by the session in this step, not written into the skill.
 
 **Seams (pre-agreed):**
-- The state file's Prime session line. Catches slots messaging a dead or renamed Prime. Misses a Prime that never ran `/prime-orch` (the hook says so, step 14).
+- The state file's Prime session line. Catches slots messaging a dead or renamed Prime. Misses a Prime that never ran `/prime-orch` (the hook says so, step 15).
 - The state template. Catches state Prime would otherwise keep only in its context.
 
 **Automated tests** (one line per container):
@@ -397,12 +423,12 @@ The one-off move of today's `.aiassistant/plans/drafts/prime-state.md` into `.ai
 **Real-use checks (session):** `git check-ignore .aiassistant/prime/state.md` succeeds, and the moved state file matches the draft.
 
 **Manual tests (user):**
-1. **Do:** after step 10's commit, in Prime's terminal (`~/RiderProjects/beacon`), type `/clear`, then `/prime-orch` → **Expect:** it writes its own name into `.aiassistant/prime/state.md` and reports where it's picking up (slots, watch list, what's waiting on you) without you re-explaining anything. Then type `/execute-plan .aiassistant/plans/235-fresh-sessions.md` to carry on with PR D.
+1. **Do:** after step 11's commit, in Prime's terminal (`~/RiderProjects/beacon`), type `/clear`, then `/prime-orch` → **Expect:** it writes its own name into `.aiassistant/prime/state.md` and reports where it's picking up (slots, watch list, what's waiting on you) without you re-explaining anything. Then type `/execute-plan .aiassistant/plans/235-fresh-sessions.md` to carry on with PR D.
 
 **Suggested commit message:** #235 Add /prime-orch's start-up and its gitignored state file
 
-### Step 11 — A pause request lives in Prime's state (PR D)
-**Goal:** when Prime asks a lane to pause, `/prime-orch` has it mark that slot's row "pause requested" in its state file. On a lane's last PR, close-out (step 6) reads the slot's row from the main checkout's `.aiassistant/prime/state.md`, found with `worktree.sh where`, before choosing a prompt. If the row says "pause requested", close-out gives no prompt and tells Prime the lane is paused and clean, and Prime sets the row to "paused". Close-out skips the check when `where` prints `main`. Prime lifts a pause by editing the row and giving the lane its next prompt.
+### Step 12 — A pause request lives in Prime's state (PR D)
+**Goal:** when Prime asks a lane to pause, `/prime-orch` has it mark that slot's row "pause requested" in its state file. On a lane's last PR, close-out (step 7) reads the slot's row from the main checkout's `.aiassistant/prime/state.md`, found with `worktree.sh where`, before choosing a prompt. If the row says "pause requested", close-out gives no prompt and tells Prime the lane is paused and clean, and Prime sets the row to "paused". Close-out skips the check when `where` prints `main`. Prime lifts a pause by editing the row and giving the lane its next prompt.
 
 **Files:** `.agents/skills/prime-orch/SKILL.md` (pausing a lane), `.agents/skills/prime-orch/STATE.md` ("pause requested" among the Slots table's Status values: working, waiting, pause requested, paused), `.agents/skills/execute-plan/SKILL.md` (Close-out: the pause check and its row in the table)
 
@@ -427,7 +453,7 @@ The one-off move of today's `.aiassistant/plans/drafts/prime-state.md` into `.ai
 
 **Suggested commit message:** #235 A lane's pause lives in Prime's state, and close-out honours it
 
-### Step 12 — `/prime-orch` loads Prime's role (PR D)
+### Step 13 — `/prime-orch` loads Prime's role (PR D)
 **Goal:** `/prime-orch` also loads Prime's role, and is the one place that states it:
 - coordinate the lanes, and keep the roadmap's Lanes section current;
 - answer questions, and do small tasks as the smallest possible PR;
@@ -458,19 +484,19 @@ Git and Rider rules are pointers to `CLAUDE.md`, and PR and ticket-link rules ar
 **Real-use checks (session):** WORKFLOW's Prime bullet no longer says "always on master" or restates the role, and `grep -rn "checked out in the main checkout\|stays checked out in main\|can't check .master. out" docs .agents WORKFLOW.md` finds nothing.
 
 **Manual tests (user):**
-1. **Do:** after step 12's commit, in Prime's terminal, type `/clear`, then `/prime-orch`, then ask "what are your rules?" → **Expect:** it gives the role above and points to `CLAUDE.md` and WORKFLOW.md for the rest. Then type `/execute-plan .aiassistant/plans/235-fresh-sessions.md` to carry on with PR D.
+1. **Do:** after step 13's commit, in Prime's terminal, type `/clear`, then `/prime-orch`, then ask "what are your rules?" → **Expect:** it gives the role above and points to `CLAUDE.md` and WORKFLOW.md for the rest. Then type `/execute-plan .aiassistant/plans/235-fresh-sessions.md` to carry on with PR D.
 
 **Suggested commit message:** #235 /prime-orch loads Prime's role
 
-### Step 13 — Prime restarts with its role and its plan (PR D)
+### Step 14 — Prime restarts with its role and its plan (PR D)
 **Goal:** Prime always restarts with `/clear`, then `/prime-orch`, after first updating its state file.
-- After one of Prime's own PRs merges, close-out's row for a ticket outside the lanes (step 6) becomes `/prime-orch`, then `/execute-plan <plan path>` while PRs remain, and `/prime-orch` alone after the last PR.
+- After one of Prime's own PRs merges, close-out's row for a ticket outside the lanes (step 7) becomes `/prime-orch`, then `/execute-plan <plan path>` while PRs remain, and `/prime-orch` alone after the last PR.
 - After a big coordination event (such as the rename) or a compaction, `/prime-orch`'s restart section gives the same prompt, plus `/execute-plan <plan path>` if one of Prime's own plans is in progress.
 
 **Files:** `.agents/skills/prime-orch/SKILL.md` (restart section), `.agents/skills/execute-plan/SKILL.md` (Close-out's row for a ticket outside the lanes)
 
 **Seams (pre-agreed):**
-- Prime's restart prompt. Catches a restart that loses Prime's role, its plan, or what happened since the last state update. Misses a restart the user does without being asked (start-up still checks against git and GitHub, step 10).
+- Prime's restart prompt. Catches a restart that loses Prime's role, its plan, or what happened since the last state update. Misses a restart the user does without being asked (start-up still checks against git and GitHub, step 11).
 
 **Automated tests** (one line per container):
 - `beacon-vitest`: N/A (skill text)
@@ -490,7 +516,7 @@ Git and Rider rules are pointers to `CLAUDE.md`, and PR and ticket-link rules ar
 
 **Suggested commit message:** #235 Prime restarts with /prime-orch, then its plan
 
-### Step 14 — Slots check in with Prime (PR D)
+### Step 15 — Slots check in with Prime (PR D)
 **Goal:** `.agents/scripts/session-check-in.sh` runs on SessionStart (`startup`, `resume`, `clear`) and calls `worktree.sh where`:
 - If the kind isn't a slot's name, it prints nothing.
 - In a slot, it reads Prime's name and ref from the main checkout's `.aiassistant/prime/state.md` and prints: "You're in slot `<slot>`. Message `<Prime name>` (add ` [<ref>]` only if ListAgents shows two sessions with that name) with your slot, session name, branch, and your plan's next action from its handoff. If the message fails because that name isn't listed, tell the user Prime isn't running."
@@ -523,17 +549,17 @@ It always exits 0, so a broken check-in never blocks a session.
 Then validate `.claude/settings.json` with `jq`.
 
 **Manual tests (user):**
-1. **Do:** after step 14's commit, the session switches the paused charlie slot (`~/RiderProjects/beacon-charlie`) to the local PR D branch (`git -C ~/RiderProjects/beacon-charlie switch --detach 235-fresh-sessions-d`; worktrees share branches, so no push is needed). Then you type `/clear` in charlie's session → **Expect:** without you typing anything about Prime, charlie messages Prime its slot and work. If nothing arrives, quit charlie's session and start `claude` again in the slot, and the plan's handoff records which one fired the hook, since the Claude Code docs don't say whether a hook added mid-session runs on `/clear`. Afterwards the session switches charlie back to its branch.
+1. **Do:** after step 15's commit, the session switches the paused charlie slot (`~/RiderProjects/beacon-charlie`) to the local PR D branch (`git -C ~/RiderProjects/beacon-charlie switch --detach 235-fresh-sessions-d`; worktrees share branches, so no push is needed). Then you type `/clear` in charlie's session → **Expect:** without you typing anything about Prime, charlie messages Prime its slot and work. If nothing arrives, quit charlie's session and start `claude` again in the slot, and the plan's handoff records which one fired the hook, since the Claude Code docs don't say whether a hook added mid-session runs on `/clear`. Afterwards the session switches charlie back to its branch.
 
 **Suggested commit message:** #235 Slot sessions check in with Prime when they start or clear
 
-### Step 15 — Prime handles a check-in (PR D)
+### Step 16 — Prime handles a check-in (PR D)
 **Goal:** `/prime-orch` says what Prime does with a check-in: it records the slot's session name, ticket, PR and next action in the Slots table. It replies to the sender only when the watch list or a promise has something for that slot.
 
 **Files:** `.agents/skills/prime-orch/SKILL.md` (check-ins section)
 
 **Seams (pre-agreed):**
-- The Slots table row after a check-in. Catches a check-in Prime reads but doesn't keep. Misses a check-in that never arrives (step 14's hook tells the slot to tell the user).
+- The Slots table row after a check-in. Catches a check-in Prime reads but doesn't keep. Misses a check-in that never arrives (step 15's hook tells the slot to tell the user).
 
 **Automated tests** (one line per container):
 - `beacon-vitest`: N/A (skill text)
@@ -547,9 +573,9 @@ Then validate `.claude/settings.json` with `jq`.
 
 **Docs:** `.agents/skills/prime-orch/SKILL.md`
 
-**Real-use checks (session):** after step 14's manual test, charlie's row in `.aiassistant/prime/state.md` shows the check-in, and Prime sent no reply unless it had something for charlie.
+**Real-use checks (session):** after step 15's manual test, charlie's row in `.aiassistant/prime/state.md` shows the check-in, and Prime sent no reply unless it had something for charlie.
 
-**Manual tests (user):** none; step 14's manual test drives it.
+**Manual tests (user):** none; step 15's manual test drives it.
 
 **Suggested commit message:** #235 Prime records each check-in and replies only when it has something
 
@@ -571,7 +597,7 @@ Whole plan (checked on the last PR):
 - One slot list → #216 (the rename)
 
 ## Session handoff
-- **Where:** Plan PR, branch `235-fresh-sessions-plan` in the main checkout (`beacon`). The plan, the fixes from nine `beacon-code-review` rounds and the fixes from Kilo's first review are committed. PR https://github.com/kyleboehlen/beacon/pull/236 is open.
+- **Where:** Plan PR, branch `235-fresh-sessions-plan` in the main checkout (`beacon`). The plan, the fixes from ten `beacon-code-review` rounds and the fixes from Kilo's first review are committed. PR https://github.com/kyleboehlen/beacon/pull/236 is open.
 - **Next action:** review again, stamp, push, then wait for Kilo's next review and the user's merge. #235 is in Ready.
 - **Waiting on the user:** nothing until the push question.
 - **Decisions:** all in "Decisions" above.
