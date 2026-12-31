@@ -52,7 +52,8 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
 | `WORKFLOW.md` | Steps 6 (Review cycles) and 8 (Automated review) point to execute-plan's triage instead of restating it | 3 |
 | `.agents/skills/implementation-plan/TEMPLATE.md` | A `## Session handoff` section with the fixed labels | 4 |
 | `.agents/skills/execute-plan/SKILL.md` | "Session handoff" points to the template's labels instead of listing its own | 4 |
-| `.agents/skills/implementation-plan/SKILL.md`, `WORKFLOW.md` | The list of plan parts in "Write the plan" and in "Inside implementation-plan" item 4 includes the session handoff | 4 |
+| `WORKFLOW.md` | The list of plan parts in "Inside implementation-plan" item 4 includes the session handoff | 4 |
+| `.agents/skills/implementation-plan/TEMPLATE.md` | Each step block gains a `**Real-use checks (session):**` line: the checks the session runs itself, never handed to the user | 4 |
 | `.agents/skills/execute-plan/SKILL.md` | "After this PR merges" is written before the last stamp | 5 |
 | `.agents/skills/execute-plan/SKILL.md` | Close-out gives the prompt to type after `/clear` | 6 |
 | `.agents/skills/implementation-plan/SKILL.md` | The hand-off ends with close-out's prompt after the plan PR merges | 6 |
@@ -116,9 +117,9 @@ Smallest possible commits: one behavior or one refactor move per step. No test c
 - the main checkout → `main <path>`
 - an initialized slot → `<slot name> <path>`
 - a subfolder of a slot → `<slot name> <path>`
-- a throwaway `git worktree add` folder that isn't a slot → `other <path>`, exit 0; then remove the folder
+- a throwaway `git worktree add` folder that isn't a slot → `other <path>`, exit 0
 
-Afterwards, run `worktree.sh env` and `status` and check they behave as before.
+Before removing the throwaway folder, run `worktree.sh env` in it and check it still refuses (the linked-worktree-but-not-a-slot error, exit 1): that's the behaviour the `checkout_slot` change could break. Then remove it, and run `worktree.sh env` and `status` in main and in a slot and check they behave as before.
 
 **Manual tests (user):** none; the session runs every check above.
 
@@ -189,9 +190,9 @@ Afterwards, run `worktree.sh env` and `status` and check they behave as before.
 - **Promises to other lanes**
 - **After this PR merges**
 
-execute-plan's "Session handoff" paragraph points to these labels instead of listing its own four. Its four items all fit under the new labels, so nothing is dropped. The lists of plan parts in implementation-plan's "Write the plan" and WORKFLOW's "Inside implementation-plan" item 4 add the session handoff.
+execute-plan's "Session handoff" paragraph points to these labels instead of listing its own four. Its four items all fit under the new labels, so nothing is dropped. The list of plan parts in WORKFLOW's "Inside implementation-plan" item 4 adds the session handoff; implementation-plan's "Write the plan" already says to use TEMPLATE.md, so it needs no edit. TEMPLATE.md's step block also gains a `**Real-use checks (session):**` line, after the automated tests: the checks the session runs itself, never handed to the user. This plan already uses it.
 
-**Files:** `.agents/skills/implementation-plan/TEMPLATE.md`, `.agents/skills/execute-plan/SKILL.md`, `.agents/skills/implementation-plan/SKILL.md`, `WORKFLOW.md`
+**Files:** `.agents/skills/implementation-plan/TEMPLATE.md`, `.agents/skills/execute-plan/SKILL.md`, `WORKFLOW.md`
 
 **Seams (pre-agreed):**
 - The template's handoff section, the one copy of the labels. Catches plans inventing their own labels. Misses plans written before (they keep theirs until next edited).
@@ -206,7 +207,7 @@ execute-plan's "Session handoff" paragraph points to these labels instead of lis
 
 **Accessibility:** N/A
 
-**Docs:** TEMPLATE.md, execute-plan, implementation-plan, `WORKFLOW.md`
+**Docs:** TEMPLATE.md, execute-plan, `WORKFLOW.md`
 
 **Real-use checks (session):** this plan's own handoff already uses the labels; check it matches the template word for word.
 
@@ -570,8 +571,8 @@ Whole plan (checked on the last PR):
 - One slot list → #216 (the rename)
 
 ## Session handoff
-- **Where:** Plan PR, branch `235-fresh-sessions-plan` in the main checkout (`beacon`). The plan and the fixes from eight `beacon-code-review` rounds are committed.
-- **Next action:** review again, stamp, then push and open the PR (`Part of #235`, `Worktree: beacon`). #235 moves to Ready.
+- **Where:** Plan PR, branch `235-fresh-sessions-plan` in the main checkout (`beacon`). The plan, the fixes from nine `beacon-code-review` rounds and the fixes from Kilo's first review are committed. PR https://github.com/kyleboehlen/beacon/pull/236 is open.
+- **Next action:** review again, stamp, push, then wait for Kilo's next review and the user's merge. #235 is in Ready.
 - **Waiting on the user:** nothing until the push question.
 - **Decisions:** all in "Decisions" above.
 - **Promises to other lanes:** the ownership exception in roadmap.md's Lanes section.
