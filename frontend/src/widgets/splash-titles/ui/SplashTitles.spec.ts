@@ -60,6 +60,21 @@ describe('SplashTitles', () => {
     expect(router.currentRoute.value.path).toBe('/')
   })
 
+  it.each(['ctrlKey', 'metaKey', 'altKey'])(
+    'does not redirect on a shortcut held with %s, such as copy or reload',
+    async (modifier) => {
+      mount(SplashTitles, {
+        global: {
+          plugins: [router],
+        },
+      })
+
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', [modifier]: true }))
+      await flushPromises()
+      expect(router.currentRoute.value.path).toBe('/')
+    },
+  )
+
   it('does not redirect on Tab, so the keyboard can reach the info button', async () => {
     mount(SplashTitles, {
       global: {

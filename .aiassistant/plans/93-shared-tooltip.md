@@ -406,12 +406,13 @@ Whole plan (checked on the last PR):
 - `TechLevelTree` accessibility, and whether it leaves Preline → #100. Tech tree findings made while executing this plan are added there as comments
 
 ## Session handoff
-- **Where:** PR C, branch `93-shared-tooltip-c` in `beacon-charlie`. Merged: PR A (steps 1–6), [#93 Shared accessible Tooltip](https://github.com/kyleboehlen/beacon/pull/221), and PR B (steps 7–10), [#93 InfoTooltip, Ruletip and InfoRuletip](https://github.com/kyleboehlen/beacon/pull/232). Step 11 is committed as `ceb4574`. Step 12 is committed as `14612fa`. Step 13 is built and waits for its manual test and commit
-- **Next action:** the end-of-plan architecture scan and `beacon-code-review`, then the ready stamp, the push and the PR
+- **Where:** PR C, branch `93-shared-tooltip-c` in `beacon-charlie`. Merged: PR A (steps 1–6), [#93 Shared accessible Tooltip](https://github.com/kyleboehlen/beacon/pull/221), and PR B (steps 7–10), [#93 InfoTooltip, Ruletip and InfoRuletip](https://github.com/kyleboehlen/beacon/pull/232). Step 11 is committed as `ceb4574`. Step 12 is committed as `14612fa`. Step 13 is committed as `dffd2fd`, and the user did its manual test
+- **Next action:** the ready stamp, the push and the PR. PR C's architecture scan and `beacon-code-review` are done and triaged
 - **Left alone on purpose in PR B's review:** the popup's font in a monospace area, and repeated test setup and prop comments
 - **After PR C merges:** stop. Don't start another plan or ticket. Leave the worktree clean and tell beacon prime this lane is paused, because prime is replacing the worktree slots with renamed ones
-- **Waiting on the user:** step 13's manual test and commit, and whether to comment on #191 that `InfoPanel.vue` is gone
+- **Waiting on the user:** the push
 - **Decisions since planning:**
+  - PR C's review: shortcuts held with Ctrl, Cmd or Alt no longer count as "any key". Left alone, as the user decided: holding Escape in a tooltip inside a drawer also closes the drawer (no screen has that yet, no ticket), the tooltip covering the title on short screens such as 1024×600, the rulebook link row being styled in both `SplashTitles.vue` and `Ruletip.vue`, and a comment on #191
   - The splash page's tooltip shows the text, "Coming soon", then the rulebook link as a full-width row like `Ruletip`'s. The link says "Master Rulebook", not "Rule reference". The user approved a preview of it
   - The splash page ignores repeats of a held key, so holding Escape closes the tooltip without opening the dashboard
   - `InfoButton` is a white outline icon, the same one as the splash page's. The user picked it over one that fills in while open and a cyan one

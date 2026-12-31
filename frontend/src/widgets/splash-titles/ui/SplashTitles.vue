@@ -13,6 +13,9 @@ const handleKeyPress = (event: KeyboardEvent) => {
   // open the dashboard.
   if (event.repeat) return
 
+  // Shortcuts belong to the browser, such as copy, reload and zoom
+  if (event.ctrlKey || event.metaKey || event.altKey) return
+
   // A modifier on its own doesn't count as "any key". Neither does Tab, or the keyboard could never
   // reach the info button.
   if (
