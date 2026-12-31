@@ -41,7 +41,7 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
 - **Prime owns tickets outside the lanes:** #235 is Prime's own ticket, with a branch for each PR like any lane's ticket. `/prime-orch`'s role is the one place that says so. WORKFLOW's Prime bullet points to it and stops saying "always on master".
 - **`/ports`:** added to #235 by the user during PR A (2026-12-31), as PR E after D. It isn't in the issue's text.
   - It's a Claude Code mod (a plugin Claude Code runs itself), not a skill: a skill's answer is a model turn in the chat, and a mod opens a pane at once, with no model involved.
-  - The mod draws what `worktree.sh ports` prints and works out no port itself, and `ports` and `status` share one list of resources in the script, so the script stays the source of truth for ports (`docs/worktrees.md`'s table is its documented copy).
+  - The mod draws what `worktree.sh ports` prints and works out no port itself: the script stays the source of truth for ports (`docs/worktrees.md`'s table is its documented copy). `ports` and `status` share one list of the URLs they print. `write_env` and `init`'s port check keep their own lists, as today: making them read it too is a bigger refactor than PR E needs.
   - It lives, committed, in `.agents/skills/ports/`. Claude Code loads a plugin from the project's `.claude/skills/<name>/` (a symlink to `.agents/skills/`) by itself, so every checkout has it and each shows its own ports. That loading is from the plugin docs, not yet tried here: step 18 checks it first and stops if it doesn't hold.
 - No ADR. Each decision lives in the skill or script it governs.
 
@@ -598,11 +598,11 @@ Then validate `.claude/settings.json` with `jq`.
 - `Mailpit: http://localhost:<port>`
 - `Mongo: mongodb://localhost:<port>`
 
-The ports come from `slot_port`, so main gets its own and a slot gets its slot's. `ports` and `status` read one list of resources and their main ports, so adding a port is one edit; `status` keeps its own output format. In a linked worktree that isn't a slot, `ports` refuses with `env`'s message and exits 1: no stack can run there. Extra arguments print usage and exit 2, like the other commands.
+The ports come from `slot_port`, so main gets its own and a slot gets its slot's. `ports` and `status` read one list of the URLs they print. Each entry carries its label, main port, scheme (`http` or `mongodb`), and whether `status` shows it (Mongo isn't shown there). `status` keeps its own output format. In a linked worktree that isn't a slot, `ports` refuses with `env`'s message and exits 1: no stack can run there. Extra arguments print usage and exit 2, like the other commands.
 
 **Files:** `.agents/scripts/worktree.sh`:
 - a `ports` command in `usage()` and the `case`;
-- the list of resources that `ports` and `print_checkout_status` both read;
+- the list of URLs that `ports` and `print_checkout_status` both read (`write_env` and `slot_ports` are unchanged);
 - `env`'s refusal moved out of `write_env` into a function that `write_env` and `ports` both call, so its message exists once.
 
 Also `docs/worktrees.md`.
@@ -637,11 +637,14 @@ With main's stack up, `curl` the frontend, backend, Storybook and Mailpit URLs m
 ### Step 18 — `/ports` opens a pane of this checkout's URLs (PR E)
 **Goal:** a Claude Code mod in `.agents/skills/ports/` registers `/ports`. Running it opens a pane titled "Ports" with `focus: true` and `closeOnEscape: true`, which runs this checkout's own `worktree.sh ports` (the session's project folder) and draws each line it prints as a row. If the script fails, the pane shows its error instead. No model turn runs.
 
-Before writing the mod, check that Claude Code loads a plugin from the project's `.claude/skills/<name>/`: add only `.claude-plugin/plugin.json` and `hooks/hooks.json` with a module that registers the command, and check the session lists `/ports`. If it doesn't load, stop and bring it to the user before going on: the mod's home is then a decision for them.
+Before writing the mod, check that Claude Code loads a plugin from the project's `.claude/skills/<name>/`: add only `.claude-plugin/plugin.json` and `hooks/hooks.json` with a module that registers the command, and check the session lists `/ports`. If it doesn't load, stop and bring it to the user before going on: the mod's home is then a decision for them. Once it loads, check two more things:
+- whether Claude Code wrote type files into `.claude-plugin/types/`. If it didn't, `tsconfig.json` uses the one in the header of the plugin types file instead, kept outside the mod folder, as the plugin docs describe;
+- that `git status` shows nothing new. The plugin docs say Claude Code writes a `.gitignore` inside `.claude-plugin/types/`; if anything still shows, step 18 adds that folder to `.gitignore`, so no checkout is left with untracked files.
 
 **Files:**
 - `.agents/skills/ports/.claude-plugin/plugin.json`, `hooks/hooks.json`, `hooks/register.tsx`: the mod
-- `.agents/skills/ports/tsconfig.json`: extends the types Claude Code writes into the mod's `.claude-plugin/types/` once it loads, so `tsc` can check the mod
+- `.agents/skills/ports/tsconfig.json`: extends the types Claude Code writes into the mod's `.claude-plugin/types/` once it loads (or the fallback in the first check above), so `tsc` can check the mod
+- `.gitignore`: only if the first check finds `.claude-plugin/types/` isn't ignored
 - `.agents/skills/ports/hooks/register.test.tsx`: its test. It's named `.test.tsx`, not the repo's `.spec.ts`, because `claude plugin test` runs `*.test.ts(x)` files
 - `.agents/skills/ports/README.md`: what it does, that it draws `worktree.sh ports` and works out no port itself, and how to check it
 - `.agents/DOCS-INDEX.md`: the Architecture table lists the README, and `docs/worktrees.md`'s "Governs" cell mentions `/ports`
@@ -649,15 +652,14 @@ Before writing the mod, check that Claude Code loads a plugin from the project's
 - `AGENTS.md`: "Skills live in `.agents/skills/`" also says the folder holds Beacon's mods, each with a README instead of a `SKILL.md`
 
 **Seams (pre-agreed):**
-- The pane's drawn rows, from the `ui.render` hook for the pane. Catches rows that differ from the script's output, and a script failure that draws nothing. Misses ports the script gets wrong (step 17).
-- `/ports`'s `command.run` hook. Catches a command that doesn't open the pane, or opens it without `closeOnEscape`. Misses whether Esc really closes it (manual test 1).
+- The pane's drawn rows, from the `ui.render` hook for the pane, tested in `register.test.tsx`: one row per line of the script's output, and a failing script draws its error. Catches rows that differ from the script's output, and a script failure that draws nothing. Misses ports the script gets wrong (step 17).
+- `/ports`'s `command.run` hook, tested in `register.test.tsx`: it opens the pane with `focus` and `closeOnEscape`. Catches a command that doesn't open the pane, or opens it without either. Misses whether Esc really closes it (manual test 1).
 
 **Automated tests** (one line per container):
 - `beacon-vitest`: N/A (no frontend change)
 - `beacon-xunit`: N/A (no backend change)
 - `beacon-http-test-dev`: N/A (no endpoint change)
 - `beacon-playwright`: N/A (no user flow changes)
-- Outside the containers, `register.test.tsx` runs with `claude plugin test .agents/skills/ports`: `/ports` opens the pane with `closeOnEscape`, the pane draws one row per line of the script's output, and a failing script draws its error.
 
 **Error codes:** N/A
 
@@ -691,9 +693,9 @@ Whole plan (checked on the last PR):
 - One slot list → #216 (the rename)
 
 ## Session handoff
-- **Where:** PR A, branch `235-fresh-sessions-a` in the main checkout (`beacon`), PR review. The Plan PR (#236 Plan: fresh sessions per PR, hand-off prompts and Prime check-ins https://github.com/kyleboehlen/beacon/pull/236) and the architecture report's Rider fix (#237 Open the architecture report in Rider, not the browser https://github.com/kyleboehlen/beacon/pull/237) are merged. Step 1 is committed (`72f2eb9`); its real-use checks and verifier passed. `beacon-code-review` found nothing blocking, and the fixes the user accepted are committed (`4822eaf`). The user then added `/ports` to the plan as PR E (steps 17–18), committed as `c432c1f`. Its re-review found nothing blocking; the fixes the user accepted (step 17 and 18 detail, `AGENTS.md` added to step 18, the steps intro, step 7's D row) are being committed.
-- **Next action:** commit the re-review fixes, rerun `beacon-http-test-dev` and `beacon-playwright` on the code as committed, stamp with `push-ready.sh`, push and open PR A.
-- **Waiting on the user:** the commit approval for the re-review fixes, then the push question.
+- **Where:** PR A, branch `235-fresh-sessions-a` in the main checkout (`beacon`), PR review. The Plan PR (#236 Plan: fresh sessions per PR, hand-off prompts and Prime check-ins https://github.com/kyleboehlen/beacon/pull/236) and the architecture report's Rider fix (#237 Open the architecture report in Rider, not the browser https://github.com/kyleboehlen/beacon/pull/237) are merged. Step 1 is committed (`72f2eb9`); its real-use checks and verifier passed. `beacon-code-review` found nothing blocking, and the fixes the user accepted are committed (`4822eaf`). The user then added `/ports` to the plan as PR E (steps 17–18), committed as `c432c1f`. Its re-review's fixes are committed (`044367b`). The final round found nothing blocking; its four fixes (step 17's shared URL list narrowed to `ports` and `status`, step 18's types folder check and `.gitignore`, its tests moved into the seams, `focus` checked) are being committed. All four required containers passed on `044367b`.
+- **Next action:** commit the final round's fixes (plan text only), check the plan once more, stamp with `push-ready.sh`, push and open PR A.
+- **Waiting on the user:** the commit approval for the final round's fixes, then the push question.
 - **Decisions:**
   - The verifier's step 1 finding that `where` answers for its own copy's checkout is written into Decisions (`worktree.sh where`) and step 15's Goal.
   - Close-out doesn't copy the prompt to the clipboard; a slash command can't be chained after `/clear` either, so the prompt stays alone in a code block (user, 2026-12-31).
