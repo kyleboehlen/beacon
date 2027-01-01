@@ -27,7 +27,6 @@ Do not proceed until the user has selected a scope.
   When we know why it's unavailable, `UnavailableTooltip` (`frontend/src/shared/ui/unavailable-tooltip/`) says why,
   unless a message already on screen is the control's description, as on a rule switch. An obvious reason isn't given,
   as on the wizard's Previous button on the first step.
-  Known exception, still natively `disabled` until #195 reaches them: the tabs.
 
 ### 2. Keyboard Navigation
 - All interactive elements are reachable via Tab (`tabindex="0"` where needed)
@@ -91,7 +90,9 @@ Do not proceed until the user has selected a scope.
 
 Look at existing components for reference patterns:
 
-- **TabsNav** (`frontend/src/shared/ui/tabs-nav/`): `role="tablist"`, `role="tab"`, `aria-selected`, arrow key navigation
+- **TabsNav** (`frontend/src/shared/ui/tabs-nav/`): `role="tablist"`, `role="tab"`, `aria-selected`; arrow keys, Home and
+  End move focus to every tab and open it, except an unavailable one, which only takes focus; the one tab stop follows
+  focus, and goes back to the open tab (or the first) once focus leaves the bar
 - **StepWizard** (`frontend/src/shared/ui/step-wizard/`): a `<nav>` with a list of steps, `aria-current="step"`
 - **ColoredAvatar** (`frontend/src/shared/ui/colored-avatar/`): a solid focus-visible ring, the pattern for new focus styles
 - **ClippedButton** (`frontend/src/shared/ui/clipped-button/`): semantic `<button>`; while unavailable it looks faded,

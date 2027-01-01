@@ -42,6 +42,7 @@ These also glow today. They stay until the user approves a change, and aren't fi
 | `Badge` | 6px in its color at 50%, white at 25% |
 | Toasts | 15px in their color at 60%, white at 30%, over a slightly blurred background |
 | Keyboard focus on `IconButton`, wizard steps and rule references | 6px to 8px, white or cyan |
+| Keyboard focus on an unavailable tab | Three white shadows at 75%: 4px, 10px and 16px, around dark red text |
 
 Never use purple or blue gradients, gradient text or frosted glass. The toast's blur is the one exception.
 
@@ -76,7 +77,7 @@ WCAG 2.1 AA wins over anything else in this file. The checklist is `.agents/comm
 
 - Text has at least 4.5:1 contrast. Large text, icons and control edges have at least 3:1. On the star background or a card, that means `white/50` or stronger for text and `white/40` or stronger for icons and edges.
 - Touch targets are at least 44×44px.
-- Keyboard focus is always visible. New focus styles are a solid outline, such as the 2px white ring on `ColoredAvatar`.
+- Keyboard focus is always visible. New focus styles are a solid outline, such as the 2px white ring on `ColoredAvatar`. The one exception is the glow on a focused unavailable tab (Glow, above), which the user chose.
 - Color never carries meaning alone.
 
 **Known failures.** These are recorded, not approved, and get fixed through the UI audit (#170):

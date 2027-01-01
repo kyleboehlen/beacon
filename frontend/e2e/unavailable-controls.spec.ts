@@ -1,4 +1,8 @@
+import path from 'node:path'
 import { test, expect } from '@playwright/test'
+
+// Saved by `scenario-started.setup.ts`: a scenario is started and its rules aren't locked
+const scenarioStartedState = path.join(import.meta.dirname, '.auth', 'scenario-started.json')
 
 // Tab order and real Enter and Space presses are what jsdom can't show. The vitest specs cover the rest.
 test('the unavailable Settings button is reachable, says why and does nothing', async ({ page }) => {
@@ -22,4 +26,37 @@ test('the unavailable Settings button is reachable, says why and does nothing', 
     await expect(settings).toHaveAttribute('aria-pressed', 'false')
     await expect(page.getByRole('region', { name: 'Settings' })).toBeHidden()
   }
+})
+
+test.describe('the tab bar in a started scenario', () => {
+  test.use({ storageState: scenarioStartedState })
+
+  test('Tab reaches the tab bar while Settings is open, and arrows reach an unavailable tab without opening it', async ({
+    page,
+  }) => {
+    await page.goto('/dashboard')
+    const settings = page.getByRole('button', { name: 'Settings' })
+    const settingsPanel = page.getByRole('region', { name: 'Settings' })
+    const dashboard = page.getByRole('tab', { name: 'Dashboard' })
+    const econ = page.getByRole('tab', { name: 'Econ' })
+
+    await settings.click()
+    await expect(settingsPanel).toBeVisible()
+
+    // No tab is open now, so the tab stop is the first one
+    await page.keyboard.press('Shift+Tab')
+    await expect(dashboard).toBeFocused()
+
+    await page.keyboard.press('ArrowRight')
+    await expect(econ).toBeFocused()
+    await expect(econ).toBeDisabled()
+    await expect(econ).toHaveAttribute('aria-selected', 'false')
+    await expect(settingsPanel).toBeVisible()
+
+    // Leaving the bar gives the tab stop back, so coming back lands on the first tab, not on Econ
+    await page.keyboard.press('Tab')
+    await expect(settings).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(dashboard).toBeFocused()
+  })
 })

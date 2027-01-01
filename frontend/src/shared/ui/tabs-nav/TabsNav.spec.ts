@@ -1,7 +1,9 @@
-import { describe, it, expect } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { describe, it, expect, afterEach } from 'vitest'
+import { mount, enableAutoUnmount } from '@vue/test-utils'
 import TabsNav from './TabsNav.vue'
 import type { Tab } from './types'
+
+enableAutoUnmount(afterEach)
 
 describe('TabsNav', () => {
   const defaultTabs: Tab[] = [
@@ -310,11 +312,12 @@ describe('TabsNav', () => {
   })
 
   describe('Unavailable tabs', () => {
-    it('applies the native disabled attribute when a tab has unavailable: true', () => {
+    it('marks unavailable tabs with aria-disabled and never native disabled', () => {
       const tabs: Tab[] = [
         { key: 'tab1', label: 'Tab 1' },
         { key: 'tab2', label: 'Tab 2', unavailable: true },
-        { key: 'tab3', label: 'Tab 3' },
+        { key: 'tab3', label: 'Tab 3', unavailable: () => true },
+        { key: 'tab4', label: 'Tab 4', unavailable: () => false },
       ]
 
       const wrapper = mount(TabsNav, {
@@ -322,43 +325,18 @@ describe('TabsNav', () => {
       })
 
       const buttons = wrapper.findAll('button')
-      expect(buttons[0].attributes('disabled')).toBeUndefined()
-      expect(buttons[1].attributes('disabled')).toBe('')
-      expect(buttons[2].attributes('disabled')).toBeUndefined()
-    })
-
-    it('applies the native disabled attribute when a tab has an unavailable function returning true', () => {
-      const tabs: Tab[] = [
-        { key: 'tab1', label: 'Tab 1' },
-        { key: 'tab2', label: 'Tab 2', unavailable: () => true },
-        { key: 'tab3', label: 'Tab 3', unavailable: () => false },
-      ]
-
-      const wrapper = mount(TabsNav, {
-        props: { tabs, modelValue: 'tab1' },
-      })
-
-      const buttons = wrapper.findAll('button')
-      expect(buttons[0].attributes('disabled')).toBeUndefined()
-      expect(buttons[1].attributes('disabled')).toBe('')
-      expect(buttons[2].attributes('disabled')).toBeUndefined()
-    })
-
-    it('applies aria-disabled to unavailable tabs', () => {
-      const tabs: Tab[] = [
-        { key: 'tab1', label: 'Tab 1' },
-        { key: 'tab2', label: 'Tab 2', unavailable: true },
-        { key: 'tab3', label: 'Tab 3' },
-      ]
-
-      const wrapper = mount(TabsNav, {
-        props: { tabs, modelValue: 'tab1' },
-      })
-
-      const buttons = wrapper.findAll('button')
-      expect(buttons[0].attributes('aria-disabled')).toBe('false')
-      expect(buttons[1].attributes('aria-disabled')).toBe('true')
-      expect(buttons[2].attributes('aria-disabled')).toBe('false')
+      expect(buttons.map((button) => button.attributes('aria-disabled'))).toEqual([
+        undefined,
+        'true',
+        'true',
+        undefined,
+      ])
+      expect(buttons.map((button) => button.attributes('disabled'))).toEqual([
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+      ])
     })
 
     it('applies the unavailable styling classes to unavailable tabs', () => {
@@ -394,90 +372,52 @@ describe('TabsNav', () => {
       expect(wrapper.emitted('update:modelValue')).toBeFalsy()
     })
 
-    it('skips unavailable tabs when navigating with ArrowRight', async () => {
-      const tabs: Tab[] = [
-        { key: 'tab1', label: 'Tab 1' },
-        { key: 'tab2', label: 'Tab 2', unavailable: true },
-        { key: 'tab3', label: 'Tab 3' },
-      ]
+    // Only the open tab in the middle is available, so every key from an end lands on an unavailable one
+    const mostlyUnavailableTabs: Tab[] = [
+      { key: 'tab1', label: 'Tab 1', unavailable: true },
+      { key: 'tab2', label: 'Tab 2', unavailable: true },
+      { key: 'tab3', label: 'Tab 3' },
+      { key: 'tab4', label: 'Tab 4', unavailable: true },
+      { key: 'tab5', label: 'Tab 5', unavailable: true },
+    ]
 
-      const wrapper = mount(TabsNav, {
-        props: { tabs, modelValue: 'tab1' },
+    // Attached to the document, because only an attached element can take focus
+    const mountAttached = (modelValue: string) =>
+      mount(TabsNav, {
+        props: { tabs: mostlyUnavailableTabs, modelValue },
+        attachTo: document.body,
       })
 
+    it.each([
+      { key: 'ArrowRight', from: 0, to: 1 },
+      { key: 'ArrowRight', from: 4, to: 0 },
+      { key: 'ArrowLeft', from: 4, to: 3 },
+      { key: 'ArrowLeft', from: 0, to: 4 },
+      { key: 'Home', from: 4, to: 0 },
+      { key: 'End', from: 0, to: 4 },
+    ])('lands on an unavailable tab with $key from tab $from without opening it', async ({ key, from, to }) => {
+      const wrapper = mountAttached('tab3')
       const buttons = wrapper.findAll('button')
-      await buttons[0].trigger('keydown', { key: 'ArrowRight' })
+      buttons[from].element.focus()
 
-      expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['tab3'])
+      await buttons[from].trigger('keydown', { key })
+
+      expect(document.activeElement).toBe(buttons[to].element)
+      expect(wrapper.emitted('update:modelValue')).toBeFalsy()
     })
 
-    it('skips unavailable tabs when navigating with ArrowLeft', async () => {
-      const tabs: Tab[] = [
-        { key: 'tab1', label: 'Tab 1' },
-        { key: 'tab2', label: 'Tab 2', unavailable: true },
-        { key: 'tab3', label: 'Tab 3' },
-      ]
-
-      const wrapper = mount(TabsNav, {
-        props: { tabs, modelValue: 'tab3' },
-      })
-
+    it('moves the tab stop with focus, and back to the open tab once focus leaves', async () => {
+      const wrapper = mountAttached('tab3')
       const buttons = wrapper.findAll('button')
-      await buttons[2].trigger('keydown', { key: 'ArrowLeft' })
+      const tabIndexes = () => buttons.map((button) => button.attributes('tabindex'))
 
-      expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['tab1'])
-    })
+      buttons[3].element.focus()
+      await wrapper.vm.$nextTick()
+      expect(tabIndexes()).toEqual(['-1', '-1', '-1', '0', '-1'])
 
-    it('skips multiple consecutive unavailable tabs with ArrowRight', async () => {
-      const tabs: Tab[] = [
-        { key: 'tab1', label: 'Tab 1' },
-        { key: 'tab2', label: 'Tab 2', unavailable: true },
-        { key: 'tab3', label: 'Tab 3', unavailable: true },
-        { key: 'tab4', label: 'Tab 4' },
-      ]
-
-      const wrapper = mount(TabsNav, {
-        props: { tabs, modelValue: 'tab1' },
-      })
-
-      const buttons = wrapper.findAll('button')
-      await buttons[0].trigger('keydown', { key: 'ArrowRight' })
-
-      expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['tab4'])
-    })
-
-    it('skips unavailable tabs when navigating to Home', async () => {
-      const tabs: Tab[] = [
-        { key: 'tab1', label: 'Tab 1', unavailable: true },
-        { key: 'tab2', label: 'Tab 2' },
-        { key: 'tab3', label: 'Tab 3' },
-      ]
-
-      const wrapper = mount(TabsNav, {
-        props: { tabs, modelValue: 'tab3' },
-      })
-
-      const buttons = wrapper.findAll('button')
-      await buttons[2].trigger('keydown', { key: 'Home' })
-
-      expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['tab2'])
-    })
-
-    it('skips unavailable tabs when navigating to End', async () => {
-      const tabs: Tab[] = [
-        { key: 'tab1', label: 'Tab 1' },
-        { key: 'tab2', label: 'Tab 2' },
-        { key: 'tab3', label: 'Tab 3', unavailable: true },
-      ]
-
-      const wrapper = mount(TabsNav, {
-        props: { tabs, modelValue: 'tab1' },
-      })
-
-      const buttons = wrapper.findAll('button')
-      await buttons[0].trigger('keydown', { key: 'End' })
-
-      expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['tab2'])
+      buttons[3].element.blur()
+      await wrapper.vm.$nextTick()
+      expect(tabIndexes()).toEqual(['-1', '-1', '0', '-1', '-1'])
     })
 
     it('does not apply activeStyles to unavailable tabs even when selected', () => {
@@ -512,7 +452,7 @@ describe('TabsNav', () => {
       })
 
       let buttons = wrapper.findAll('button')
-      expect(buttons[1].attributes('disabled')).toBe('')
+      expect(buttons[1].attributes('aria-disabled')).toBe('true')
 
       // Change the unavailable function result
       isUnavailable = false
@@ -520,7 +460,7 @@ describe('TabsNav', () => {
       await wrapper.vm.$nextTick()
 
       buttons = wrapper.findAll('button')
-      expect(buttons[1].attributes('disabled')).toBeUndefined()
+      expect(buttons[1].attributes('aria-disabled')).toBeUndefined()
     })
 
     it('allows clicking a tab that was previously unavailable after the function returns false', async () => {

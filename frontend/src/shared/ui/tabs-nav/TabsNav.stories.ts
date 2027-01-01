@@ -191,10 +191,24 @@ export const UnavailableTabs: Story = {
       ]
       return { activeTab, tabs, hasPermission }
     },
+    // The box grows with its content, so no text ends up on Storybook's white page, and each tab has the panel that its
+    // aria-controls names
     template: `
-      <div class="w-full h-100 bg-black p-8">
+      <div class="w-full min-h-100 bg-black p-8">
         <div class="max-w-4xl">
           <TabsNav v-model="activeTab" :tabs="tabs" />
+
+          <div
+            v-for="tab in tabs"
+            v-show="activeTab === tab.key"
+            :id="'tab-panel-' + tab.key"
+            :key="tab.key"
+            role="tabpanel"
+            :aria-labelledby="'tab-' + tab.key"
+            class="mt-6 text-white"
+          >
+            {{ tab.label }} panel
+          </div>
 
           <div class="mt-6 text-gray-300">
             <h3 class="text-xl font-bold text-white mb-4">Unavailable Tabs Demo</h3>
