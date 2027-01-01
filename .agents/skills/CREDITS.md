@@ -63,4 +63,5 @@ To upgrade, compare the kept files between the two upstream commits, read the ch
 
 ## Beacon skills
 
-`beacon-command`, `implementation-plan`, `execute-plan` and `prime-orch` are written for this repo.
+`beacon-command`, `implementation-plan`, `execute-plan`, `prime-orch`, `edit-wt`, `scratch` and `show-me` are written
+for this repo.

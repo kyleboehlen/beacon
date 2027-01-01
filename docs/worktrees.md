@@ -68,7 +68,8 @@ branch from `origin/master`. The `execute-plan` and `implementation-plan` skills
   `beacon-infra/.env`, every compose command fails with "run .agents/scripts/worktree.sh env" (ADR 0002). The
   `execute-plan` skill does this itself when the stack is down.
 - **Browser:** use the slot's ports from the table, for example http://localhost:5273 for alpha's frontend. Hot reload
-  works on the remapped port.
+  works on the remapped port. In a Claude Code session, `/ports` lists this checkout's URLs
+  (`.agents/skills/ports/README.md`).
 - **Containers:** names carry the slot's prefix (`beacon-alpha-vitest`, ...). From inside the slot, compose commands
   find the right project on their own, for example
   `docker compose -f beacon-infra/docker-compose-develop.yml logs --tail 50 frontend-test`.
@@ -85,6 +86,12 @@ Branches you created in the slot stay in the repo.
 
 Lists main and each initialized slot with its branch (or `detached`), whether its stack is running, and its frontend,
 backend, Storybook and Mailpit URLs.
+
+## `worktree.sh ports`
+
+Prints the dev URLs of the checkout the script belongs to, one `<resource>: <link>` line each: Frontend, Backend,
+Storybook, Mailpit, then Mongo as a `mongodb://` link. The ports are the ones in the slot table, and it prints them
+whether or not the stack is running. In a linked worktree that isn't a slot it refuses, as `env` does, and exits 1.
 
 ## `worktree.sh where`
 
