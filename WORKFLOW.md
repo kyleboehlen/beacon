@@ -108,11 +108,11 @@ failing tests, and leaves the ticket where it is (`execute-plan`'s Preflight).
    The step is **ready for commit** only when the verifier says so and every container is green. The session fixes what
    blocks it and runs both again if a container was red or the fixes were more than trivial; a finding that says the
    plan is wrong goes to the user first.
-5. **Pause.** The session shows what changed, the verifier's verdict, the docs updated, the real-use checks it ran
-   and what each showed, the manual tests to run (Do → Expect; only what a session can't do) and the suggested
-   commit message, then **stops**. A failed manual test becomes a new red test, a fix and another run of item 4. The
-   message ends with "Can I make this scoped commit?". The next step starts only after the step is committed (the
-   user answers "make it so", or commits it themselves) and reports the manual test results, if there were any.
+5. **Pause.** The session shows what changed, the verifier's verdict, each container's result, the docs updated, the
+   real-use checks it ran and what each showed, the manual tests to run (Do → Expect; only what a session can't do) and
+   the suggested commit message, then **stops**. A failed manual test becomes a new red test, a fix and another run of
+   item 4. The message ends with "Can I make this scoped commit?". The next step starts only after the step is committed
+   (the user answers "make it so", or commits it themselves) and reports the manual test results, if there were any.
 
 The session keeps live notes in a gitignored handoff file in the main checkout, so a new session in any checkout can
 resume where the last one stopped. What goes in it rather than the plan, and checking its facts on resume, are in

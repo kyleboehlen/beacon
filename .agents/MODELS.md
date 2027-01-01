@@ -6,9 +6,9 @@ The model and effort every role runs on. This is the one place to tune a role.
   row's two values to the Agent tool as `model` and `effort`, for a fresh agent: a fork ignores both.
 - Row 1 is set in `.claude/settings.json` (`model` and `effortLevel`), which can't point to a file, so a change edits
   both. A per-model `effortLevel` in your own `~/.claude/settings.json` (which `/effort` saves) may override it.
-- Row 13's commands run in the main thread when typed, because they ask for scope first. A skill that runs one as a
+- Row 13's commands run in the main thread when typed, because most ask for scope first. A skill that runs one as a
   sub-agent uses its own row.
-- A sub-agent with no row runs on row 1's.
+- A sub-agent with no row is passed no model or effort: by default it runs on the main thread's.
 
 | # | Role | Set in | Model | Effort |
 |---|---|---|---|---|

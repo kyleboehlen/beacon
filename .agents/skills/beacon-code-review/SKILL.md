@@ -12,7 +12,7 @@ Four-axis review of the changes since a fixed point the user supplies:
 
 Every axis runs as a **parallel sub-agent** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
 
-Exception: when `execute-plan`'s per-step verifier runs this review on a single step's diff, it runs the axes itself, one after another, instead of spawning sub-agents. The verifier already has a fresh context and the step diff is small. Keep the axes' findings separate in its report all the same. They run at the verifier's model and effort (row 4, Step verifier, in `.agents/MODELS.md`), not rows 5 to 8.
+Exception: when `execute-plan`'s per-step verifier runs this review on a single step's diff, it runs the axes itself, one after another, instead of spawning sub-agents. The verifier already has a fresh context and the step diff is small. Keep the axes' findings separate in its report all the same. *(Beacon)* They run at the verifier's model and effort (row 4, Step verifier, in `.agents/MODELS.md`), not rows 5 to 8.
 
 Beacon tracks issues on GitHub (`kyleboehlen/beacon`). Fetch issues with `gh issue view <number> --comments`.
 
@@ -61,15 +61,15 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 ### 4. Spawn all sub-agents in parallel
 
-Issue all sub-agent calls together, in the foreground, and aggregate the reports they return. Give each one the model and effort of its row in `.agents/MODELS.md`.
+Issue all sub-agent calls together, in the foreground, and aggregate the reports they return. *(Beacon)* Give each one the model and effort of its row in `.agents/MODELS.md`.
 
-**Standards sub-agent** (row 6, Standards check). Its prompt should include:
+**Standards sub-agent** *(Beacon: row 6, Standards check)*. Its prompt should include:
 
 - Both diff commands and the commit list.
 - The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full (the sub-agent has no other access to it).
 - The brief: "Read every standards file listed; don't skim. Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
 
-**Spec sub-agent** (row 7, Spec check). Its prompt should include:
+**Spec sub-agent** *(Beacon: row 7, Spec check)*. Its prompt should include:
 
 - Both diff commands and the commit list.
 - The paths or fetched contents of the plan file and issues from step 2.
