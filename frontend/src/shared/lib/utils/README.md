@@ -73,7 +73,7 @@ At build time Tailwind scans the `.ts` file, finds the complete strings `bg-cyan
 
 ## `unavailable.ts`
 
-Holds what "unavailable" does to a control the player can't use yet, so every control behaves the same:
+Holds what "unavailable" does to a control the player can't use yet, so every shared button behaves the same:
 
 - `unavailableAttributes(unavailable)` returns the attributes to bind on the control's element.
 - `guardWhenUnavailable(unavailable, handler)` returns a click handler that does nothing while the control is unavailable.

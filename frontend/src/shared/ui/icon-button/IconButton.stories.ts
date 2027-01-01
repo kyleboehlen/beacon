@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { AttentionBadge } from '@/shared/ui/attention-badge'
 import IconButton from './IconButton.vue'
 
 const meta: Meta<typeof IconButton> = {
@@ -20,6 +21,21 @@ export const Default: Story = {
         <div class="h-16 flex gap-4">
           <IconButton icon="streamline-sharp:horizontal-toggle-button" label="Settings" :aria-pressed="false" />
           <IconButton icon="streamline-sharp:horizontal-toggle-button" label="Settings, open" :aria-pressed="true" />
+        </div>
+      </div>
+    `,
+  }),
+}
+
+export const WithBadge: Story = {
+  render: () => ({
+    components: { AttentionBadge, IconButton },
+    template: `
+      <div class="bg-black p-8">
+        <div class="h-16 flex">
+          <IconButton icon="streamline-sharp:horizontal-toggle-button" label="Settings">
+            <AttentionBadge label="Rules needed" variant="green" class="right-[-7px] top-[0px]" />
+          </IconButton>
         </div>
       </div>
     `,

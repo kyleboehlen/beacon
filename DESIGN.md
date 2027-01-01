@@ -54,11 +54,11 @@ Never use purple or blue gradients, gradient text or frosted glass. The toast's 
 
 ## Shape
 
-- **Buttons have two shapes:**
+- **Shared buttons have two shapes:**
   - `ClippedButton` is for the console's main actions, such as starting a scenario or moving through the wizard. All four corners are clipped, 12px by 8px, and a white line underneath marks hover.
   - `BasicButton` is for everyday actions inside a panel, such as starting or canceling an econ round. It's a plain `rounded-md` box, `white/10` with a thin `white/20` border, and its fill lightens to `white/15` on hover.
-- **Bare icons** have no box around them:
-  - `IconButton` is for an action that is only an icon, such as the settings icon. It's 48px wide and as tall as the top bar, `gray-400`, and white on hover or while pressed (`aria-pressed`).
+- **Shared icon buttons** are bare icons, with no box around them:
+  - `IconButton` is for an action that is only an icon, such as the settings icon. It's 48px wide and as tall as what it sits in, `gray-400`, and white on hover or while pressed (`aria-pressed`).
   - `InfoButton` is the small "i" that explains what it sits beside. It's a 20px `white/70` icon, white on hover.
 - **Tabs have clipped corners** too: 18px by 12px on the top two. A white line underneath marks the selected tab.
 - **The console frame** has 48px corner brackets with 2px lines, thin edges that fade out at both ends, and small ticks and diamonds down the sides.
