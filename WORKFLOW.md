@@ -102,7 +102,7 @@ strategies) is green. A red baseline stops the run. The ticket moves to **In pro
    and what each showed, the manual tests to run (Do → Expect; only what a session can't do) and the suggested
    commit message, then **stops**. A failed manual test becomes a new red test, a fix and another verifier run. The
    message ends with "Can I make this scoped commit?". The next step starts only after the step is committed (the
-   user answers "make it so", or commits it themselves) and reports the manual test results.
+   user answers "make it so", or commits it themselves) and reports the manual test results, if there were any.
 
 The plan's `## Session handoff` section is kept current, so a new session can resume where the last one stopped.
 

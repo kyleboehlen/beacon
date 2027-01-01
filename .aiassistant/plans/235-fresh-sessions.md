@@ -43,7 +43,7 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
   - It's a Claude Code mod (a plugin Claude Code runs itself), not a skill: a skill's answer is a model turn in the chat, and a mod opens a pane at once, with no model involved.
   - The mod draws what `worktree.sh ports` prints and works out no port itself: the script stays the source of truth for ports (`docs/worktrees.md`'s table is its documented copy). `ports` and `status` share one list of the URLs they print. `write_env` and `init`'s port check keep their own lists, as today: making them read it too is a bigger refactor than PR E needs.
   - It lives, committed, in `.agents/skills/ports/`. Claude Code loads a plugin from the project's `.claude/skills/<name>/` (a symlink to `.agents/skills/`) by itself, so every checkout has it and each shows its own ports. That loading is from the plugin docs, not yet tried here: step 18 checks it first and stops if it doesn't hold.
-- **Models and effort per role:** added to #235 by the user during PR A (2026-12-31), as PR F after E, and revised by the user during PR B (2026-12-31). It goes against the issue's Out of scope ("Making any review, verifier or test run lighter") and this plan's: the main thread, the lookahead, the container runs and the Standards and Accessibility checks move to Sonnet, and the verifier and the Spec check drop to medium effort. The user chose that override, and comments on the issue record it. Today every sub-agent inherits the main thread's model and runs at its agent type's default effort. The user chose:
+- **Models and effort per role:** added to #235 by the user during PR A (2026-12-31), as PR F after E, and revised by the user during PR B (2026-12-31). It goes against the issue's Out of scope ("Making any review, verifier or test run lighter") and this plan's ("Making any review lighter"): the main thread, the lookahead, the container runs and the Standards and Accessibility checks move to Sonnet, and the verifier and the Spec check drop to medium effort. The user chose that override, and comments on the issue record it. Today every sub-agent inherits the main thread's model and runs at its agent type's default effort. The user chose:
 
   | # | Role | Set in | Model | Effort |
   |---|---|---|---|---|
@@ -59,7 +59,7 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
   | 10 | Fact-finder during grilling | `grilling` | Sonnet | medium |
   | 11 | Codebase walker | `improve-codebase-architecture` | Opus | medium |
   | 12 | Design-it-twice designers | `codebase-design` | Opus | medium |
-  | 13 | DOCS-INDEX commands when the user types them (`.agents/commands/`) | `beacon-command` | the main thread's (row 1) | |
+  | 13 | DOCS-INDEX commands when the user types them (`.agents/commands/`) | `beacon-command` | the main thread's (row 1) | — |
 
   - **One table to tune:** in the repo the table lives in `.agents/MODELS.md` (step 19), listed in DOCS-INDEX, so the user tunes every role in one place (user, 2026-12-31). It replaces the earlier choice that each skill names its own roles. Each skill's sub-agent brief points to its row by number and role and names no model itself. This plan's table records the values chosen; `MODELS.md` is the source once it exists.
   - **Row 1** is set in `.claude/settings.json`, which can't point to a file. `MODELS.md`'s row 1 says so, and a change edits both.
@@ -87,7 +87,10 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
 | `WORKFLOW.md` | "Inside implementation-plan", item 3 (Grill): real-use checks, and manual tests only for what a session can't do | 5 |
 | `.agents/skills/execute-plan/SKILL.md` | 2a runs the step's real-use checks; 2e reports them above the manual tests | 5 |
 | `WORKFLOW.md` | "Inside execute-plan", item 5 (Pause): shows the real-use checks run, and manual tests only for what a session can't do | 5 |
-| `.agents/skills/tdd/SKILL.md` | "Beacon: real-use checks and manual tests": the session checks the running app, keyboard, announcements, reload and live HTTP itself, and hands the user only what it can't do (never a screen-reader pass: the user has none) | 5 |
+| `.agents/skills/tdd/SKILL.md` | "Beacon: real-use checks and manual tests": the session checks the running app, keyboard, announcements, reload, live HTTP and any changed script, skill or hook itself, and hands the user only what it can't do (never a screen-reader pass: the user has none) | 5 |
+| `AGENTS.md` | The execute-plan bullet: the user's manual tests only when a step has any (PR B's review) | 5 |
+| `.agents/skills/CREDITS.md` | The `tdd` row names real-use checks (PR B's review) | 5 |
+| `.agents/skills/implementation-plan/TEMPLATE.md` | The per-PR Definition of done gains "Real-use checks for the PR's steps run by the session" (PR B's review) | 5 |
 | `.agents/skills/execute-plan/SKILL.md` | "After this PR merges" is written before the last stamp | 6 |
 | `.agents/skills/execute-plan/SKILL.md` | Close-out gives the prompt to type after `/clear` | 7 |
 | `.agents/skills/implementation-plan/SKILL.md` | The hand-off ends with close-out's prompt after the plan PR merges | 7 |
@@ -183,6 +186,7 @@ Before removing the throwaway folder, run `worktree.sh env` in it and check it s
 - `WORKFLOW.md`: step 9, and the roadmap sentence in "Inside implementation-plan" item 4 ("Roadmap order changes go in the same change"), point to it.
 - `.agents/skills/implementation-plan/SKILL.md`: the hand-off's "`execute-plan` starts only after this PR merges" and the roadmap sentence in "Write the plan" point to it.
 - `.agents/skills/implementation-plan/TEMPLATE.md`: the PRs table's note says the Plan row may carry a roadmap.md edit, pointing to Close-out.
+- Because the Plan row may carry a roadmap.md edit, "plan only", "committed alone" and "plan-only PR" become "with no code" or "plan PR" in WORKFLOW steps 3 and 5, WORKFLOW's and execute-plan's Preflight, and implementation-plan's hand-off (added during PR B, when the step was done).
 
 **Seams (pre-agreed):**
 - execute-plan's Close-out section, the one copy. Catches the after-merge rules drifting apart. Misses behavior (step 7 adds it).
@@ -275,8 +279,9 @@ execute-plan's "Session handoff" paragraph points to these labels instead of lis
 - `.agents/skills/implementation-plan/TEMPLATE.md`: the step block.
 - `.agents/skills/implementation-plan/SKILL.md`: the intro's list of decisions a step needs, and the grill's Manual tests bullet, split into Real-use checks and Manual tests.
 - `WORKFLOW.md`: "Inside implementation-plan", item 3 (Grill), the Manual tests bullet, and "Inside execute-plan", item 5 (Pause).
-- `.agents/skills/execute-plan/SKILL.md`: 2a and 2e.
-- `.agents/skills/tdd/SKILL.md`: "Beacon: manual tests" becomes "Beacon: real-use checks and manual tests", and the report in "Beacon: commits only with the codeword" lists the real-use checks (found by this step's own grep).
+- `.agents/skills/execute-plan/SKILL.md`: 2a and 2e, and the PR body in "Pull request" step 2 lists the real-use checks run. From PR B's review: the frontmatter description, "Ticket status"'s In Testing row and 2e's gate say manual tests happen only when a step has any.
+- `.agents/skills/tdd/SKILL.md`: "Beacon: manual tests" becomes "Beacon: real-use checks and manual tests", and the report in "Beacon: commits only with the codeword" lists the real-use checks (found by this step's own grep). Its running-app bullet drops "Rider start config" (a session uses the `frontend-dev` service), and a bullet for running a changed script, skill or hook is added.
+- From PR B's review: `AGENTS.md`'s execute-plan bullet (manual tests only when a step has any), `.agents/skills/CREDITS.md`'s `tdd` row, TEMPLATE's Definition of done (a real-use item), and WORKFLOW's Pause item (manual test results, if there were any).
 
 **Seams (pre-agreed):**
 - The template's step block. Catches plans that hand the user a check the session could run. Misses plans written before (they keep their own blocks until next edited).
@@ -884,7 +889,8 @@ The session combines the two reports in 2e: the step is ready for commit only wh
 ## Definition of done
 Per PR:
 - [ ] Every test container marked required in `.agents/DOCS-INDEX.md` (Test strategies) passes
-- [ ] Manual tests for the PR's steps done by the user
+- [ ] Real-use checks for the PR's steps run by the session
+- [ ] Manual tests for the PR's steps done by the user, if there are any
 - [ ] `beacon-code-review` against `origin/master` done; findings fixed, ticketed or waived
 - [ ] Automated PR review (`REVIEW.md`) triaged
 - [ ] High-risk PRs (or PRs escalated by a review finding): CodeRabbit review triaged
@@ -899,9 +905,9 @@ Whole plan (checked on the last PR):
 - One slot list → #216 (the rename)
 
 ## Session handoff
-- **Where:** PR B, branch `235-fresh-sessions-b` in the main checkout (`beacon`), step 2 committed (`b4990f2`), step 3 committed (`8947c7f`), the models-table plan edit and the Sonnet-high default committed (`ca8f62e`); step 4 committed (`672fe04`), step 5 (widened) implemented, not committed. The Plan PR (#236 Plan: fresh sessions per PR, hand-off prompts and Prime check-ins https://github.com/kyleboehlen/beacon/pull/236) and PR A (#240 worktree.sh where, the session defaults, and plan PRs E and F https://github.com/kyleboehlen/beacon/pull/240) are merged; last commit on `origin/master` from this plan is `ccb76f7`. All four required containers were green at preflight. #235 is back to In progress. Step 2 adds execute-plan's section 5 Close-out and turns the other after-merge and roadmap-timing sentences into pointers; it also reworded "plan only" / "committed alone" (WORKFLOW steps 3 and 5, implementation-plan's hand-off) to "with no code", since the Plan row may carry a roadmap.md edit.
-- **Next action:** once step 5 is committed (this plan file's changes ride with it), PR B's review: `beacon-code-review` against `origin/master`. Step 5's verifier said ready for commit, all four containers green; its three non-blocking notes were applied (implementation-plan points to tdd's section for which checks are which, "typing into Claude Code's own prompt", and the PR body lists the real-use checks). Step 4 is committed (`672fe04`). Step 5 is implemented: the lookahead's diff for TEMPLATE, implementation-plan and WORKFLOW's grill list, plus execute-plan's 2a and 2e, WORKFLOW's Pause item and tdd's manual-tests section, the last two found by the step's own grep and added to its Files. Steps 2, 3 and 4 each passed their verifier with all four containers green. The revised override comment is posted on #235 (https://github.com/kyleboehlen/beacon/issues/235#issuecomment-8269752435).
-- **Waiting on the user:** step 5's commit approval.
+- **Where:** PR B, branch `235-fresh-sessions-b` in the main checkout (`beacon`), step 2 committed (`b4990f2`), step 3 committed (`8947c7f`), the models-table plan edit and the Sonnet-high default committed (`ca8f62e`); step 4 committed (`672fe04`), step 5 (widened) committed (`260e394`). All of PR B's steps are in; `beacon-code-review` against `origin/master` is running. The Plan PR (#236 Plan: fresh sessions per PR, hand-off prompts and Prime check-ins https://github.com/kyleboehlen/beacon/pull/236) and PR A (#240 worktree.sh where, the session defaults, and plan PRs E and F https://github.com/kyleboehlen/beacon/pull/240) are merged; last commit on `origin/master` from this plan is `ccb76f7`. All four required containers were green at preflight. #235 is back to In progress. Step 2 adds execute-plan's section 5 Close-out and turns the other after-merge and roadmap-timing sentences into pointers; it also reworded "plan only" / "committed alone" (WORKFLOW steps 3 and 5, implementation-plan's hand-off) to "with no code", since the Plan row may carry a roadmap.md edit.
+- **Next action:** verify the review fixes, then their commit, the definition of done, the ready stamp and the push question. `beacon-code-review` found one blocking Docs finding (AGENTS.md's manual-tests claim) and judgement calls; the user accepted every recommendation except S2 (trimming the real-use rule in implementation-plan and execute-plan to pointers: waived) and P4 (step 21's trial stays Sonnet high vs Opus medium). S5 (`MODELS.md` row 1 repeats settings.json's values) and S6 (the roadmap-shipping rule sits in Close-out) were waived as recommended. Step 5's verifier said ready for commit, all four containers green; its three non-blocking notes were applied (implementation-plan points to tdd's section for which checks are which, "typing into Claude Code's own prompt", and the PR body lists the real-use checks). Step 4 is committed (`672fe04`). Step 5 is implemented: the lookahead's diff for TEMPLATE, implementation-plan and WORKFLOW's grill list, plus execute-plan's 2a and 2e, WORKFLOW's Pause item and tdd's manual-tests section, the last two found by the step's own grep and added to its Files. Steps 2, 3 and 4 each passed their verifier with all four containers green. The revised override comment is posted on #235 (https://github.com/kyleboehlen/beacon/issues/235#issuecomment-8269752435).
+- **Waiting on the user:** the review fixes' commit approval.
 - **Decisions:**
   - The verifier's step 1 finding that `where` answers for its own copy's checkout is written into Decisions (`worktree.sh where`) and step 15's Goal.
   - During PR B the user revised "Models and effort per role" (now a 13-row table that moves to `.agents/MODELS.md` in new step 19; old steps 19–21 are now 20–22, and new step 23 covers grilling, the architecture walker and design-it-twice), had `.claude/settings.json` set to Sonnet high in PR B, and moved step 21's trial from the Docs check to the Standards check (2026-12-31). The user also widened step 5 to implementation-plan, WORKFLOW's grill list and execute-plan's 2a and 2e, after its lookahead found they'd disagree with the template (2026-12-31).

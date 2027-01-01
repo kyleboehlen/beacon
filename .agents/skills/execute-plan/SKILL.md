@@ -1,6 +1,6 @@
 ---
 name: execute-plan
-description: Execute a plan written by implementation-plan, one step at a time. You implement each step test-first in the main thread while a lookahead sub-agent prepares the next step, then a fresh verifier sub-agent reviews the step and checks the containers; the user runs manual tests and approves each step's commit. Ends with an architecture scan, code review, PR and review triage (CodeRabbit on high-risk PRs only). Use when the user wants to execute or implement a plan file.
+description: Execute a plan written by implementation-plan, one step at a time. You implement each step test-first in the main thread while a lookahead sub-agent prepares the next step, then a fresh verifier sub-agent reviews the step and checks the containers; the session runs each step's real-use checks, and the user runs any manual tests and approves each step's commit. Ends with an architecture scan, code review, PR and review triage (CodeRabbit on high-risk PRs only). Use when the user wants to execute or implement a plan file.
 disable-model-invocation: true
 ---
 
@@ -47,7 +47,7 @@ The board is **BEACON** (project #2 for `kyleboehlen`). Its Status options are B
 | When | Move to |
 |---|---|
 | Preflight passes, before the first step | **In progress**: the plan's issue, and its parent issue if the parent isn't already In progress |
-| A code PR for the issue is opened (the plan PR leaves the issue in **Ready**) | **In Testing** (manual tests and review triage happen here) |
+| A code PR for the issue is opened (the plan PR leaves the issue in **Ready**) | **In Testing** (manual tests, if any, and review triage happen here) |
 | Work resumes on the next PR of a multi-PR plan | Back to **In progress** |
 | The last PR merges | **Done**: the PR body says `Closes #<issue>`, so GitHub closes the issue. Check that the board moved it; if not, move it. |
 
@@ -137,7 +137,7 @@ Present, then **stop and wait**:
 - The plan's suggested commit message for step N (no attribution trailers)
 - As the message's last line, on its own: "Can I make this scoped commit?"
 
-If the user answers "make it so" (or "mis"), make that one commit. Continue only when step N is committed (by you or the user) and the user has reported manual test results.
+If the user answers "make it so" (or "mis"), make that one commit. Continue only when step N is committed (by you or the user) and the user has reported manual test results, if the step had any.
 
 - A failed manual test becomes a new red test where a container can catch it. You fix it, the verifier runs again, then you pause again.
 - Confirm with `git status` that step N's changes are committed before continuing.
@@ -165,11 +165,11 @@ If the user answers "make it so" (or "mis"), make that one commit. Continue only
 
 This section is the one place that says what happens after a PR merges, the plan PR included. Other docs point here.
 
-1. **The ticket** moves as "Ticket status" says (after the plan PR it stays in **Ready** until preflight).
+1. **The ticket** moves as "Ticket status" says.
 2. **The roadmap:** Prime updates the Lanes section of `.aiassistant/plans/roadmap.md`.
 3. **What comes next:** after the plan PR, the plan's first code PR, with this skill. After a code PR, the plan's next PR, back in the PR loop (section 2) from the new `origin/master`. After the plan's last PR, the lane's next ticket in roadmap.md's Lanes section.
 
-**When roadmap.md changes ship.** A plan that changes roadmap.md (never with status text) commits that change in a PR, before it merges, so nothing is left uncommitted after the merge. A change found while planning ships in the plan PR (so the Plan row may carry a roadmap.md edit), and a change found while executing ships in the plan's last PR.
+**When roadmap.md changes ship.** A plan that changes roadmap.md commits that change in a PR, before it merges, so nothing is left uncommitted after the merge. A change found while planning ships in the plan PR (so the Plan row may carry a roadmap.md edit), and a change found while executing ships in the plan's last PR.
 
 ## Throughout
 

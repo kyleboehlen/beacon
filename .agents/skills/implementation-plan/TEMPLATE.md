@@ -27,7 +27,7 @@ Copy this structure into `.aiassistant/plans/<issue>-<short-slug>.md`. Keep ever
 <WCAG 2.1 AA requirements from `.agents/commands/accessibility.md`, per UI element. Required whenever any step touches a `.vue` file.>
 
 ## PRs
-Smallest possible PRs, in merge order. Each one merges to `master` on its own and leaves it green and shippable. The Plan row is this plan (`implementation-plan`, "Hand off"), plus any roadmap.md edit made while planning (`execute-plan`, "Close-out"); the code PRs are lettered from A.
+Smallest possible PRs, in merge order. Each one merges to `master` on its own and leaves it green and shippable. The Plan row is this plan (`implementation-plan`, "Hand off"); `execute-plan`'s "Close-out" says when it also carries a roadmap.md edit. The code PRs are lettered from A.
 
 | PR | Steps | Branch | Merges after | Review risk |
 |---|---|---|---|---|
@@ -70,7 +70,8 @@ Smallest possible commits: one behavior or one refactor move per step.
 ## Definition of done
 Per PR:
 - [ ] Every test container marked required in `.agents/DOCS-INDEX.md` (Test strategies) passes
-- [ ] Manual tests for the PR's steps done by the user
+- [ ] Real-use checks for the PR's steps run by the session
+- [ ] Manual tests for the PR's steps done by the user, if there are any
 - [ ] `beacon-code-review` against `origin/master` done; findings fixed, ticketed or waived
 - [ ] Automated PR review (`REVIEW.md`) triaged
 - [ ] High-risk PRs (or PRs escalated by a review finding): CodeRabbit review triaged

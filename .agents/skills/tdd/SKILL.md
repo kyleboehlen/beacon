@@ -67,7 +67,7 @@ Automated tests don't see everything a player sees. For anything a container can
 - HTTP calls against a live backend, when an endpoint changed
 - running a script, skill or hook the way it's used, when one changed
 
-Hand the user a **manual test list** only for what you can't do yourself, such as typing into Claude Code's own prompt (such as `/clear`). The user has no screen reader, so never hand them a screen-reader pass. Write each one as: **Do** (exact steps) → **Expect** (what should happen). The user runs these; you don't mark them passed.
+Hand the user a **manual test list** only for what you can't do yourself, such as typing into Claude Code's own prompt (for example `/clear`). The user has no screen reader, so never hand them a screen-reader pass. Write each one as: **Do** (exact steps) → **Expect** (what should happen). The user runs these; you don't mark them passed.
 
 ## Beacon: commits only with the codeword
 
