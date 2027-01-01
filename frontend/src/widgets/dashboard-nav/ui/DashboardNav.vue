@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Icon } from '@iconify/vue'
 import { useGameStore } from '@/entities/_game'
 import { ColoredAvatar } from '@/shared/ui/colored-avatar'
+import { IconButton } from '@/shared/ui/icon-button'
 import { TabsNav, type Tab } from '@/shared/ui/tabs-nav'
 import { SideDrawer } from '@/shared/ui/side-drawer'
 import { AttentionBadge } from '@/shared/ui/attention-badge'
@@ -77,46 +77,33 @@ const handleDrawerClosed = () => {
       </TabsNav>
     </div>
 
-    <button
+    <IconButton
       id="button-game-settings"
-      class="flex-shrink-0 h-full w-12 mx-2 flex items-center justify-center transition-colors relative focus:outline-hidden focus-visible:[filter:drop-shadow(0_0_8px_white)]"
-      :class="[
-        props.modelValue === PanelKey.Settings ? 'text-white' : '',
-        !gameStore.isGameInstantiated
-          ? 'opacity-50 cursor-not-allowed text-red-950'
-          : 'text-gray-400 hover:text-white',
-      ]"
-      type="button"
-      aria-label="Settings"
+      class="mx-2"
+      icon="streamline-sharp:horizontal-toggle-button"
+      label="Settings"
+      :unavailable="!gameStore.isGameInstantiated"
       :aria-pressed="props.modelValue === PanelKey.Settings"
-      :disabled="!gameStore.isGameInstantiated"
       aria-controls="button-game-settings-panel"
       @click="emit('update:modelValue', PanelKey.Settings)"
     >
-      <Icon
-        icon="streamline-sharp:horizontal-toggle-button"
-        class="h-9/10 w-full"
-        aria-hidden="true"
-      />
       <AttentionBadge
         v-if="gameStore.isGameInstantiated && !gameStore.hasRules"
         label="Settings Icon"
         variant="green"
         class="right-[-7px] top-[0px]"
       />
-    </button>
+    </IconButton>
 
-    <button
-      class="flex-shrink-0 h-full w-12 mx-2 mr-6 flex items-center justify-center text-gray-400 hover:text-white transition-colors focus:outline-hidden focus-visible:[filter:drop-shadow(0_0_8px_white)]"
-      type="button"
-      aria-label="Menu"
+    <IconButton
+      class="ml-2 mr-6"
+      icon="streamline-sharp:wrap-arch"
+      label="Menu"
       aria-haspopup="dialog"
       :aria-controls="isDrawerOpen ? MenuDrawerId.Drawer : undefined"
       :aria-expanded="isDrawerOpen"
       @click="openDrawer"
-    >
-      <Icon icon="streamline-sharp:wrap-arch" class="h-full w-full" aria-hidden="true" />
-    </button>
+    />
   </header>
 
   <SideDrawer

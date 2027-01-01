@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { guardWhenUnavailable, unavailableAttributes } from '@/shared/lib/utils'
+
 // NOTE: aria labels are not reactive, use multiple buttons with v-show or v-if if changing aria
 // labels or types is desired.
 interface Props {
@@ -17,18 +19,16 @@ const emit = defineEmits<{
   click: [event: MouseEvent]
 }>()
 
-const handleClick = (event: MouseEvent) => {
-  if (!props.unavailable) {
-    emit('click', event)
-  }
-}
+const handleClick = guardWhenUnavailable(
+  () => props.unavailable,
+  (event) => emit('click', event),
+)
 </script>
 
 <template>
   <button
     :type="props.type"
-    :disabled="props.unavailable"
-    :aria-disabled="props.unavailable"
+    v-bind="unavailableAttributes(props.unavailable)"
     :aria-label="props.ariaLabel"
     :class="[
       'px-6 py-4 text-lg font-medium text-center transition-all duration-200',

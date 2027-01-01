@@ -39,7 +39,7 @@ describe('ClippedButton', () => {
     expect(wrapper.emitted('click')?.[0]).toBeTruthy()
   })
 
-  it('does not emit click event when unavailable', async () => {
+  it('does not emit click event when unavailable', () => {
     const wrapper = mount(ClippedButton, {
       props: {
         unavailable: true,
@@ -49,7 +49,8 @@ describe('ClippedButton', () => {
       },
     })
 
-    await wrapper.trigger('click')
+    // `trigger` skips a button that has native `disabled`, so it would pass without the guard
+    wrapper.element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
 
     expect(wrapper.emitted('click')).toBeFalsy()
   })

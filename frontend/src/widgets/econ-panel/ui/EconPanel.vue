@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useGameStore } from '@/entities/_game'
 import { useEconStore } from '@/entities/econ'
 import { TechTreeChart } from '@/features/tech-tree'
+import { BasicButton } from '@/shared/ui/basic-button'
 import { StepWizard } from '@/shared/ui/step-wizard'
 import { useToast } from '@/shared/lib/composables/useToast'
 
@@ -59,27 +60,13 @@ const handleCompleted = () => {
 <template>
   <section class="w-full h-full overflow-y-auto p-6">
     <div v-if="!econRoundDraft" class="flex items-center justify-end">
-      <button
-        id="econ-new-round-button"
-        type="button"
-        class="px-4 py-2 rounded-md border border-white/20 bg-white/10 text-white hover:bg-white/15 transition-colors"
-        @click="handleStartRound"
-      >
-        New Econ Round
-      </button>
+      <BasicButton id="econ-new-round-button" @click="handleStartRound">New Econ Round</BasicButton>
     </div>
 
     <div v-else class="h-full flex flex-col">
       <div class="flex items-center justify-between gap-4">
         <h2 class="text-2xl font-bold text-white">Econ Round {{ econStore.currentRound }}</h2>
-        <button
-          id="econ-cancel-round-button"
-          type="button"
-          class="px-4 py-2 rounded-md border border-white/20 bg-white/10 text-white hover:bg-white/15 transition-colors"
-          @click="handleCancelRound"
-        >
-          Cancel Round
-        </button>
+        <BasicButton id="econ-cancel-round-button" @click="handleCancelRound">Cancel Round</BasicButton>
       </div>
 
       <StepWizard :steps="steps" class="mt-6 flex-1 min-h-0" @completed="handleCompleted">
