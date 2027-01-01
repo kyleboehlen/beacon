@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import { useGameStore } from '@/entities/_game'
 import { ColoredAvatar } from '@/shared/ui/colored-avatar'
-import { TabsNav } from '@/shared/ui/tabs-nav'
+import { TabsNav, type Tab } from '@/shared/ui/tabs-nav'
 import { SideDrawer } from '@/shared/ui/side-drawer'
 import { AttentionBadge } from '@/shared/ui/attention-badge'
 import { DashboardSideDrawerContent } from '@/widgets/dashboard-side-drawer-content'
@@ -17,12 +17,12 @@ const emit = defineEmits<{
 }>()
 
 const gameStore = useGameStore()
-const tabs = [
-  { key: 'dashboard', label: 'Dashboard', disabled: () => !gameStore.hasRules && gameStore.isGameInstantiated },
-  { key: 'econ', label: 'Econ', disabled: () => !gameStore.hasRules },
-  { key: 'fleet', label: 'Fleet', disabled: () => !gameStore.hasRules },
-  { key: 'intel', label: 'Intel', disabled: () => !gameStore.hasRules },
-  { key: 'battle', label: 'Battle', disabled: () => !gameStore.hasRules },
+const tabs: Tab[] = [
+  { key: 'dashboard', label: 'Dashboard', unavailable: () => !gameStore.hasRules && gameStore.isGameInstantiated },
+  { key: 'econ', label: 'Econ', unavailable: () => !gameStore.hasRules },
+  { key: 'fleet', label: 'Fleet', unavailable: () => !gameStore.hasRules },
+  { key: 'intel', label: 'Intel', unavailable: () => !gameStore.hasRules },
+  { key: 'battle', label: 'Battle', unavailable: () => !gameStore.hasRules },
 ]
 
 // The opener, the drawer and its heading refer to each other by these ids.

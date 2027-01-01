@@ -264,14 +264,14 @@ Smallest possible commits: one behavior or one refactor move per step. PRs A and
 **Suggested commit message:** #195 Rename ClippedButton's disabled prop to unavailable
 
 ### Step 3 — Rename the tab's `disabled` to `unavailable` (PR A)
-**Goal:** `TabsNav`'s tab objects call the field `unavailable`, and `DashboardNav` passes it by that name. Nothing changes for players.
+**Goal:** `TabsNav`'s tab objects call the field `unavailable`, and `DashboardNav` passes it by that name. `Tab` is exported from the `tabs-nav` barrel (as `toast` exports `Toast`), and every tab array is typed `Tab[]`. Nothing changes for players.
 
 **Files:**
-- `frontend/src/shared/ui/tabs-nav/TabsNav.vue`, `TabsNav.spec.ts` and `TabsNav.stories.ts`.
+- `frontend/src/shared/ui/tabs-nav/TabsNav.vue`, `TabsNav.spec.ts`, `TabsNav.stories.ts` and `index.ts`.
 - `frontend/src/widgets/dashboard-nav/ui/DashboardNav.vue`.
 
 **Seams (pre-agreed):**
-- `TabsNav`'s `Tab` type — catches a caller still using `disabled` (`vue-tsc`); misses nothing.
+- `TabsNav`'s `Tab` type, on arrays typed `Tab[]` — catches a caller still using `disabled` (`vue-tsc`); misses an untyped array, because TypeScript checks extra keys only on a fresh object literal, so `DashboardNav`'s, the spec's and the story's arrays are typed.
 
 **Automated tests:**
 - `beacon-vitest`: the existing `TabsNav` and `DashboardNav` specs pass with the new name, and `vue-tsc` reports 0 errors.
@@ -780,8 +780,7 @@ Whole plan (checked on the last PR):
 
 ## Session handoff
 - **PR:** A, branch `195-unavailable-controls-a`, no PR opened yet. It already holds f4c7140 (the roadmap gets #239), unpushed.
-- **Step in progress:** step 2 (`ClippedButton`'s `disabled` → `unavailable`), implemented test-first (8 specs went red, then green; full vitest 415, `vue-tsc` 0), verifier says ready for commit (all four containers green, lint clean). Last committed: step 1 as 62629fa, then the lookahead brief fix as 48d0d99.
-- **Step 3's lookahead (blocking, for the user):** `DashboardNav` builds an untyped `const tabs = [...]`, so a leftover `disabled:` key isn't caught by `vue-tsc`. Proposed: export `Tab` from `TabsNav.vue` and `tabs-nav/index.ts`, and type the array `Tab[]`; step 3's seam and files change to match.
-- **Next action:** once step 2 is committed and step 3's item is settled, start step 3 (package in `.scratch/plans/195/step-3/`).
-- **Waiting on the user:** step 2's commit approval, then a decision on step 3's blocking drift item.
-- **Decisions since the plan:** #195 was reopened and moved to In progress (it had been closed by hand). The execute-plan lookahead brief fix ships in PR A. Step 2's seam was reworded with the user's agreement: `vue-tsc` doesn't catch a leftover `disabled`, so the StepWizard spec and a search do; steps 3 and 5–8 make no such claim.
+- **Step in progress:** step 3 (the tab's `disabled` → `unavailable`, `Tab` exported and every tab array typed `Tab[]`), implemented test-first: 13 specs and 15 `vue-tsc` errors went red; after the `TabsNav` rename `vue-tsc` flagged exactly `DashboardNav`'s 5 leftover keys, proving the seam. Last committed: step 2 as 38f605b (step 1 62629fa, lookahead brief fix 48d0d99).
+- **Next action:** once step 3 is committed and step 4's drift items are settled, start step 4 (package in `.scratch/plans/195/step-4/`).
+- **Waiting on the user:** step 3's commit approval (verifier: ready for commit, all four containers and lint green); then step 4's drift: `e2e/.auth/` isn't gitignored yet, ESLint's Playwright rules skip `*.setup.ts`, Vite should ignore `e2e/.auth/`, the setup focuses the button instead of tabbing to it, and only Enter is pressed.
+- **Decisions since the plan:** #195 was reopened and moved to In progress (it had been closed by hand). The execute-plan lookahead brief fix ships in PR A. Step 2's seam was reworded with the user's agreement: `vue-tsc` doesn't catch a leftover `disabled`, so the StepWizard spec and a search do; steps 5–8 make no such claim. Step 3 was changed with the user's agreement: `Tab` is exported from the `tabs-nav` barrel and every tab array is typed `Tab[]`, because `vue-tsc` checks extra keys only on a typed fresh literal.

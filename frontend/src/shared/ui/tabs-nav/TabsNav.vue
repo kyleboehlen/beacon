@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ref, nextTick } from 'vue'
 
-interface Tab {
+export interface Tab {
   key: string
   label: string
   styles?: string
   activeStyles?: string
   inactiveStyles?: string
-  disabled?: boolean | (() => boolean)
+  unavailable?: boolean | (() => boolean)
 }
 
 const props = defineProps<{
@@ -30,14 +30,14 @@ const emit = defineEmits<{
 
 const tabRefs = ref<Record<string, HTMLButtonElement>>({})
 
-const isTabDisabled = (tab: Tab): boolean => {
-  if (tab.disabled === undefined) return false
-  return typeof tab.disabled === 'function' ? tab.disabled() : tab.disabled
+const isTabUnavailable = (tab: Tab): boolean => {
+  if (tab.unavailable === undefined) return false
+  return typeof tab.unavailable === 'function' ? tab.unavailable() : tab.unavailable
 }
 
 const selectTab = (key: string) => {
   const tab = props.tabs.find(t => t.key === key)
-  if (tab && isTabDisabled(tab)) return
+  if (tab && isTabUnavailable(tab)) return
   emit('update:modelValue', key)
 }
 
@@ -48,32 +48,32 @@ const handleKeyDown = (event: KeyboardEvent, currentIndex: number) => {
     case 'ArrowRight':
       event.preventDefault()
       newIndex = (currentIndex + 1) % props.tabs.length
-      // Skip disabled tabs
-      while (isTabDisabled(props.tabs[newIndex]) && newIndex !== currentIndex) {
+      // Skip unavailable tabs
+      while (isTabUnavailable(props.tabs[newIndex]) && newIndex !== currentIndex) {
         newIndex = (newIndex + 1) % props.tabs.length
       }
       break
     case 'ArrowLeft':
       event.preventDefault()
       newIndex = (currentIndex - 1 + props.tabs.length) % props.tabs.length
-      // Skip disabled tabs
-      while (isTabDisabled(props.tabs[newIndex]) && newIndex !== currentIndex) {
+      // Skip unavailable tabs
+      while (isTabUnavailable(props.tabs[newIndex]) && newIndex !== currentIndex) {
         newIndex = (newIndex - 1 + props.tabs.length) % props.tabs.length
       }
       break
     case 'Home':
       event.preventDefault()
       newIndex = 0
-      // Skip disabled tabs
-      while (isTabDisabled(props.tabs[newIndex]) && newIndex < props.tabs.length - 1) {
+      // Skip unavailable tabs
+      while (isTabUnavailable(props.tabs[newIndex]) && newIndex < props.tabs.length - 1) {
         newIndex++
       }
       break
     case 'End':
       event.preventDefault()
       newIndex = props.tabs.length - 1
-      // Skip disabled tabs
-      while (isTabDisabled(props.tabs[newIndex]) && newIndex > 0) {
+      // Skip unavailable tabs
+      while (isTabUnavailable(props.tabs[newIndex]) && newIndex > 0) {
         newIndex--
       }
       break
@@ -102,26 +102,26 @@ const handleKeyDown = (event: KeyboardEvent, currentIndex: number) => {
       :ref="(el) => { if (el) tabRefs[tab.key] = el as HTMLButtonElement }"
       :id="`tab-${tab.key}`"
       type="button"
-      :disabled="isTabDisabled(tab)"
+      :disabled="isTabUnavailable(tab)"
       :tabindex="modelValue === tab.key ? 0 : -1"
       :class="[
         'relative flex-1 py-4 px-6 text-lg font-medium text-center transition-all duration-200',
         'focus:z-10 focus:outline-hidden focus-visible:text-white focus-visible:underline',
-        isTabDisabled(tab)
+        isTabUnavailable(tab)
           ? 'cursor-not-allowed text-red-400/60 opacity-60'
           : modelValue === tab.key
             ? 'bg-white/10 text-white border-b-2 border-b-white'
             : 'bg-transparent text-gray-400 hover:text-gray-200 hover:bg-white/5 border-b-2 border-b-transparent',
         tab.styles || '',
-        !isTabDisabled(tab) && modelValue === tab.key
+        !isTabUnavailable(tab) && modelValue === tab.key
           ? tab.activeStyles || ''
-          : !isTabDisabled(tab)
+          : !isTabUnavailable(tab)
             ? tab.inactiveStyles || ''
             : '',
       ]"
       :aria-selected="modelValue === tab.key"
       :aria-controls="`tab-panel-${tab.key}`"
-      :aria-disabled="isTabDisabled(tab)"
+      :aria-disabled="isTabUnavailable(tab)"
       role="tab"
       @click="selectTab(tab.key)"
       @keydown="handleKeyDown($event, index)"
