@@ -677,6 +677,153 @@ describe('Tooltip', () => {
     })
   })
 
+  describe('Inactive', () => {
+    const setActive = async (active: boolean) => {
+      await wrapper?.setProps({ active })
+    }
+
+    const mountInactive = (trigger?: () => unknown, props = {}) => mountTooltip(trigger, { active: false, ...props })
+
+    const hoverTrigger = async () => {
+      await findTrigger().trigger('pointerleave')
+      await findTrigger().trigger('pointerenter')
+    }
+
+    const refocusTrigger = async () => {
+      findTrigger().element.blur()
+      await focusElement(findTrigger().element)
+    }
+
+    it('leaves the trigger without a description attribute', () => {
+      mountInactive()
+
+      expect(findTrigger().attributes('aria-describedby')).toBeUndefined()
+    })
+
+    it('keeps a description the trigger already has', () => {
+      mountInactive(() => h('button', { type: 'button', 'aria-describedby': 'existing-hint' }, 'Details'))
+
+      expect(findTrigger().attributes('aria-describedby')).toBe('existing-hint')
+    })
+
+    it('opens nothing on hover, focus or click', async () => {
+      // `staysOpenOnClick`, because the tooltip only listens for clicks with it
+      mountInactive(undefined, { staysOpenOnClick: true })
+
+      await findTrigger().trigger('pointerenter')
+      expect(findPopup().isVisible()).toBe(false)
+
+      await focusElement(findTrigger().element)
+      expect(findPopup().isVisible()).toBe(false)
+
+      await findTrigger().trigger('click')
+      expect(findPopup().isVisible()).toBe(false)
+    })
+
+    it('closes an open popup and tells the trigger', async () => {
+      wrapper = mount(Tooltip, {
+        attachTo: document.body,
+        slots: {
+          default: ({ isOpen }: { isOpen: boolean }) => h('button', { type: 'button' }, isOpen ? 'open' : 'closed'),
+          content: () => 'Costs 5 CP',
+        },
+      })
+      await focusElement(findTrigger().element)
+      expect(findTrigger().text()).toBe('open')
+
+      await setActive(false)
+
+      expect(findPopup().isVisible()).toBe(false)
+      expect(findTrigger().text()).toBe('closed')
+      expect(findTrigger().attributes('aria-describedby')).toBeUndefined()
+    })
+
+    it.each([
+      ['hovered', () => findTrigger().trigger('pointerenter'), hoverTrigger],
+      ['focused', () => focusElement(findTrigger().element), refocusTrigger],
+    ])('describes a %s trigger again when turned back on, and waits to open', async (_state, arrive, arriveAgain) => {
+      mountTooltip()
+      await arrive()
+
+      await setActive(false)
+      await setActive(true)
+
+      expect(findTrigger().attributes('aria-describedby')).toBe(findPopup().attributes('id'))
+      expect(findPopup().isVisible()).toBe(false)
+
+      await arriveAgain()
+
+      expect(findPopup().isVisible()).toBe(true)
+    })
+
+    it('opens nothing under a pointer and focus that arrived while it was off', async () => {
+      mountInactive()
+      await findTrigger().trigger('pointerenter')
+      await focusElement(findTrigger().element)
+
+      await setActive(true)
+
+      expect(findPopup().isVisible()).toBe(false)
+    })
+
+    it('forgets that a click kept it open', async () => {
+      mountTooltip(undefined, { staysOpenOnClick: true })
+      await findTrigger().trigger('click')
+
+      await setActive(false)
+      await setActive(true)
+      await findTrigger().trigger('pointerenter')
+      await findTrigger().trigger('pointerleave')
+      await waitMilliseconds(150)
+
+      expect(findPopup().isVisible()).toBe(false)
+    })
+
+    it('lets Escape reach the page after closing an open popup', async () => {
+      const handleKeydownBehind = vi.fn()
+      document.addEventListener('keydown', handleKeydownBehind)
+      onTestFinished(() => document.removeEventListener('keydown', handleKeydownBehind))
+      mountTooltip()
+      await findTrigger().trigger('pointerenter')
+
+      await setActive(false)
+      await pressKey('Escape')
+
+      expect(handleKeydownBehind).toHaveBeenCalledOnce()
+    })
+
+    // Guards against a change that renders the trigger differently while inactive, which would replace the element
+    it('keeps focus on the trigger as it is turned off and on', async () => {
+      mountTooltip()
+      const trigger = findTrigger().element
+      await focusElement(trigger)
+
+      await setActive(false)
+      expect(document.activeElement).toBe(trigger)
+
+      await setActive(true)
+      expect(document.activeElement).toBe(trigger)
+    })
+
+    it('returns focus from a link in the popup to the trigger', async () => {
+      wrapper = mount(Tooltip, {
+        attachTo: document.body,
+        props: { interactive: true },
+        slots: {
+          default: () => h('button', { type: 'button' }, 'In transit'),
+          content: () => h('a', { href: '#rule' }, 'Rule 5.1'),
+        },
+      })
+      await focusElement(findTrigger().element)
+      await focusElement(document.querySelector('a'))
+
+      await setActive(false)
+
+      expect(document.activeElement).toBe(findTrigger().element)
+      expect(new DOMWrapper(document.querySelector('a')).isVisible()).toBe(false)
+    })
+  })
+
   describe('Unmounting', () => {
     it('removes the popup', async () => {
       mountTooltip()

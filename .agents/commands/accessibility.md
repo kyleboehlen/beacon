@@ -104,6 +104,7 @@ Look at existing components for reference patterns:
   carries `aria-haspopup="dialog"`, `aria-expanded`, and `aria-controls` only while the drawer exists
 - **Tooltip** (`frontend/src/shared/ui/tooltip/`): opens on hover and keyboard focus, `aria-describedby`, links inside
   the popup reachable by Tab when it's `interactive`, closes on Escape before the drawer it's in (nested Escape above).
+  While `active` is `false` it says nothing: no popup and no description, and an open popup closes.
   The top of `Tooltip.vue` says what it may wrap and how to make it work by touch
 - **BooleanRule** (`frontend/src/features/rules-wizard/ui/components/`): `role="switch"`, aria-checked, aria-label
 - **SystemStatus** (`frontend/src/shared/ui/system-status/`): `role="status"`, aria-live

@@ -34,6 +34,21 @@ export const Default: Story = {
   }),
 }
 
+// An inactive tooltip opens no popup and doesn't describe its trigger
+export const Inactive: Story = {
+  render: () => ({
+    components: { Badge, Tooltip },
+    template: `
+      <div class="bg-black p-24 flex justify-center">
+        <Tooltip :active="false">
+          <Badge variant="cyan" tabindex="0" class="${focusRing}">In transit</Badge>
+          <template #content>Arrives next round.</template>
+        </Tooltip>
+      </div>
+    `,
+  }),
+}
+
 export const Placements: Story = {
   render: () => ({
     components: { Badge, Tooltip },
