@@ -11,7 +11,7 @@ Any time a change makes an architectural decision (ownership, layering, persiste
 Accessibility (WCAG 2.1 AA, `.agents/commands/accessibility.md`) is mandatory for every `.vue` change.
 
 ## Planning and executing work
-Skills live in `.agents/skills/` (`.claude/skills` is a symlink to it). Third-party skill credits are in `.agents/skills/CREDITS.md`.
+Skills live in `.agents/skills/` (`.claude/skills` is a symlink to it). Third-party skill credits are in `.agents/skills/CREDITS.md`. The folder also holds Beacon's mods (`ports`), each with a README instead of a `SKILL.md`.
 - Plan an issue with the `implementation-plan` skill. Plans are written to `.aiassistant/plans/<issue>-<slug>.md` and committed.
 - Execute a plan with the `execute-plan` skill: one test-first step at a time, pausing for the user's approval of each commit, and for their manual tests when a step has any (`WORKFLOW.md` gives the whole order).
 - A plan is done only when every test container marked required in `.agents/DOCS-INDEX.md` (Test strategies) passes, `beacon-code-review` is clean, the automated PR review (`REVIEW.md`) has been triaged, and, on high-risk PRs only, CodeRabbit's review has been triaged. CodeRabbit reviews are scarce and never run automatically (`.coderabbit.yaml`); `implementation-plan` decides which PRs are high risk.

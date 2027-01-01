@@ -51,6 +51,8 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
 - **`/ports`:** added to #235 by the user during PR A (2026-12-31), as PR E after D. It isn't in the issue's text.
   - It's a Claude Code mod (a plugin Claude Code runs itself), not a skill: a skill's answer is a model turn in the chat, and a mod opens a pane at once, with no model involved.
   - The mod draws what `worktree.sh ports` prints and works out no port itself: the script stays the source of truth for ports (`docs/worktrees.md`'s table is its documented copy). `ports` and `status` share one list of the URLs they print. `write_env` and `init`'s port check keep their own lists, as today: making them read it too is a bigger refactor than PR E needs.
+  - After trying it, the user asked for a tidier pane (2026-12-31): each resource dimmed, in one column, its URL a link, and `/ports` runs while a turn is in flight. A line that isn't a URL line, such as the script's error, is drawn as it is.
+  - No `tsconfig.json` is committed (found at step 18): neither the project load nor `/reload-plugins` wrote `.claude-plugin/types/`, so one would point at nothing. The mod is type-checked with the types header's `tsconfig.json`, kept outside the mod folder (step 18's fallback); its README says how. The plugin directory's `LICENSE_MISSING` note from `validate` doesn't apply: the mod isn't published.
   - It lives, committed, in `.agents/skills/ports/`. Claude Code loads a plugin from the project's `.claude/skills/<name>/` (a symlink to `.agents/skills/`) by itself, so every checkout has it and each shows its own ports. That loading is from the plugin docs, not yet tried here: step 18 checks it first and stops if it doesn't hold.
 - **Models and effort per role:** added to #235 by the user during PR A (2026-12-31), as PR F after E, and revised by the user during PR B (2026-12-31). It goes against the issue's Out of scope ("Making any review, verifier or test run lighter") and this plan's ("Making any review lighter"): the main thread, the lookahead, the container runs and the Standards and Accessibility checks move to Sonnet, and the verifier and the Spec check drop to medium effort. The user chose that override, and comments on the issue record it. Today every sub-agent inherits the main thread's model and runs at its agent type's default effort. The user chose:
 
@@ -727,7 +729,7 @@ Before writing the mod, check that Claude Code loads a plugin from the project's
 
 **Files:**
 - `.agents/skills/ports/.claude-plugin/plugin.json`, `hooks/hooks.json`, `hooks/register.tsx`: the mod
-- `.agents/skills/ports/tsconfig.json`: extends the types Claude Code writes into the mod's `.claude-plugin/types/` once it loads (or the fallback in the first check above), so `tsc` can check the mod
+- no `tsconfig.json`: `tsc` uses the fallback in the first check above, kept outside the mod folder (Decisions, "`/ports`")
 - `.gitignore`: only if the second check (`git status` shows nothing new) finds `.claude-plugin/types/` isn't ignored
 - `.agents/skills/ports/hooks/register.test.tsx`: its test. It's named `.test.tsx`, not the repo's `.spec.ts`, because `claude plugin test` runs `*.test.ts(x)` files
 - `.agents/skills/ports/README.md`: what it does, that it draws `worktree.sh ports` and works out no port itself, and how to check it
@@ -751,7 +753,7 @@ Before writing the mod, check that Claude Code loads a plugin from the project's
 
 **Docs:** `.agents/skills/ports/README.md`, `.agents/DOCS-INDEX.md`, `docs/worktrees.md`, `AGENTS.md`
 
-**Real-use checks (session):** `claude plugin validate .agents/skills/ports` reports nothing refused, `tsc -p .agents/skills/ports` reports no errors, and `claude plugin test .agents/skills/ports` passes. If `tsc` isn't on the host, run the `typescript` package already in `frontend/` (`pnpm --dir frontend exec tsc -p ../.agents/skills/ports`); anything that must be installed goes through pnpm, never npm.
+**Real-use checks (session):** `claude plugin validate .agents/skills/ports` passes, `tsc` with the types header's `tsconfig.json` reports no errors, and `claude plugin test .agents/skills/ports` passes. If `tsc` isn't on the host, run the `typescript` package already in `frontend/` (`pnpm --dir frontend exec tsc -p <that tsconfig>`); anything that must be installed goes through pnpm, never npm.
 
 **Manual tests (user):**
 1. **Do:** in Prime's terminal (`~/RiderProjects/beacon`), type `/ports` → **Expect:** a pane with main's five URLs (Storybook `http://localhost:6006`), with no reply from Claude. Press Esc → **Expect:** the pane closes.

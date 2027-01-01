@@ -68,7 +68,8 @@ branch from `origin/master`. The `execute-plan` and `implementation-plan` skills
   `beacon-infra/.env`, every compose command fails with "run .agents/scripts/worktree.sh env" (ADR 0002). The
   `execute-plan` skill does this itself when the stack is down.
 - **Browser:** use the slot's ports from the table, for example http://localhost:5273 for alpha's frontend. Hot reload
-  works on the remapped port.
+  works on the remapped port. In a Claude Code session, `/ports` lists this checkout's URLs
+  (`.agents/skills/ports/README.md`).
 - **Containers:** names carry the slot's prefix (`beacon-alpha-vitest`, ...). From inside the slot, compose commands
   find the right project on their own, for example
   `docker compose -f beacon-infra/docker-compose-develop.yml logs --tail 50 frontend-test`.

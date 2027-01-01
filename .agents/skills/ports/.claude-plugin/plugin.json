@@ -1,0 +1,6 @@
+{
+  "name": "ports",
+  "version": "0.1.0",
+  "description": "/ports opens a pane listing this checkout's dev URLs",
+  "author": { "name": "Beacon" }
+}
