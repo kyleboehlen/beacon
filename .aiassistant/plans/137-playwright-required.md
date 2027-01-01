@@ -21,7 +21,7 @@ Every plan decides its Playwright tests per step. A plan is done only when `beac
 - `DELETE /api/E2e/Database` drops `beacon-e2e`. It returns 404 unless the e2e database is enabled, and follows the existing `api/[controller]` route style
 - Only Playwright's global setup and global teardown call the cleanup route, and the run fails if the call fails. No `.http` test, so `backend/Http/` isn't touched
 - The cleanup route has no caller check: anything that can reach the dev backend may call it, agents included. It can only ever drop `beacon-e2e`, never `beacon`, it's off in Production and wherever the flag isn't set, and the dev stack runs only on our own hardware (declined Kilo finding on PR #166)
-- Flows chain through Playwright setup projects: a stage saves the browser state, and later flows depend on that project instead of walking the earlier UI again. No hand-built fixture and no single giant test
+- Flows chain through Playwright setup projects: a stage saves the browser state, and later flows load it instead of walking the earlier UI again (how: `testing-conventions.md`, Playwright → Patterns). No hand-built fixture and no single giant test
 - A step that adds or changes a user flow adds or updates a Playwright test. A user flow is a path a player completes through the UI that crosses panels or pages, or saves through the API. Single-component behavior stays in vitest
 - If a test exposes a bug: a small fix becomes its own test-first step in PR D, with its accessibility requirements written into this plan when it's added; anything bigger becomes a ticket and the test is marked `test.fixme('… #NNN')`
 - Every element is located by role and accessible name, so the tests survive #121
@@ -43,7 +43,7 @@ Every plan decides its Playwright tests per step. A plan is done only when `beac
 | `.agents/skills/implementation-plan/SKILL.md` | The grill's test line points to the table | 2 |
 | `.agents/skills/execute-plan/SKILL.md` | Preflight, the verifier brief and the per-PR Definition of done run every required container, playwright included | 3 |
 | `.aiassistant/rules/testing-conventions.md` | When a flow needs an e2e test, and the exception for behavior only a real browser shows (PR B review); setup-project chaining; the `test.fixme` rule; the one exception to "UI only": a test may call the backend directly to check which database data landed in, while its actions and user-visible checks stay in the UI | 4 |
-| `.agents/commands/playwright.md` | Points to the DOCS-INDEX table for what a green run looks like (step 1); points to testing-conventions for the test rules instead of copying them (step 4); the e2e database, flag, header and `backend-dev` dependency (step 9); global setup/teardown and saved state (steps 10–11); the run config (step 14) | 1, 4, 9, 10, 11, 14 |
+| `.agents/commands/playwright.md` | Points to the DOCS-INDEX table for what a green run looks like (step 1); points to testing-conventions for the test rules instead of copying them (step 4); the e2e database, flag, header and `backend-dev` dependency (step 9); global setup/teardown (step 10); the run config (step 14). Saved state isn't documented here: `testing-conventions.md` holds it (#195 step 4) | 1, 4, 9, 10, 14 |
 | `.agents/skills/implementation-plan/SKILL.md`, `TEMPLATE.md` and `.agents/skills/execute-plan/SKILL.md` | Every plan ships alone as its own first PR, the PRs table's `Plan` row (code PRs lettered from A); execute-plan starts once it's on `master`, from the first unmerged PR | 6 |
 | `.agents/skills/tdd/SKILL.md` | Says most containers run in watch mode, not all (PR B review) | PR B review |
 | `backend/ProjectStructure.md` | New top-level `E2e/` folder and why it isn't a feature (step 7); `Controllers/E2e/` and the cleanup service (step 8) | 7, 8 |
@@ -290,9 +290,9 @@ N/A (docs only; the user reviews the diff)
 **Suggested commit message:** #137 Enable the e2e database in the develop compose
 
 ### Step 10 — Playwright uses and cleans the e2e database (PR D)
-**Goal:** `playwright.config.ts` sends `X-Beacon-E2E: true` on every request; `e2e/global-setup.ts` and `e2e/global-teardown.ts` call the cleanup route and throw unless it succeeds; `e2e/.auth/` is gitignored.
+**Goal:** `playwright.config.ts` sends `X-Beacon-E2E: true` on every request; `e2e/global-setup.ts` and `e2e/global-teardown.ts` call the cleanup route and throw unless it succeeds. `e2e/.auth/` is already gitignored (#195 step 4).
 
-**Files:** `frontend/playwright.config.ts`, `frontend/e2e/global-setup.ts` (new), `frontend/e2e/global-teardown.ts` (new), `frontend/.gitignore`, `docs/adr/0003-e2e-database.md` (remove its note that the Playwright side arrives with PR D; PR C review)
+**Files:** `frontend/playwright.config.ts`, `frontend/e2e/global-setup.ts` (new), `frontend/e2e/global-teardown.ts` (new), `docs/adr/0003-e2e-database.md` (remove its note that the Playwright side arrives with PR D; PR C review)
 
 **Seams (pre-agreed):**
 - The Playwright run — catches a missing header or a broken cleanup; misses nothing new
@@ -313,12 +313,12 @@ N/A (docs only; the user reviews the diff)
 **Suggested commit message:** #137 Point Playwright at the e2e database and clean it each run
 
 ### Step 11 — Rules wizard happy path as a setup project (PR D)
-**Goal:** `e2e/rules-wizard.setup.ts` starts a new scenario, walks Basic → Summary with Next, presses Finish, sees the dashboard again with the wizard gone from settings, and saves the state to `e2e/.auth/locked-rules.json`. The config gains a `setup` project. It then proves the save went through the Vite proxy into `beacon-e2e`: it reads the locked rules config's id from the saved state and calls `GET /api/Rules/GetRulesConfig/{id}` on the backend directly twice. That route returns 200 whether or not the config exists, so both checks read the body: with the header → `success: true` and the returned config's id equals the saved id; from a fresh request context with no extra headers → `success: false` and no rules config (plus `errors[0].code === "RulesConfigNotFound"` once #29 lands).
+**Goal:** `e2e/rules-wizard.setup.ts` builds on #195's `scenario-started` setup project instead of starting its own scenario: it loads the saved game with `test.use({ storageState })`, clicks Settings first (the saved state opens on Dashboard), walks Basic → Summary with Next, presses Finish, sees the dashboard again with the wizard gone from settings, and saves the state to `e2e/.auth/locked-rules.json`. There's no single `setup` project to add (the config has `chromium` and `storybook`): the file gets its own project, `rules-wizard` (matching only that file, with `...devices['Desktop Chrome']`, like `scenario-started`), with `dependencies: ['scenario-started']`, which only sets the run order. Only `chromium` lists it in `dependencies`. It then proves the save went through the Vite proxy into `beacon-e2e`: it reads the locked rules config's id from the saved state and calls `GET /api/Rules/GetRulesConfig/{id}` on the backend directly twice. That route returns 200 whether or not the config exists, so both checks read the body: with the header → `success: true` and the returned config's id equals the saved id; from a fresh request context with no extra headers → `success: false` and no rules config (plus `errors[0].code === "RulesConfigNotFound"` once #29 lands).
 
 **Files:** `frontend/e2e/rules-wizard.setup.ts` (new), `frontend/playwright.config.ts`
 
 **Seams (pre-agreed):**
-- The UI through roles and accessible names (the New scenario button, buttons "Previous step" and "Complete wizard", the "Wizard steps" navigation) — catches the whole flow and the API save; misses rule details (steps 12–13)
+- The UI through roles and accessible names (the Settings button, buttons "Previous step" and "Complete wizard", the "Wizard steps" navigation) — catches the whole flow and the API save; misses rule details (steps 12–13)
 - The backend API, called directly with and without the header — catches the proxy dropping the header and writes landing in `beacon`; misses nothing new
 
 **Automated tests:**
@@ -329,7 +329,7 @@ N/A (docs only; the user reviews the diff)
 
 **Accessibility:** N/A (no `.vue` changes; any bug found follows the bug rule)
 
-**Docs:** `.agents/commands/playwright.md`: saved state, and how later flows depend on `setup`
+**Docs:** none: `testing-conventions.md` already says how setup projects save state and how later flows load it (#195 step 4)
 
 **Manual tests (user):**
 1. **Do:** run playwright → **Expect:** green; `frontend/e2e/.auth/locked-rules.json` exists; `beacon-e2e` is gone after teardown

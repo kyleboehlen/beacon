@@ -36,9 +36,9 @@ export default defineConfig(({ mode }) => {
     server: {
       // The beacon-playwright container reaches the dev server by its compose service name.
       allowedHosts: ['frontend-dev'],
-      // Playwright writes its reports into frontend/; without this every e2e run reloads the open app.
+      // Playwright writes its reports and saved state into frontend/; without this every e2e run reloads the open app.
       watch: {
-        ignored: ['**/playwright-report/**', '**/test-results/**'],
+        ignored: ['**/playwright-report/**', '**/test-results/**', '**/e2e/.auth/**'],
       },
       // The browser calls /api on the frontend's own origin and Vite forwards it, so dev has no CORS and works on any
       // host port. backend-dev only resolves inside the compose network, so `pnpm dev` run on the host has no backend.

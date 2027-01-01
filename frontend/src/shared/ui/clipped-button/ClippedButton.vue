@@ -22,15 +22,6 @@ const handleClick = (event: MouseEvent) => {
     emit('click', event)
   }
 }
-
-const handleKeyDown = (event: KeyboardEvent) => {
-  // Allow keyboard activation with Enter or Space
-  if ((event.key === 'Enter' || event.key === ' ') && !props.unavailable) {
-    event.preventDefault()
-    // Emit click event - the actual MouseEvent will be created by the native click
-    ;(event.target as HTMLElement)?.click()
-  }
-}
 </script>
 
 <template>
@@ -48,7 +39,6 @@ const handleKeyDown = (event: KeyboardEvent) => {
         : 'text-white bg-white/10 hover:bg-white/20 border-b-transparent hover:border-b-white',
     ]"
     @click="handleClick"
-    @keydown="handleKeyDown"
   >
     <slot />
   </button>

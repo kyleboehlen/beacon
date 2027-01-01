@@ -123,8 +123,8 @@ econ round buttons use) and `IconButton` (icon-only).
   because the config's top-level `use` names no device). Only the `chromium` project lists it in `dependencies`; the
   `storybook` project (`e2e/stories/`) never does. A spec applies the saved state with `test.use({ storageState })`
   inside its own `describe`, so the file's other tests start fresh. Step 4 updates #137's plan so its PR D builds on it:
-  - The `e2e/.auth/` gitignore already exists, and there's no single `setup` project to add: the config has
-    `chromium` and `storybook` projects.
+  - Step 4 adds the `e2e/.auth/` gitignore (nothing ignores it yet), so #137 step 10 drops it and `frontend/.gitignore`
+    from its Files. There's no single `setup` project to add: the config has `chromium` and `storybook` projects.
   - `rules-wizard.setup.ts` gets its own project (Desktop Chrome, like `scenario-started`) with
     `dependencies: ['scenario-started']`, which only sets the run order. Only `chromium` depends on it.
   - It loads the saved game with `test.use({ storageState })` like any other spec, clicks Settings first, and doesn't
@@ -146,7 +146,7 @@ econ round buttons use) and `IconButton` (icon-only).
 | `.agents/commands/accessibility.md` (Keyboard) | "Custom components handle Enter and Space for activation" covers only controls that aren't `<button>`s; a `<button>` gets both from the browser | 4 |
 | `.aiassistant/rules/testing-conventions.md` (Playwright, File Naming) | Setup projects are `<stage>.setup.ts`, in `e2e/` next to the `<page-or-flow>.spec.ts` files, not in `e2e/stories/`; the state they save lives in `frontend/e2e/.auth/`, gitignored | 4 |
 | `.aiassistant/rules/testing-conventions.md` (Playwright → Patterns) | The existing setup-project line is reworded, not added to: a later flow lists the stage's project in `dependencies`, which only orders the runs, and loads the saved state itself with `test.use({ storageState })` inside its own `describe`, so the file's other tests start fresh | 4 |
-| `.aiassistant/plans/137-playwright-required.md` (steps 10 and 11, its Docs table) | The `e2e/.auth/` gitignore already exists; no single `setup` project (the config has `chromium` and `storybook`); `rules-wizard.setup.ts` gets its own Desktop Chrome project, which only `chromium` depends on, with `dependencies: ['scenario-started']`, loads the saved game with `test.use({ storageState })`, clicks Settings first and doesn't start its own scenario; its `playwright.md` saved-state entries go | 4 |
+| `.aiassistant/plans/137-playwright-required.md` (steps 10 and 11, its Docs table) | Step 10 drops the `e2e/.auth/` gitignore, which this plan's step 4 adds; no single `setup` project (the config has `chromium` and `storybook`); `rules-wizard.setup.ts` gets its own Desktop Chrome project, which only `chromium` depends on, with `dependencies: ['scenario-started']`, loads the saved game with `test.use({ storageState })`, clicks Settings first and doesn't start its own scenario; its `playwright.md` saved-state entries go | 4 |
 | `.agents/commands/accessibility.md` (Established Patterns) | Buttons get their unavailable behavior from `frontend/src/shared/lib/utils/unavailable.ts` | 5 |
 | `frontend/src/shared/lib/utils/README.md` | Adds an `unavailable.ts` section: it holds what "unavailable" does to a control, and the rule itself is in `accessibility.md`. The title and the Tailwind text stay as they are: they're out of date for Tailwind 4, and #239 fixes them (editing them here could drop classes the player colors rely on) | 5 |
 | `DESIGN.md` (Shape, Exceptions today, known failures) | Two button shapes: `ClippedButton` for the console's main actions (with the white hover line), the rounded `BasicButton` for everyday actions inside a panel (a lighter fill on hover). The `EconPanel` exception goes. The "Econ panel" known-failures row is split: the buttons' height (about 40px) moves to a `BasicButton` row, and the inputs' borders and height stay under Econ panel | 6 |
@@ -295,7 +295,8 @@ Smallest possible commits: one behavior or one refactor move per step. PRs A and
 **Files:**
 - `frontend/src/shared/ui/clipped-button/ClippedButton.vue` and `ClippedButton.spec.ts`.
 - New: `frontend/e2e/scenario-started.setup.ts`.
-- `frontend/playwright.config.ts` (a `scenario-started` project matching only that file, with `...devices['Desktop Chrome']`, listed in the `chromium` project's `dependencies` and not the `storybook` project's) and `frontend/.gitignore` (`e2e/.auth/`).
+- `frontend/playwright.config.ts` (a `scenario-started` project matching only that file, with `...devices['Desktop Chrome']`, listed in the `chromium` project's `dependencies` and not the `storybook` project's) and `frontend/.gitignore` (`e2e/.auth/`, which nothing ignores yet).
+- `frontend/eslint.config.ts` (the Playwright rules' `files` pattern covers `e2e/**/*.setup.ts` too, so the setup project is linted like a spec) and `frontend/vite.config.ts` (the watcher ignores `**/e2e/.auth/**`, as it does Playwright's report folders, so saving the state doesn't reload the open app).
 - `.agents/commands/accessibility.md`, `.aiassistant/rules/testing-conventions.md` and `.aiassistant/plans/137-playwright-required.md`.
 
 **Seams (pre-agreed):**
@@ -306,16 +307,16 @@ Smallest possible commits: one behavior or one refactor move per step. PRs A and
 - `beacon-vitest`: the four Enter/Space specs, which only tested the deleted handler, are removed. The click specs, including "no emit while unavailable", still pass.
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
-- `beacon-playwright`: `frontend/e2e/scenario-started.setup.ts`, a setup project: go to `/dashboard` (as `dashboard-menu-drawer.spec.ts` does), and once Initiate New Scenario is available, Tab to it and press Enter. The wizard's "Previous step" button appears, and the browser state is saved to `frontend/e2e/.auth/scenario-started.json` for later tests. Starting a scenario is local to the browser and saves nothing to the backend.
+- `beacon-playwright`: `frontend/e2e/scenario-started.setup.ts`, a setup project: go to `/dashboard` (as `dashboard-menu-drawer.spec.ts` does), and once Initiate New Scenario is available (`toBeEnabled()`, not a timeout), focus it and press Enter. It focuses the button rather than tabbing to it, because from step 9 Settings is a Tab stop too, which would change the count. The wizard's "Previous step" button appears, and the browser state is saved to `frontend/e2e/.auth/scenario-started.json` for later tests. Starting a scenario is local to the browser and saves nothing to the backend.
 
 **Error codes:** N/A
 
-**Accessibility:** keyboard activation of `ClippedButton` still works with Enter and Space (now proven in a real browser).
+**Accessibility:** keyboard activation of `ClippedButton` still works with Enter, now proven in a real browser. Space on a `<button>` is the same browser conversion; step 12's Playwright test presses it on a shared button (Settings).
 
 **Docs:**
 - `accessibility.md` (Keyboard): the Enter and Space line covers only controls that aren't `<button>`s.
 - `testing-conventions.md` (Playwright): File Naming adds `<stage>.setup.ts`, in `e2e/`, not `e2e/stories/`, with its saved state in `frontend/e2e/.auth/`, gitignored; Patterns rewords the existing setup-project line: `dependencies` only orders runs, so a flow loads the saved state with `test.use({ storageState })` inside its own `describe`.
-- `137-playwright-required.md` steps 10 and 11 and its Docs table: build on `scenario-started`, as in Decisions.
+- `137-playwright-required.md` steps 10 and 11 and its Docs table: build on `scenario-started`, and step 10 drops the `e2e/.auth/` gitignore, as in Decisions.
 
 **Manual tests (user):** none.
 
@@ -780,7 +781,7 @@ Whole plan (checked on the last PR):
 
 ## Session handoff
 - **PR:** A, branch `195-unavailable-controls-a`, no PR opened yet. It already holds f4c7140 (the roadmap gets #239), unpushed.
-- **Step in progress:** step 3 (the tab's `disabled` → `unavailable`, `Tab` exported and every tab array typed `Tab[]`), implemented test-first: 13 specs and 15 `vue-tsc` errors went red; after the `TabsNav` rename `vue-tsc` flagged exactly `DashboardNav`'s 5 leftover keys, proving the seam. Last committed: step 2 as 38f605b (step 1 62629fa, lookahead brief fix 48d0d99).
-- **Next action:** once step 3 is committed and step 4's drift items are settled, start step 4 (package in `.scratch/plans/195/step-4/`).
-- **Waiting on the user:** step 3's commit approval (verifier: ready for commit, all four containers and lint green); then step 4's drift: `e2e/.auth/` isn't gitignored yet, ESLint's Playwright rules skip `*.setup.ts`, Vite should ignore `e2e/.auth/`, the setup focuses the button instead of tabbing to it, and only Enter is pressed.
-- **Decisions since the plan:** #195 was reopened and moved to In progress (it had been closed by hand). The execute-plan lookahead brief fix ships in PR A. Step 2's seam was reworded with the user's agreement: `vue-tsc` doesn't catch a leftover `disabled`, so the StepWizard spec and a search do; steps 5–8 make no such claim. Step 3 was changed with the user's agreement: `Tab` is exported from the `tabs-nav` barrel and every tab array is typed `Tab[]`, because `vue-tsc` checks extra keys only on a typed fresh literal.
+- **Step in progress:** step 4 (ClippedButton lets the browser handle Enter and Space), implemented: the `scenario-started` setup project, config, gitignore, lint and Vite changes went in first and passed on the old code (9 passed); then the handler and its 4 specs went, and the docs (`accessibility.md`, `testing-conventions.md`, #137's plan). The setup uses plain `test`, because `playwright/no-standalone-expect` doesn't treat a `setup` alias as a test block. Verifier: ready for commit (vitest 411, `vue-tsc` 0, xunit 37, HTTP 24, Playwright 9, lint clean); its two notes are fixed (the setup comment names the saved-state path; #137's Decisions point to `testing-conventions.md`). Step 5's lookahead waits for PR B, as its drift check. Last committed: step 3 as 7d41bf0 (step 2 38f605b, step 1 62629fa, lookahead brief fix 48d0d99).
+- **Next action:** read the checks, run step 4's verifier, pause for its commit; then PR A's review (`beacon-code-review`), push stamp and PR.
+- **Waiting on the user:** step 4's commit approval.
+- **Decisions since the plan:** #195 was reopened and moved to In progress (it had been closed by hand). The execute-plan lookahead brief fix ships in PR A. Step 2's seam was reworded with the user's agreement: `vue-tsc` doesn't catch a leftover `disabled`, so the StepWizard spec and a search do; steps 5–8 make no such claim. Step 3 was changed with the user's agreement: `Tab` is exported from the `tabs-nav` barrel and every tab array is typed `Tab[]`, because `vue-tsc` checks extra keys only on a typed fresh literal. Step 4 was changed with the user's agreement: it adds the `e2e/.auth/` gitignore (it didn't exist, so #137 step 10 drops it), lints `*.setup.ts` and keeps Vite from watching `e2e/.auth/`, focuses Initiate New Scenario instead of tabbing to it, and claims only Enter in a real browser.

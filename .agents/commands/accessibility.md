@@ -28,7 +28,8 @@ Do not proceed until the user has selected a scope.
 - All interactive elements are reachable via Tab (`tabindex="0"` where needed)
 - Logical tab order follows visual reading order — no unexpected jumps
 - Non-interactive elements that behave interactively have `tabindex="0"` and keyboard handlers
-- Custom components handle Enter and Space for activation (`@keydown.enter`, `@keydown.space`)
+- A `<button>` needs no key handler: the browser turns Enter and Space into a click. A custom control that isn't a
+  `<button>` handles Enter and Space for activation itself (`@keydown.enter`, `@keydown.space`)
 - Escape key closes modals/drawers (`@keydown.escape`, or a `@keydown` handler that checks the key)
 - Nested Escape: something that closes on Escape inside a modal or drawer (a tooltip, a menu) must listen on
   `document` in the capture phase and call `stopPropagation()`; the modal or drawer listens on itself (see SideDrawer).

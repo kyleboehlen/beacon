@@ -21,9 +21,18 @@ export default defineConfig({
   },
   // Chromium only: Beacon targets Chrome, the one browser that supports the touchscreen consoles it runs on.
   projects: [
+    // Setup projects save a stage's browser state to e2e/.auth/ for later flows to start from.
+    {
+      name: 'scenario-started',
+      testMatch: /scenario-started\.setup\.ts$/,
+      use: {
+        ...devices['Desktop Chrome'],
+      },
+    },
     {
       name: 'chromium',
       testIgnore: 'stories/**',
+      dependencies: ['scenario-started'],
       use: {
         ...devices['Desktop Chrome'],
       },

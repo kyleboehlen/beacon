@@ -103,62 +103,6 @@ describe('ClippedButton', () => {
     expect(wrapper.attributes('aria-label')).toBe('Close dialog')
   })
 
-  it('emits click on Enter key press', async () => {
-    const wrapper = mount(ClippedButton, {
-      slots: {
-        default: 'Button',
-      },
-    })
-
-    await wrapper.trigger('keydown', { key: 'Enter' })
-
-    expect(wrapper.emitted('click')).toBeTruthy()
-    expect(wrapper.emitted('click')?.[0]).toBeTruthy()
-  })
-
-  it('emits click on Space key press', async () => {
-    const wrapper = mount(ClippedButton, {
-      slots: {
-        default: 'Button',
-      },
-    })
-
-    await wrapper.trigger('keydown', { key: ' ' })
-
-    expect(wrapper.emitted('click')).toBeTruthy()
-    expect(wrapper.emitted('click')?.[0]).toBeTruthy()
-  })
-
-  it('does not emit click on Enter when unavailable', async () => {
-    const wrapper = mount(ClippedButton, {
-      props: {
-        unavailable: true,
-      },
-      slots: {
-        default: 'Button',
-      },
-    })
-
-    await wrapper.trigger('keydown', { key: 'Enter' })
-
-    expect(wrapper.emitted('click')).toBeFalsy()
-  })
-
-  it('does not emit click on Space when unavailable', async () => {
-    const wrapper = mount(ClippedButton, {
-      props: {
-        unavailable: true,
-      },
-      slots: {
-        default: 'Button',
-      },
-    })
-
-    await wrapper.trigger('keydown', { key: ' ' })
-
-    expect(wrapper.emitted('click')).toBeFalsy()
-  })
-
   it('has focus-visible styles', () => {
     const wrapper = mount(ClippedButton, {
       slots: {

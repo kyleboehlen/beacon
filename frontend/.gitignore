@@ -31,6 +31,8 @@ coverage
 
 test-results/
 playwright-report/
+# Browser state saved by Playwright setup projects
+e2e/.auth/
 
 *storybook.log
 storybook-static
