@@ -18,13 +18,34 @@ const emit = defineEmits<{
 }>()
 
 const gameStore = useGameStore()
+
+enum UnavailableReason {
+  NoScenario = 'Start a scenario first',
+  RulesNotLocked = 'Lock the rules in Settings first',
+}
+
+// Why a tab can't be opened yet, or nothing when it can. A tab is unavailable exactly when this gives a reason
+const getTabUnavailableReason = (key: PanelKey): UnavailableReason | undefined => {
+  if (gameStore.hasRules) return undefined
+  if (gameStore.isGameInstantiated) return UnavailableReason.RulesNotLocked
+  // Dashboard is where a scenario is started
+  return key === PanelKey.Dashboard ? undefined : UnavailableReason.NoScenario
+}
+
+const createTab = (key: PanelKey, label: string): Tab<PanelKey> => ({
+  key,
+  label,
+  unavailable: () => getTabUnavailableReason(key) !== undefined,
+  unavailableReason: () => getTabUnavailableReason(key),
+})
+
 // TabsNav emits one of these keys back as a plain string, so the template casts it back to PanelKey.
-const tabs: Tab<PanelKey>[] = [
-  { key: PanelKey.Dashboard, label: 'Dashboard', unavailable: () => !gameStore.hasRules && gameStore.isGameInstantiated },
-  { key: PanelKey.Econ, label: 'Econ', unavailable: () => !gameStore.hasRules },
-  { key: PanelKey.Fleet, label: 'Fleet', unavailable: () => !gameStore.hasRules },
-  { key: PanelKey.Intel, label: 'Intel', unavailable: () => !gameStore.hasRules },
-  { key: PanelKey.Battle, label: 'Battle', unavailable: () => !gameStore.hasRules },
+const tabs = [
+  createTab(PanelKey.Dashboard, 'Dashboard'),
+  createTab(PanelKey.Econ, 'Econ'),
+  createTab(PanelKey.Fleet, 'Fleet'),
+  createTab(PanelKey.Intel, 'Intel'),
+  createTab(PanelKey.Battle, 'Battle'),
 ]
 
 // The opener, the drawer and its heading refer to each other by these ids.
@@ -83,7 +104,7 @@ const handleDrawerClosed = () => {
       icon="streamline-sharp:horizontal-toggle-button"
       label="Settings"
       :unavailable="!gameStore.isGameInstantiated"
-      unavailable-reason="Start a scenario first"
+      :unavailable-reason="UnavailableReason.NoScenario"
       :aria-pressed="props.modelValue === PanelKey.Settings"
       aria-controls="button-game-settings-panel"
       @click="emit('update:modelValue', PanelKey.Settings)"

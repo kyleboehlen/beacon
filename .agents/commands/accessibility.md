@@ -27,7 +27,6 @@ Do not proceed until the user has selected a scope.
   When we know why it's unavailable, `UnavailableTooltip` (`frontend/src/shared/ui/unavailable-tooltip/`) says why,
   unless a message already on screen is the control's description, as on a rule switch. An obvious reason isn't given,
   as on the wizard's Previous button on the first step.
-  Known exception, still natively `disabled` until #195 reaches them: the tabs.
 
 ### 2. Keyboard Navigation
 - All interactive elements are reachable via Tab (`tabindex="0"` where needed)
@@ -91,7 +90,9 @@ Do not proceed until the user has selected a scope.
 
 Look at existing components for reference patterns:
 
-- **TabsNav** (`frontend/src/shared/ui/tabs-nav/`): `role="tablist"`, `role="tab"`, `aria-selected`, arrow key navigation
+- **TabsNav** (`frontend/src/shared/ui/tabs-nav/`): `role="tablist"`, `role="tab"`, `aria-selected`; arrow keys, Home and
+  End move focus to every tab and open it, except an unavailable one, which only takes focus; the one tab stop follows
+  focus, and goes back to the open tab (or the first) once focus leaves the bar
 - **StepWizard** (`frontend/src/shared/ui/step-wizard/`): a `<nav>` with a list of steps, `aria-current="step"`
 - **ColoredAvatar** (`frontend/src/shared/ui/colored-avatar/`): a solid focus-visible ring, the pattern for new focus styles
 - **ClippedButton** (`frontend/src/shared/ui/clipped-button/`): semantic `<button>`; while unavailable it looks faded,
@@ -101,15 +102,19 @@ Look at existing components for reference patterns:
 - **IconButton** (`frontend/src/shared/ui/icon-button/`): an icon-only `<button>` named by its required `label`, with an
   `aria-hidden` icon; `id`, `class` and `aria-*` land on it, and a white glow shows keyboard focus
 - **Unavailable buttons** (`frontend/src/shared/lib/utils/unavailable.ts`): a button that can be unavailable gets
-  its attributes from `unavailableAttributes` and its click guard from `guardWhenUnavailable`, and has no handling of its own
+  its attributes from `unavailableAttributes` and its click guard from `guardWhenUnavailable`, and has no click handling
+  of its own. A button that acts on anything besides a click checks for itself, as `TabsNav` does before an arrow key
+  opens a tab
 - **SideDrawer** (`frontend/src/shared/ui/side-drawer/`): dialog semantics, focus trap, Escape (nested Escape above), a
   visible close button for touch and screen reader users, focus return to the opener; the opener (`DashboardNav`)
   carries `aria-haspopup="dialog"`, `aria-expanded`, and `aria-controls` only while the drawer exists
 - **Tooltip** (`frontend/src/shared/ui/tooltip/`): opens on hover and keyboard focus, `aria-describedby`, links inside
   the popup reachable by Tab when it's `interactive`, closes on Escape before the drawer it's in (nested Escape above).
   While `active` is `false` it says nothing: no popup and no description, and an open popup closes.
-  Unavailable controls that show a reason are wrapped through `UnavailableTooltip`, which keeps it up after a tap or
-  click. The top of `Tooltip.vue` says what it may wrap and how to make it work by touch
+  A popup with `stays-open-on-click` (info popups, and unavailable controls' reasons) stays up after a tap or click,
+  until focus moves on to another control. Unavailable controls that show a reason are wrapped through
+  `UnavailableTooltip`, which turns that on. The top of `Tooltip.vue` says what it may wrap and how to make it work by
+  touch
 - **BooleanRule** (`frontend/src/features/rules-wizard/ui/components/`): `role="switch"`, aria-checked, aria-label,
   described by its rule's text; while unavailable the switch stays focusable, and a click on it or its row does nothing
 - **SystemStatus** (`frontend/src/shared/ui/system-status/`): `role="status"`, aria-live

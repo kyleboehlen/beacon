@@ -3,7 +3,7 @@
 ## Goal
 A control the player can't use yet stays reachable by keyboard and tells them so. It carries `aria-disabled="true"` instead
 of native `disabled`, so it stays in Tab order and screen readers announce it as unavailable; a click, Enter, Space or a
-form submit on it does nothing; it looks as it does today, except that keyboard focus un-fades a rule switch and an `IconButton`. When we
+form submit on it does nothing; it looks as it does today, except that keyboard focus un-fades a rule switch and an `IconButton`, and makes a tab glow. When we
 know why it's unavailable, the shared Tooltip says why, on hover, focus and tap, and screen readers read that reason as the control's description. In the tab bar, arrow keys
 move onto unavailable tabs too, without opening them, and Tab always gets back into the tab bar. What "unavailable" does
 to a control is decided in one place, a pair of shared functions, and every control uses them. Beacon gets three shared
@@ -47,7 +47,8 @@ econ round buttons use) and `IconButton` (icon-only).
 
   Enter and Space need no handler of their own: on a `<button>`, the browser turns them into a click, which the guard
   catches. `ClippedButton`, `BasicButton`, `IconButton`, the rule switch and `TabsNav`'s tabs use them. `TabsNav`'s own
-  early return in `selectTab` goes in step 15, so there's one guard.
+  early return in `selectTab` goes in step 15, so there's one click guard; the arrow keys check availability separately,
+  before they open a tab.
 - **Three shared buttons**, each with one look and the same unavailable interface (`unavailable`, `unavailableReason`):
   - `ClippedButton` (`frontend/src/shared/ui/clipped-button/`) is today's `BasicButton`, renamed: clipped corners, the
     console's main actions (Initiate New Scenario, the wizard's Previous, Next and Finish).
@@ -88,6 +89,9 @@ econ round buttons use) and `IconButton` (icon-only).
   behavior changes.
 - The reason shows only when one is known — sighted users see it on hover and focus, and a tap or click keeps it up (`stays-open-on-click`: without it a tap showed it for about 0.13 seconds), and the
   Tooltip's `aria-describedby` makes screen readers read it.
+- A popup kept up by a click closes once focus moves on to another control, for every Tooltip, the info popups included.
+  Without this, arrowing along the tab bar after a click showed two reasons at once. The user chose this after step 16,
+  over leaving it for a ticket.
 - Reasons:
   | Control | Unavailable when | Reason |
   |---|---|---|
@@ -105,6 +109,9 @@ econ round buttons use) and `IconButton` (icon-only).
   Landing on an available tab still opens it, as today; landing on an unavailable one only focuses it. Tab back into the
   bar lands on the open tab, or on the first tab when none is open (while Settings is open). This stays inside `TabsNav`:
   only a tab bar does it.
+- An unavailable tab under keyboard focus turns solid dark red (`red-950`) with a white glow: drop shadows of 4px, 10px
+  and 16px at 75%. Available tabs keep their white, underlined focus. The user chose it from screenshots during step 15,
+  over the white underlined text an unavailable tab would have shown and the Settings icon's weaker 8px glow.
 - Where each behavior is tested: vitest runs in jsdom, which doesn't turn Enter or Space on a `<button>` into a click. So
   vitest tests clicks and the rendered attributes only; real key presses are tested in Playwright (steps 4, 12, 15 and
   16, and #137 PR D for the wizard). What a screen reader is told is also tested in Playwright (`toBeDisabled()`, which
@@ -171,7 +178,9 @@ econ round buttons use) and `IconButton` (icon-only).
 | `.aiassistant/plans/137-playwright-required.md` (step 13) | Its clicks on the unavailable switch follow that pattern | 12 |
 | `.agents/commands/accessibility.md` (ARIA Attributes, Established Patterns) | The rule switch exception goes; the BooleanRule line adds the unavailable switch | 13 |
 | `.agents/commands/accessibility.md` (ARIA Attributes, Established Patterns) | The tabs exception goes; the TabsNav line: arrow keys reach unavailable tabs without opening them, and the roving tab stop follows focus | 15 |
+| `DESIGN.md` (Glow) | The glow on a focused unavailable tab is listed among the glows that stay | 15 |
 | `frontend/src/shared/lib/utils/README.md` (`unavailable.ts`) and the comment on `unavailableAttributes` | "Every shared button" becomes "every control", now that the rule switch and the tabs use the functions too | 13 (PR C's review) |
+| `frontend/src/shared/ui/tooltip/Tooltip.vue` (header comment) and `.agents/commands/accessibility.md` (Established Patterns, Tooltip) | A popup kept up by a click also closes when focus moves on to another control | 16 (the popup fix) |
 
 ## Accessibility requirements
 - **Every unavailable control:**
@@ -179,7 +188,7 @@ econ round buttons use) and `IconButton` (icon-only).
   - It stays in Tab order, and the focus outline it already has stays visible (WCAG 2.4.7).
   - Click, Enter, Space and form submit do nothing.
   - Its role and accessible name don't change.
-  - The disabled look is unchanged, except a rule switch and an `IconButton` on keyboard focus (step 13 and PR C's review). WCAG 1.4.3 exempts inactive controls from text contrast, so the faded look is allowed.
+  - The disabled look is unchanged, except a rule switch, an `IconButton` and a tab on keyboard focus (step 13, PR C's review and step 15). WCAG 1.4.3 exempts inactive controls from text contrast, so the faded look is allowed.
 - **When a reason is known:**
   - The control's accessible description is that reason, through `UnavailableTooltip` and the shared Tooltip.
   - The popup opens on hover, keyboard focus, tap and click, and Escape closes it (the Tooltip already does this).
@@ -730,7 +739,7 @@ This is one step on purpose: none of these parts makes a difference a player can
 
 **Accessibility:** "Tab bar", plus "Every unavailable control" for tabs.
 
-**Docs:** `accessibility.md`: the tabs exception goes, and the TabsNav pattern line describes reaching unavailable tabs and the tab stop following focus.
+**Docs:** `accessibility.md`: the tabs exception goes, and the TabsNav pattern line describes reaching unavailable tabs and the tab stop following focus. `DESIGN.md` (Glow): the focused unavailable tab's glow.
 
 **Manual tests (user):** none. Playwright drives the real keyboard, and I take before and after screenshots of the tab bar with an unavailable tab focused and show them.
 

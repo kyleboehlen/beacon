@@ -6,4 +6,6 @@ export interface Tab<Key extends string = string> {
   activeStyles?: string
   inactiveStyles?: string
   unavailable?: boolean | (() => boolean)
+  // Why the player can't open the tab. Shown in a tooltip while it's unavailable
+  unavailableReason?: string | (() => string | undefined)
 }

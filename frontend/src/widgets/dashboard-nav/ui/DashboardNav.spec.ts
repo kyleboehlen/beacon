@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { useGameStore } from '@/entities/_game'
+import type { RulesConfig } from '@/entities/rules'
 import DashboardNav from './DashboardNav.vue'
 import { PanelKey } from '../models/types'
 
@@ -57,6 +58,51 @@ describe('DashboardNav', () => {
       await wrapper!.setProps({ modelValue: PanelKey.Settings })
 
       expect(findSettingsButton().attributes('aria-pressed')).toBe('true')
+    })
+  })
+
+  describe('Tab reasons', () => {
+    // What a screen reader reads as each tab's description, or undefined without one
+    const tabReasons = () =>
+      Object.fromEntries(
+        wrapper!.findAll('[role="tab"]').map((tab) => {
+          const descriptionId = tab.attributes('aria-describedby')
+          const reason = descriptionId ? document.getElementById(descriptionId)?.textContent?.trim() : undefined
+          return [tab.attributes('id'), reason]
+        }),
+      )
+
+    it('says to start a scenario first, on every tab but Dashboard', () => {
+      expect(tabReasons()).toEqual({
+        'tab-dashboard': undefined,
+        'tab-econ': 'Start a scenario first',
+        'tab-fleet': 'Start a scenario first',
+        'tab-intel': 'Start a scenario first',
+        'tab-battle': 'Start a scenario first',
+      })
+    })
+
+    it('says to lock the rules, on every tab, once a scenario is started', async () => {
+      useGameStore().setGame()
+      await wrapper!.vm.$nextTick()
+
+      expect(tabReasons()).toEqual({
+        'tab-dashboard': 'Lock the rules in Settings first',
+        'tab-econ': 'Lock the rules in Settings first',
+        'tab-fleet': 'Lock the rules in Settings first',
+        'tab-intel': 'Lock the rules in Settings first',
+        'tab-battle': 'Lock the rules in Settings first',
+      })
+    })
+
+    it('gives no reason once the rules are locked', async () => {
+      const gameStore = useGameStore()
+      gameStore.setGame()
+      // Locking them saves to the backend, and only their being there matters here
+      gameStore.game!.rules = {} as RulesConfig
+      await wrapper!.vm.$nextTick()
+
+      expect(Object.values(tabReasons())).toEqual([undefined, undefined, undefined, undefined, undefined])
     })
   })
 
