@@ -146,6 +146,7 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
 | `WORKFLOW.md` | "Inside execute-plan", item 4: a test-container sub-agent runs the containers, in parallel with the verifier's review; item 5's rerun wording follows | 20 |
 | `.agents/MODELS.md` | Row 10 is the "Fact-finder", set in `grilling` and `execute-plan`; a sub-agent with no row runs on row 1's | 20 |
 | `.agents/skills/beacon-code-review/SKILL.md` | Each check's sub-agent points to its `MODELS.md` row | 21 |
+| `.agents/skills/CREDITS.md` | The `beacon-code-review` row names that change | 21 |
 | `.agents/skills/implementation-plan/SKILL.md` | "Write the plan": a plan-writer sub-agent writes the file, with its brief and its `MODELS.md` row | 22 |
 | `WORKFLOW.md` | "Inside implementation-plan", item 4 (Write the plan): a sub-agent writes it | 22 |
 | `.agents/skills/CREDITS.md` | "Beacon skills" names `edit-wt`, `scratch` and `show-me` | PR D review, in PR E |
@@ -840,7 +841,7 @@ The session combines the two reports in 2e: the step is ready for commit only wh
 ### Step 21 — `beacon-code-review`'s checks run on their rows (PR F)
 **Goal:** `beacon-code-review` spawns its Docs, Standards, Spec and Accessibility checks with the model and effort of their `MODELS.md` rows (5 to 8). Its exception for the per-step verifier, which runs the checks itself, says they run at the verifier's row (4).
 
-**Files:** `.agents/skills/beacon-code-review/SKILL.md` (step 4, and the verifier exception)
+**Files:** `.agents/skills/beacon-code-review/SKILL.md` (step 4, and the verifier exception), `.agents/skills/CREDITS.md` (`beacon-code-review`'s "Beacon changes" names the row pointers)
 
 **Seams (pre-agreed):**
 - Each check's spawn line in the skill. Catches a check spawned on the wrong model or effort. Misses whether the Sonnet Standards check finds what an Opus one would (the trial below), and the same for the Sonnet Accessibility check, which PR F can't try (no `.vue` changes).
@@ -855,7 +856,7 @@ The session combines the two reports in 2e: the step is ready for commit only wh
 
 **Accessibility:** N/A
 
-**Docs:** `beacon-code-review`
+**Docs:** `beacon-code-review`, `CREDITS.md`
 
 **Real-use checks (session):** the trial, run at PR F's review (section 3), after step 23, not during this step. PR F's own `beacon-code-review` runs with the new skill, and also runs the Standards check a second time on Opus medium over the same diff. The PR description records what each found. If the Sonnet check misses a blocking finding the Opus one caught, the session brings it to the user, who decides whether row 6 goes back to Opus (user, 2026-12-31: the trial moved from the Docs check when Docs moved to Opus).
 

@@ -14,7 +14,7 @@ These skills are copied from [mattpocock/skills](https://github.com/mattpocock/s
 | `codebase-design` | `skills/engineering/codebase-design` | none |
 | `tdd` | `skills/engineering/tdd` | Beacon test containers; seams come from the plan; real-use checks and manual test lists; commits only with the codeword |
 | `improve-codebase-architecture` | `skills/engineering/improve-codebase-architecture` | READMEs treated like ADRs; start-of-plan and end-of-plan stages; report written to `.aiassistant/show-me/` and opened in Rider |
-| `beacon-code-review` | `skills/engineering/code-review` | renamed from `code-review` to avoid clashing with Claude Code's built-in; GitHub via `gh` instead of `setup-matt-pocock-skills`; plan files as spec; all docs in `.agents/DOCS-INDEX.md`; Docs and Accessibility axes |
+| `beacon-code-review` | `skills/engineering/code-review` | renamed from `code-review` to avoid clashing with Claude Code's built-in; GitHub via `gh` instead of `setup-matt-pocock-skills`; plan files as spec; all docs in `.agents/DOCS-INDEX.md`; Docs and Accessibility axes; sub-agents run on their `.agents/MODELS.md` rows |
 
 `to-questionnaire` was added later, from `skills/productivity/to-questionnaire` at commit `dc4eb4d7e5e8c7a6720fb10d7823984ad11b49bf`. Beacon rewrote most of it: the recipient is usually the maintainer, rulebook questions say what to look up, the file lives in `.aiassistant/plans/questionnaires/`, and it is worked through one question at a time, applying each answer to tickets and docs before the next. Model invocation is allowed.
 
