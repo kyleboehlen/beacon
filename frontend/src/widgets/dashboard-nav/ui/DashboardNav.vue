@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Icon } from '@iconify/vue'
 import { useGameStore } from '@/entities/_game'
 import { ColoredAvatar } from '@/shared/ui/colored-avatar'
 import { IconButton } from '@/shared/ui/icon-button'
@@ -96,17 +95,15 @@ const handleDrawerClosed = () => {
       />
     </IconButton>
 
-    <button
-      class="flex-shrink-0 h-full w-12 mx-2 mr-6 flex items-center justify-center text-gray-400 hover:text-white transition-colors focus:outline-hidden focus-visible:[filter:drop-shadow(0_0_8px_white)]"
-      type="button"
-      aria-label="Menu"
+    <IconButton
+      class="ml-2 mr-6"
+      icon="streamline-sharp:wrap-arch"
+      label="Menu"
       aria-haspopup="dialog"
       :aria-controls="isDrawerOpen ? MenuDrawerId.Drawer : undefined"
       :aria-expanded="isDrawerOpen"
       @click="openDrawer"
-    >
-      <Icon icon="streamline-sharp:wrap-arch" class="h-full w-full" aria-hidden="true" />
-    </button>
+    />
   </header>
 
   <SideDrawer

@@ -41,7 +41,7 @@ These also glow today. They stay until the user approves a change, and aren't fi
 | Console frame (`ContainerChrome`) | White: edges 10px at 40%, side ticks 8px at 50%, diamonds 10px at 60%. The corners don't glow: their clipped shape hides the shadow set in the code, so don't "fix" it |
 | `Badge` | 6px in its color at 50%, white at 25% |
 | Toasts | 15px in their color at 60%, white at 30%, over a slightly blurred background |
-| Keyboard focus on `IconButton`, the menu icon, wizard steps and rule references | 6px to 8px, white or cyan |
+| Keyboard focus on `IconButton`, wizard steps and rule references | 6px to 8px, white or cyan |
 
 Never use purple or blue gradients, gradient text or frosted glass. The toast's blur is the one exception.
 

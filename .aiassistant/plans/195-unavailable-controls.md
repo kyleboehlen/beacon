@@ -790,9 +790,9 @@ Whole plan (checked on the last PR):
 - The dynamic Tailwind classes setup (Tailwind 3 patterns, an unloaded `tailwind.config.js`) and the utils README's Tailwind text → #239
 
 ## Session handoff
-- **Where:** PR B, branch `195-unavailable-controls-b` (from master at 730f1cc), no PR opened yet. PR A is merged. The last committed step is step 6 (ddac778). Step 7 is implemented: both stories pass the axe check and the screenshots are taken. #195 is In progress.
-- **Next action:** read step 7's verifier, fix any blocking finding, then ask for step 7's commit. Then step 8, from its lookahead (`.scratch/plans/195/step-8/`, nothing blocking), which also drops "the menu icon" from `DESIGN.md`'s Glow row.
-- **Waiting on the user:** step 7's commit.
+- **Where:** PR B, branch `195-unavailable-controls-b` (from master at 730f1cc), no PR opened yet. PR A is merged. The last committed step is step 7 (f43bd9e). Step 8, PR B's last step, is implemented. #195 is In progress.
+- **Next action:** read step 8's verifier, fix any blocking finding, then ask for step 8's commit. Then PR B's review: `beacon-code-review` against `origin/master`, triage with the user, the Definition of done, the ready stamp, and the push and PR.
+- **Waiting on the user:** step 8's commit.
 - **Decisions:** a component's comment describes only that component, never what another one is for; which button is for what is in `DESIGN.md`. PR A's review waived S1 and S4 until step 9 and S5 until step 15. `TabsNav` itself stays non-generic because Storybook's `Meta` can't take a generic component. #195 was reopened and moved to In progress (it had been closed by hand). The execute-plan lookahead brief fix ships in PR A. Step 2's seam was reworded with the user's agreement: `vue-tsc` doesn't catch a leftover `disabled`, so the StepWizard spec and a search do; steps 5–8 make no such claim. Step 3 was changed with the user's agreement: `Tab` is exported from the `tabs-nav` barrel and every tab array is typed `Tab[]`, because `vue-tsc` checks extra keys only on a typed fresh literal. Step 4 was changed with the user's agreement: it adds the `e2e/.auth/` gitignore (it didn't exist, so #137 step 10 drops it), lints `*.setup.ts` and keeps Vite from watching `e2e/.auth/`, focuses Initiate New Scenario instead of tabbing to it, and claims only Enter in a real browser.
 - **Promises to other lanes:** PR C's merge unblocks #137 PR D.
 - **After this PR merges:** PR C (steps 9–13), from the new `origin/master`, starting with step 9's lookahead.

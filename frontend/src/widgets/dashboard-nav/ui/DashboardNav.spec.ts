@@ -36,6 +36,10 @@ describe('DashboardNav', () => {
       expect(findMenuButton().attributes('aria-expanded')).toBe('true')
     })
 
+    it('says that the Menu button opens a dialog', () => {
+      expect(findMenuButton().attributes('aria-haspopup')).toBe('dialog')
+    })
+
     it('labels the drawer with its Menu heading', async () => {
       await findMenuButton().trigger('click')
       await wrapper!.vm.$nextTick()
