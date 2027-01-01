@@ -61,7 +61,7 @@ Smallest possible commits: one behavior or one refactor move per step.
 **Real-use checks (session):** <each check the session runs itself in the real setup, and what it shows, or none beyond the containers>
 
 **Manual tests (user):** <only what a session can't do itself, or none>
-1. **Do:** <exact steps> → **Expect:** <result>
+1. **Do:** <exact steps> → **Expect:** <result> (drop this list when there are none)
 
 **Suggested commit message:** <one line, no attribution trailers>
 
