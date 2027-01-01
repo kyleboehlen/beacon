@@ -6,11 +6,12 @@ source of truth. When a stage changes, change its own doc and this summary in th
 
 ## The sessions
 
-- **Prime**: the main checkout (`~/RiderProjects/beacon`), always on `master`. It coordinates the lanes, keeps the
-  Lanes section of `.aiassistant/plans/roadmap.md` current, passes news between slots, and does small tasks as small
-  PRs. It never plans, implements or commits a lane's ticket.
+- **Prime**: the session in the main checkout (`~/RiderProjects/beacon`). The user starts it with `/prime-orch`,
+  which states its role (`.agents/skills/prime-orch/SKILL.md`).
 - **Lanes**: one dev worktree slot each (alpha, bravo, charlie, delta, echo; see `docs/worktrees.md`). A lane is a
-  queue worked one ticket at a time, in the order in the roadmap's Lanes section.
+  queue worked one ticket at a time, in the order in the roadmap's Lanes section. A slot session that starts, resumes
+  or is cleared checks in with Prime in its first turn: a SessionStart hook (`.agents/scripts/session-check-in.sh`)
+  tells it what to send. Prime can pause a lane, and Close-out then gives no prompt (`execute-plan`, "A paused lane").
 - **Model and effort**: every session starts on the model and effort `.claude/settings.json` sets. A per-model
   `effortLevel` in your own `~/.claude/settings.json` (which `/effort` saves) may override it there.
 
@@ -82,19 +83,19 @@ source of truth. When a stage changes, change its own doc and this summary in th
 
 ## Inside execute-plan
 
-**Preflight**, at the start of each session, on the PR's branch (created first if need be): the plan is on `master` (its plan PR merged) and has seams, automated
-tests and (for UI) accessibility requirements, or it goes back to `implementation-plan`; the working tree is clean;
-the stack is up (started by the session if it's down) and every test container marked required in
-`.agents/DOCS-INDEX.md` (Test strategies) is green. A red baseline stops the run. The ticket moves to
-**In progress**. A session resuming a PR that's under way expects the unfinished step's changes and failing tests, and
-leaves the ticket where it is (`execute-plan`'s Preflight).
+**Preflight**, at the start of each session, on the PR's branch (created first if need be): the plan is on `master` (its
+plan PR merged) and has seams, automated tests and (for UI) accessibility requirements, or it goes back to
+`implementation-plan`; the working tree is clean; the stack is up (started by the session if it's down) and every test
+container marked required in `.agents/DOCS-INDEX.md` (Test strategies) is green. A red baseline stops the run. The
+ticket moves to **In progress**. A session resuming a PR that's under way expects the unfinished step's changes and
+failing tests, and leaves the ticket where it is (`execute-plan`'s Preflight).
 
 **The step loop**, for each step of the current PR:
 
 1. **Lookahead (step N+1), in the background.** A fresh sub-agent works one step ahead: proposed tests, a suggested
    diff and drift notes (anything in the code that makes the next step wrong, harder or already done), all under
-   `.scratch/plans/<issue>/`, so the watch-mode containers don't run them early. The first lookahead, before the session's
-   first step, is also the drift check between the plan and today's code.
+   `.scratch/plans/<issue>/`, so the watch-mode containers don't run them early. The first lookahead, before the
+   session's first step, is also the drift check between the plan and today's code.
 2. **Implement step N, test-first, in the main thread.** The session adopts the proposed tests one at a time (each
    must fail before code is written for it), makes small Edit calls the user sees as IDE diffs, updates the docs the
    step lists, and reads the container logs after each change.

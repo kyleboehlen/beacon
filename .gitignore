@@ -18,5 +18,8 @@ backend/Http/http-client.private.env.json
 # Live session notes, kept in the main checkout (execute-plan, "Session handoff")
 .aiassistant/handoff/
 
+# Prime's state, kept in the main checkout (the prime-orch skill)
+.aiassistant/prime/
+
 # Presentations made by the show-me skill, and improve-codebase-architecture reports
 .aiassistant/show-me/

@@ -55,8 +55,8 @@ use.
 Then run `git fetch origin`, create a branch in the slot from `origin/master` and push it the first time, with the
 commands in "Git" in `CLAUDE.md`. Without their `--no-track` the branch's upstream is `origin/master`, so Rider's
 push goes to master (a plain `git push` refuses). A branch can only be checked out in one worktree at a time, so work
-on each branch in exactly one checkout. That includes `master`: it stays checked out in main, so a slot
-never switches to it. The `execute-plan` and `implementation-plan` skills branch from `origin/master` for this reason.
+on each branch in exactly one checkout. A slot never switches to `master`: it belongs to the main checkout, and slots
+branch from `origin/master`. The `execute-plan` and `implementation-plan` skills create their branches that way.
 
 ## Working in a slot
 

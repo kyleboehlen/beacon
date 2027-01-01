@@ -53,7 +53,8 @@ Each dev worktree slot (`docs/worktrees.md`) works its lane one ticket at a time
 - **bravo** (backend, then saving games): #29 API error codes → #198 health check reports failures → #212 remove email → #24 logging → #118 values-only rules request → #119 Game API → #128 device-key restore → #47 player setup → #48 standard PvP scenario
 - **charlie** (shared UI, catalogs, rules wizard): #93 shared tooltip → #147 catalog corrections → #123 Replicators relationships → #121 rules wizard fixes → #148 player order by bid → #122 locked rules view → #57 maintenance step → #60 ship purchases
 - **delta** (frontend stores, then the econ wizard): #114 store refactor → #207 load saved game states in development → #116 econ wizard layout → #55 colony income → #59 space wreck → #56 minerals step → #54 wizard shell audit → #61 summary and full-round test
-- **echo** (design quality): #168 Impeccable setup → #169 Impeccable in planning and review (after #137 merges) → #170 UI audit
+- **echo** (design quality): #168 Impeccable setup → #169 Impeccable in planning and review (after #137 merges) → #170 UI audit → #230 name the color palette
+  - The #170 audits have no plan or PR. For that entry, type `Run the next open audit under issue 170, as the roadmap's Lanes section says`: the session runs the first audit with no findings comment, posts its findings, and gives the same prompt for a fresh session. When none is left, it gives `/implementation-plan 230`.
 
 Prime does #235 fresh sessions first, so every slot restarts on the new workflow. When every lane has finished its current plan and paused, and #235 is closed, Prime renames the slots to starships and grows them to nine (#216 starship slots); the lanes then continue in the new slots.
 

@@ -83,7 +83,7 @@ Before the session's first step, run a **lookahead** sub-agent (see below) for i
 
 Plans are split into the smallest possible PRs (the plan's PRs table). The plan PR has already merged (preflight checks it), so start from the first PR in the table that hasn't merged. Work one PR at a time, in merge order:
 
-1. Wait until the previous PR is merged; Beacon doesn't stack PRs. Then run `git fetch origin` and create the PR's branch yourself from `origin/master` as "Git" in `CLAUDE.md` says, using the branch name in the plan's PRs table. Never `git switch master`: in a dev worktree slot (`docs/worktrees.md`) `master` is checked out in the main checkout, and git refuses to check it out twice.
+1. Wait until the previous PR is merged; Beacon doesn't stack PRs. Then run `git fetch origin` and create the PR's branch yourself from `origin/master` as "Git" in `CLAUDE.md` says, using the branch name in the plan's PRs table. Never switch a slot to `master` (`docs/worktrees.md`).
 2. Run the step loop (section 2.1) for that PR's steps only.
 3. Run the PR review (section 3) and pull request (section 4) for that PR.
 4. When the user says this one is merged, follow Close-out (section 5). The next PR starts in a fresh session.
@@ -187,18 +187,25 @@ This section is the one place that says what happens after a PR merges, the plan
 
 1. **The ticket** moves as "Ticket status" says.
 2. **The roadmap:** Prime updates the Lanes section of `.aiassistant/plans/roadmap.md`.
-3. **What comes next:** run `git fetch origin`, then work it out from the table below, `gh pr list --state all`, and the plan's PRs table and roadmap.md as they are on `origin/master` (not in the working tree).
-4. **The prompt:** end the reply with "Type `/clear`, then:" and the prompt alone in a code block. When there's none, say why instead.
+3. **What comes next:** after a ticket's last PR in a slot, first check for a pause ("A paused lane", below). Then run `git fetch origin` and work it out from the table below, `gh pr list --state all`, and the plan's PRs table and roadmap.md as they are on `origin/master` (not in the working tree).
+4. **The prompt:** end the reply with "Type `/clear`, then:" and the prompt alone in a code block. With two commands, each gets its own block, and the second is typed once the first has reported. When there's none, say why instead. Before a `/prime-orch` prompt, update Prime's state as "Restarting" in `.agents/skills/prime-orch/SKILL.md` says.
 
-A lane's ticket is one that a slot's bullet in roadmap.md's Lanes section lists. Any other ticket is outside the lanes.
+A lane's ticket is one that a slot's bullet in roadmap.md's Lanes section lists, and a sub-issue that needs its own plan is listed there too. Any other ticket is outside the lanes. A bullet can split a ticket around another, as in `#137 (PRs A–C) → #195 → #137 PR D`: merging the last PR a split entry names finishes that entry, even with PRs left in the plan.
 
 | What just merged | The prompt |
 |---|---|
-| The plan PR, or a code PR with more left, of a lane's ticket | `/execute-plan <plan path>` |
-| The last PR of a lane's ticket | `/implementation-plan <next ticket>` if it has no merged plan, else `/execute-plan <its plan path>` |
-| Any PR of a ticket outside the lanes (Prime's own), the plan PR included | `/execute-plan <plan path>` while PRs remain; none after the last PR |
+| The plan PR, or a code PR that leaves the entry unfinished, of a lane's ticket | `/execute-plan <plan path>` |
+| The last PR of a lane's ticket, or of a split entry | `/implementation-plan <next ticket>` if it has no merged plan, else `/execute-plan <its plan path>` |
+| Any PR of a ticket outside the lanes, in the main checkout (Prime's own), the plan PR included | `/prime-orch`, then `/execute-plan <plan path>` while PRs remain; `/prime-orch` alone after the last PR |
+| Any PR of a ticket outside the lanes, in any other checkout | none: say that no lane lists the ticket, so Prime can add it |
+| The last PR of any ticket, in a slot whose lane is paused | none, whatever the rows above say |
 
-**The next ticket** is the lane's next entry after the one just finished. An open blocked-by issue (`gh api repos/kyleboehlen/beacon/issues/<n>/dependencies/blocked_by`) or a condition written in the lane still wins: if the ticket has to wait, give no prompt and name what it waits for, so the lane keeps its order. Its plan is merged if `git ls-tree --name-only origin/master .aiassistant/plans/` lists `<n>-*.md`.
+**The next ticket** is the lane's next entry after the one just finished. An open blocked-by issue (`gh api repos/kyleboehlen/beacon/issues/<n>/dependencies/blocked_by`) or a condition written in the lane still wins: if the ticket has to wait, give no prompt and name what it waits for, so the lane keeps its order. Its plan is merged if `git ls-tree --name-only origin/master .aiassistant/plans/` lists `<n>-*.md`. Where a lane says what to type for an entry (one with no plan or PR), give that instead.
+
+**A paused lane.** Check only after a ticket's last PR, and only in a slot (`.agents/scripts/worktree.sh where` answers a slot's name, not `main` or `other`). Read this slot's row in `.aiassistant/prime/state.md` in the main checkout (`where`'s second word), and don't edit the file: Prime does.
+
+- **Status** is `pause requested` or `paused`: give no prompt. Send Prime a message that the lane is paused and whether `git status` is clean, and tell the user the same. Prime's name is on the file's **Prime session** line (add the ref only when ListAgents shows that name twice). If the message can't be sent, tell the user that Prime hasn't been told.
+- The file or the slot's row is missing: give the usual prompt, and say you couldn't check for a pause.
 
 **When roadmap.md changes ship.** A plan that changes roadmap.md commits that change in a PR, before it merges, so nothing is left uncommitted after the merge. A change found while planning ships in the plan PR (so the Plan row may carry a roadmap.md edit), and a change found while executing ships in the plan's last PR.
 
