@@ -93,7 +93,7 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
 | `.agents/skills/implementation-plan/TEMPLATE.md` | The per-PR Definition of done gains "Real-use checks for the PR's steps run by the session" (PR B's review) | 5 |
 | `.agents/skills/execute-plan/SKILL.md` | "After this PR merges" is written before the last stamp | 6 |
 | `.agents/skills/execute-plan/SKILL.md` | Close-out gives the prompt to type after `/clear` | 7 |
-| `.agents/skills/implementation-plan/SKILL.md` | The hand-off ends with close-out's prompt after the plan PR merges | 7 |
+| `.agents/skills/implementation-plan/SKILL.md` | The hand-off fills in "After this PR merges" before the plan PR's commit, and ends with close-out's prompt after it merges | 7 |
 | `WORKFLOW.md` | One rule: a session ends when its PR merges, and hands off with a prompt for after `/clear` | 7 |
 | `.agents/skills/execute-plan/SKILL.md` | Triage: findings that show the plan is wrong are fixed in the plan | 8 |
 | `.agents/skills/implementation-plan/SKILL.md` | Load step: resume a merged or started plan | 9 |
@@ -340,9 +340,11 @@ execute-plan's "Session handoff" paragraph points to these labels instead of lis
 | The last PR of a lane's ticket | `/implementation-plan <next ticket>` if it has no merged plan, else `/execute-plan <its plan path>` |
 | Any PR of a ticket outside the lanes (Prime's own), the plan PR included | `/execute-plan <plan path>` while PRs remain; nothing after the last PR. Step 14 adds `/prime-orch` first, once it exists |
 
+When the next ticket has to wait (a blocked-by link, or a condition written in its lane), there's no prompt: close-out says what it's waiting for, so the lane keeps its order (user, 2026-12-31). So that the plan PR's merged plan has the line too, `implementation-plan`'s hand-off fills in "After this PR merges" before that PR's commit (user, 2026-12-31).
+
 Step 12 adds the pause case. WORKFLOW gets the one rule that sums it up: a session ends when its PR merges, and hands off with the prompt to type after `/clear`. Both skills stay user-only (`disable-model-invocation`), so the user types the prompt.
 
-**Files:** `.agents/skills/execute-plan/SKILL.md` (Close-out), `.agents/skills/implementation-plan/SKILL.md` (its hand-off ends with close-out's prompt after the plan PR merges), `WORKFLOW.md` (the rule)
+**Files:** `.agents/skills/execute-plan/SKILL.md` (Close-out), `.agents/skills/implementation-plan/SKILL.md` (its hand-off fills in the handoff line, and ends with close-out's prompt after the plan PR merges), `WORKFLOW.md` (the rule)
 
 **Seams (pre-agreed):**
 - The close-out reply's last lines. Catches a missing or wrong prompt. Misses whether the user actually types `/clear` (their choice).
@@ -905,14 +907,15 @@ Whole plan (checked on the last PR):
 - One slot list → #216 (the rename)
 
 ## Session handoff
-- **Where:** PR C, branch `235-fresh-sessions-c` in the main checkout (`beacon`), from `origin/master` at `29e7a3e`; no commits yet. Step 6 is implemented, verified and uncommitted (vitest, xunit, HTTP and Playwright green). The Plan PR, PR A and PR B (#242 One close-out, one triage, fixed handoff labels, real-use checks, and the models table https://github.com/kyleboehlen/beacon/pull/242) are merged. #235 is In progress.
-- **Next action:** step 7, starting with its Goal in this plan (the two decisions below). Its lookahead is in `.scratch/plans/235/step-7/`.
+- **Where:** PR C, branch `235-fresh-sessions-c` in the main checkout (`beacon`), from `origin/master` at `29e7a3e`. Step 6 is committed (`b0ad8c8`). Step 7 is committed, verified with all four containers green. The Plan PR, PR A and PR B (#242 One close-out, one triage, fixed handoff labels, real-use checks, and the models table https://github.com/kyleboehlen/beacon/pull/242) are merged. #235 is In progress.
+- **Next action:** step 8 (lookahead in `.scratch/plans/235/step-8/`).
 - **Waiting on the user:** nothing.
 - **Decisions:**
+  - Step 8 uses the issue's wording, a finding that shows the plan is "wrong, stale or missing something" (offered to the user with step 7's commit, no objection).
   - For step 7 (user, 2026-12-31): `implementation-plan`'s hand-off also writes "After this PR merges" before the plan PR's stamp; and when the next ticket has to wait, close-out gives no prompt and says what it's waiting for, so the lane keeps its order.
   - Close-out doesn't copy the prompt to the clipboard; a slash command can't be chained after `/clear` either, so the prompt stays alone in a code block (user, 2026-12-31).
   - The user has no screen reader: announcements are a session check (tdd), never a manual test.
   - PR B review findings the user waived, not to be raised again: trimming the real-use rule in implementation-plan and execute-plan to pointers, `MODELS.md` row 1 repeating `.claude/settings.json`'s values, and the roadmap-shipping rule sitting in Close-out.
   - Also waived: renaming `checkout_slot` to `checkout_kind`, plan 129's "four commands", a title and URL for "added to #235", a `README.md` pointer to `/ports`, and dropping the Mongo row.
-- **Promises to other lanes:** the ownership exception in roadmap.md's Lanes section.
+- **Promises to other lanes:** the ownership exception in roadmap.md's Lanes section. When step 12 lands, mark delta's row "pause requested": #114's plan says not to start #207 before the slot rename, and until then only that plan holds the pause.
 - **After this PR merges:** PR D: type `/clear`, then `/execute-plan .aiassistant/plans/235-fresh-sessions.md`.

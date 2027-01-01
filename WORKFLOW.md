@@ -115,6 +115,8 @@ one place those rules are written, and a hook (`.agents/scripts/git-permission-h
 
 - **Commits and pushes need the codeword, and pushes need the ready stamp** (see "Git" in `CLAUDE.md`).
 - **Never push to `master`.** Every change goes through a PR.
+- **A session ends when its PR merges**, and hands off with the prompt to type after `/clear` (`execute-plan`'s
+  Close-out).
 - **Ask before posting to GitHub** (comments, replies, resolving threads), and before opening a file in Rider (for the
   exceptions, see "Showing files and plans" in `CLAUDE.md`).
 - **Ticket and PR references** always carry a short title and the full URL.
