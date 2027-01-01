@@ -188,15 +188,16 @@ This section is the one place that says what happens after a PR merges, the plan
 1. **The ticket** moves as "Ticket status" says.
 2. **The roadmap:** Prime updates the Lanes section of `.aiassistant/plans/roadmap.md`.
 3. **What comes next:** after a ticket's last PR in a slot, first check for a pause ("A paused lane", below). Then run `git fetch origin` and work it out from the table below, `gh pr list --state all`, and the plan's PRs table and roadmap.md as they are on `origin/master` (not in the working tree).
-4. **The prompt:** end the reply with "Type `/clear`, then:" and the prompt alone in a code block. When there's none, say why instead.
+4. **The prompt:** end the reply with "Type `/clear`, then:" and the prompt alone in a code block. With two commands, each gets its own block, and the second is typed once the first has reported. When there's none, say why instead. Before a `/prime-orch` prompt, update Prime's state as "Restarting" in `.agents/skills/prime-orch/SKILL.md` says.
 
-A lane's ticket is one that a slot's bullet in roadmap.md's Lanes section lists. Any other ticket is outside the lanes.
+A lane's ticket is one that a slot's bullet in roadmap.md's Lanes section lists, and a sub-issue that needs its own plan is listed there too. Any other ticket is outside the lanes. A bullet can split a ticket around another, as in `#137 (PRs A–C) → #195 → #137 PR D`: merging the last PR a split entry names finishes that entry, even with PRs left in the plan.
 
 | What just merged | The prompt |
 |---|---|
-| The plan PR, or a code PR with more left, of a lane's ticket | `/execute-plan <plan path>` |
-| The last PR of a lane's ticket | `/implementation-plan <next ticket>` if it has no merged plan, else `/execute-plan <its plan path>` |
-| Any PR of a ticket outside the lanes (Prime's own), the plan PR included | `/execute-plan <plan path>` while PRs remain; none after the last PR |
+| The plan PR, or a code PR that leaves the entry unfinished, of a lane's ticket | `/execute-plan <plan path>` |
+| The last PR of a lane's ticket, or of a split entry | `/implementation-plan <next ticket>` if it has no merged plan, else `/execute-plan <its plan path>` |
+| Any PR of a ticket outside the lanes, in the main checkout (Prime's own), the plan PR included | `/prime-orch`, then `/execute-plan <plan path>` while PRs remain; `/prime-orch` alone after the last PR |
+| Any PR of a ticket outside the lanes, in any other checkout | none: say that no lane lists the ticket, so Prime can add it |
 | The last PR of any ticket, in a slot whose lane is paused | none, whatever the rows above say |
 
 **The next ticket** is the lane's next entry after the one just finished. An open blocked-by issue (`gh api repos/kyleboehlen/beacon/issues/<n>/dependencies/blocked_by`) or a condition written in the lane still wins: if the ticket has to wait, give no prompt and name what it waits for, so the lane keeps its order. Its plan is merged if `git ls-tree --name-only origin/master .aiassistant/plans/` lists `<n>-*.md`.

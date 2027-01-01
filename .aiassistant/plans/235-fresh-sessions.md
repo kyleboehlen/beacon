@@ -80,8 +80,9 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
 - **Close-out puts no prompt on the clipboard**, and a slash command can't be chained after `/clear`, so the prompt stays alone in a code block (user, 2026-12-31).
 - **Delta's pause:** #114's plan says not to start #207 before the slot rename, and until step 12 only that plan holds the pause. Step 12 marks delta's row "pause requested".
 - **Waived at review, not to be raised again** (user): trimming the real-use rule in implementation-plan and execute-plan to pointers; `MODELS.md` row 1 repeating `.claude/settings.json`'s values; the roadmap-shipping rule sitting in Close-out; "one session per PR" said in more than one place in execute-plan; two ways to test that a plan is merged; renaming `checkout_slot` to `checkout_kind`; plan 129's "four commands"; a title and URL for "added to #235"; a `README.md` pointer to `/ports`; dropping the Mongo row; roadmap.md's ownership exception naming only "the files its plan's steps list"; Close-out not knowing about delta's pause before step 12; `WORKFLOW.md` restating how `implementation-plan` picks between resuming and starting fresh; execute-plan's "PR loop" heading and its Preflight "steps 2 and 3"; the handoff's update triggers not naming the push, triage or merge; WORKFLOW's Grill item and `/wait-what` line; TEMPLATE.md's promise placeholder; implementation-plan's frontmatter description; the durable-item decision above not naming the last-PR exception; Close-out not updating the handoff; a note found after a plan's last merge reaching no plan unless another ticket needs it; a slot's handoff showing as untracked in a main checkout that lacks the `.gitignore` line; two ticket numbers in these Decisions without a title and URL; `implementation-plan` saying only the user calls `wait-what`; a new PR's branch creation described in both "Resuming" and PR loop step 1; "Resuming" not naming older plans' handoff sections for the no-file case; resuming a plan with no handoff file having no stated next action; `implementation-plan` repeating two sentences from `execute-plan`'s "Resuming".
-- **Open: another ticket between two PRs** (found at PR C's review). Close-out sends a code PR with more left back to the same plan, even where a lane puts another ticket between two of its PRs (no lane does now). Settle it with the next point, in or before step 14.
-- **Open: sub-issues of a lane ticket** (found at PR C's review). Close-out treats one as outside the lanes, because roadmap.md's Lanes section lists only the parent (echo's lane lists Audit the existing UI with Impeccable https://github.com/kyleboehlen/beacon/issues/170, but none of its sub-issues), so its last PR gets no next prompt. Once step 14 adds `/prime-orch`, that slot would also be told to run it. Settle it in or before step 14.
+- **Another ticket between two PRs** (user, 2026-12-31; found at PR C's review): the lane's bullet wins. Where a bullet splits a ticket around another, as alpha's does (Require Playwright e2e tests now, starting with the rules wizard https://github.com/kyleboehlen/beacon/issues/137, then Disabled controls stay focusable and announce they're unavailable https://github.com/kyleboehlen/beacon/issues/195, then the first ticket's PR D), merging the last PR a split entry names finishes that entry, and Close-out gives the lane's next one.
+- **Sub-issues of a lane ticket** (user, 2026-12-31; found at PR C's review): a sub-issue that needs its own plan is listed in its lane in roadmap.md, as Name the color palette, then improve it https://github.com/kyleboehlen/beacon/issues/230 now is in echo's. A slot gets no prompt for a ticket no lane lists, and `/prime-orch` prompts are for the main checkout only.
+- **Main moves off a merged branch** (user, 2026-12-31): Prime's own PRs leave the main checkout on a merged branch, where `/prime-orch` would read old skill text and an old roadmap. So its start-up fast-forwards main to `origin/master` when the tree is clean and the branch is `master` or has merged, then reads the skill again.
 - No ADR. Each decision lives in the skill or script it governs.
 
 ## Docs to update
@@ -123,8 +124,8 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
 | `WORKFLOW.md` | "The sessions", the Prime bullet: points to `/prime-orch`, no longer "always on master" | 13 |
 | `docs/worktrees.md` | Slots never switch to `master` because it belongs to main and slots branch from `origin/master`, not because main always has it checked out; the next sentence ("the skills branch from `origin/master` for this reason") is reworded so it isn't circular | 13 |
 | `.agents/skills/execute-plan/SKILL.md`, `.agents/skills/implementation-plan/SKILL.md` | Their own reasons ("`master` is checked out in the main checkout", "a dev worktree slot can't check `master` out") are dropped; they point to `docs/worktrees.md` instead | 13 |
-| `.agents/skills/prime-orch/SKILL.md` | When Prime restarts outside close-out | 14 |
-| `.agents/skills/execute-plan/SKILL.md` | Close-out's row for a ticket outside the lanes becomes `/prime-orch`, then `/execute-plan` | 14 |
+| `.agents/skills/prime-orch/SKILL.md` | When Prime restarts outside close-out; start-up first gets main onto the latest code | 14 |
+| `.agents/skills/execute-plan/SKILL.md` | Close-out's row for a ticket outside the lanes becomes `/prime-orch`, then `/execute-plan`, in main only; split entries, listed sub-issues and two-command prompts | 14 |
 | `WORKFLOW.md` | "The sessions", the Lanes bullet: a new or cleared slot session checks in with Prime | 15 |
 | `.agents/DOCS-INDEX.md` | WORKFLOW's "Governs" cell mentions the sessions and the check-in (only if the Docs axis finds it out of date) | 15 |
 | `.agents/skills/prime-orch/SKILL.md` | How Prime handles a check-in | 16 |
@@ -581,13 +582,11 @@ While in `WORKFLOW.md`, re-wrap lines 85 and 96, which run past 120 columns (lef
 **Suggested commit message:** #235 /prime-orch loads Prime's role
 
 ### Step 14 — Prime restarts with its role and its plan (PR D)
-**Settle first:** how Close-out treats a sub-issue of a lane ticket, and a lane ticket with another ticket between two of its PRs (Decisions, the two "Open" points).
-
-**Goal:** Prime always restarts with `/clear`, then `/prime-orch`, after first updating its state file.
+**Goal:** Prime always restarts with `/clear`, then `/prime-orch`, after first updating its state file. Close-out also covers split entries and sub-issues, and `/prime-orch` starts from the latest code (Decisions).
 - After one of Prime's own PRs merges, close-out's row for a ticket outside the lanes (step 7) becomes `/prime-orch`, then `/execute-plan <plan path>` while PRs remain, and `/prime-orch` alone after the last PR.
 - After a big coordination event (such as the rename) or a compaction, `/prime-orch`'s restart section gives the same prompt, plus `/execute-plan <plan path>` if one of Prime's own plans is in progress.
 
-**Files:** `.agents/skills/prime-orch/SKILL.md` (restart section), `.agents/skills/execute-plan/SKILL.md` (Close-out's row for a ticket outside the lanes)
+**Files:** `.agents/skills/prime-orch/SKILL.md` (restart section, and the start-up step that gets main onto the latest code), `.agents/skills/execute-plan/SKILL.md` (Close-out: the rows for tickets outside the lanes, split entries, sub-issues and two-command prompts)
 
 **Seams (pre-agreed):**
 - Prime's restart prompt. Catches a restart that loses Prime's role, its plan, or what happened since the last state update. Misses a restart the user does without being asked (start-up still checks against git and GitHub, step 11).
@@ -604,7 +603,7 @@ While in `WORKFLOW.md`, re-wrap lines 85 and 96, which run past 120 columns (lef
 
 **Docs:** `.agents/skills/prime-orch/SKILL.md`, execute-plan
 
-**Real-use checks (session):** walk Close-out for a mid-plan PR of a ticket outside the lanes → `/prime-orch`, then `/execute-plan <plan path>`; for the last → `/prime-orch`. After PR D merges, Prime follows it for its own restart; that's the first real use.
+**Real-use checks (session):** walk Close-out for a mid-plan PR of a ticket outside the lanes → `/prime-orch`, then `/execute-plan <plan path>`; for the last → `/prime-orch`. Walk it for alpha's split entry → the entry after it, and for an unlisted ticket in a slot → no prompt. Run the start-up step's commands on a merged branch in a throwaway clone → it lands on an up-to-date `master`; on PR D's unmerged branch → it stays. After PR D merges, Prime follows it for its own restart; that's the first real use.
 
 **Manual tests (user):** none.
 
