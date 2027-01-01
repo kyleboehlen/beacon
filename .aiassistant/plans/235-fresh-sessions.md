@@ -869,11 +869,12 @@ The session combines the two reports in 2e: the step is ready for commit only wh
 - **Its brief:**
   - the issue with its comments;
   - the skeleton plan file with every decision grilling settled (step 10);
+  - the skeleton's copy, if an earlier writer ran, as the source of those decisions;
   - the architecture scan's picks, as the skeleton plan's Decisions and Out of scope record them;
   - `TEMPLATE.md` and `.agents/DOCS-INDEX.md`.
 - **What it does:** it writes the whole plan file with the Edit and Write tools, and nothing else: no other file, no shell edits, no git commands that change state.
 - **What it reports back:** any point a step needs that grilling didn't settle, as a question, never a decision.
-- **What the session does:** before spawning it, it copies the skeleton plan to `.scratch/plans/<issue>/`, because the writer overwrites it and it isn't committed. Afterwards it asks those questions, checks every grilling decision made it into the file against that copy, makes any roadmap.md edit, and then hands off as today. Later fixes to the plan, from review rounds, are the session's.
+- **What the session does:** before spawning it, it copies the skeleton plan to `.scratch/plans/<issue>/`, because the writer overwrites it and it isn't committed. It never overwrites a copy that's already there, and it records in the handoff file that the writer is running, so a session that dies meanwhile keeps the original. Decisions from grilling that reopens go into the copy too. Afterwards it asks those questions, checks every grilling decision made it into the file against that copy, makes any roadmap.md edit, and then hands off as today. Later fixes to the plan, from review rounds, are the session's.
 
 **Files:** `.agents/skills/implementation-plan/SKILL.md` ("Write the plan"), `WORKFLOW.md` ("Inside implementation-plan", item 4)
 

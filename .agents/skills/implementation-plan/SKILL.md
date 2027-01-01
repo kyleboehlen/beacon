@@ -62,10 +62,11 @@ Call the Skill tool with "grill-with-docs". Beyond the design itself, the grilli
 
 ### 4. Write the plan
 
-Don't write it yourself. First copy the skeleton plan to `.scratch/plans/<issue>/skeleton.md`, because the writer overwrites it and it isn't committed. Then spawn a fresh `general-purpose` sub-agent, the plan writer, with the model and effort of row 9 (Plan writer) in `.agents/MODELS.md`. It gets:
+Don't write it yourself. First copy the skeleton plan to `.scratch/plans/<issue>/skeleton.md`, because the writer overwrites it and it isn't committed. Never overwrite a copy that's already there: an earlier writer may have half-written the plan. If grilling reopens after the copy is made, add its decisions to the copy too. Record in the handoff file that the writer is running and where the copy is. Then spawn a fresh `general-purpose` sub-agent, the plan writer, with the model and effort of row 9 (Plan writer) in `.agents/MODELS.md`. It gets:
 
 - The issue with its comments.
 - The skeleton plan's path. The file holds every decision grilling settled, with the architecture scan's picks in its Decisions and Out of scope.
+- The copy's path, if a copy was already there. The plan file may be half-written then, so the copy is the source of grilling's decisions.
 - The paths of [TEMPLATE.md](TEMPLATE.md) and `.agents/DOCS-INDEX.md`.
 - The brief:
   > Complete the skeleton plan, following TEMPLATE.md. Write it so a sub-agent with no conversation history (the lookahead and the verifier) can understand and check any single step from the plan file alone.
