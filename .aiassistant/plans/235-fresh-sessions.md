@@ -83,6 +83,11 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
 | `.agents/skills/execute-plan/SKILL.md` | "Session handoff" points to the template's labels instead of listing its own | 4 |
 | `WORKFLOW.md` | The list of plan parts in "Inside implementation-plan" item 4 includes the session handoff | 4 |
 | `.agents/skills/implementation-plan/TEMPLATE.md` | Each step block gains a `**Real-use checks (session):**` line, just before `**Manual tests (user):**`: the checks the session runs itself, never handed to the user | 5 |
+| `.agents/skills/implementation-plan/SKILL.md` | The intro and the grill settle real-use checks; manual tests are only what a session can't do | 5 |
+| `WORKFLOW.md` | "Inside implementation-plan", item 3 (Grill): real-use checks, and manual tests only for what a session can't do | 5 |
+| `.agents/skills/execute-plan/SKILL.md` | 2a runs the step's real-use checks; 2e reports them above the manual tests | 5 |
+| `WORKFLOW.md` | "Inside execute-plan", item 5 (Pause): shows the real-use checks run, and manual tests only for what a session can't do | 5 |
+| `.agents/skills/tdd/SKILL.md` | "Beacon: real-use checks and manual tests": the session checks the running app, keyboard, announcements, reload and live HTTP itself, and hands the user only what it can't do (never a screen-reader pass: the user has none) | 5 |
 | `.agents/skills/execute-plan/SKILL.md` | "After this PR merges" is written before the last stamp | 6 |
 | `.agents/skills/execute-plan/SKILL.md` | Close-out gives the prompt to type after `/clear` | 7 |
 | `.agents/skills/implementation-plan/SKILL.md` | The hand-off ends with close-out's prompt after the plan PR merges | 7 |
@@ -261,12 +266,21 @@ execute-plan's "Session handoff" paragraph points to these labels instead of lis
 **Suggested commit message:** #235 Give the plan's session handoff fixed labels
 
 ### Step 5 — Every plan step lists the checks the session runs (PR B)
-**Goal:** TEMPLATE.md's step block gains a `**Real-use checks (session):**` line, just before `**Manual tests (user):**`: the checks the session runs itself, never handed to the user. Manual tests then hold only what a session can't do. This plan's steps already use the line in that place.
+**Goal:** TEMPLATE.md's step block gains a `**Real-use checks (session):**` line, just before `**Manual tests (user):**`: the checks the session runs itself, never handed to the user. Manual tests then hold only what a session can't do. This plan's steps already use the line in that place. The docs that settle and run a step's checks follow the template (widened by the user during PR B, 2026-12-31, after the lookahead found they'd disagree with it):
+- `implementation-plan` settles real-use checks in the grill, next to manual tests, which become only what a session can't do (typing into Claude Code's own prompt; the user has no screen reader, so announcements are a session check);
+- WORKFLOW's grill list says the same;
+- `execute-plan` runs the step's real-use checks in 2a, and 2e reports what each showed, above the manual tests.
 
-**Files:** `.agents/skills/implementation-plan/TEMPLATE.md`
+**Files:**
+- `.agents/skills/implementation-plan/TEMPLATE.md`: the step block.
+- `.agents/skills/implementation-plan/SKILL.md`: the intro's list of decisions a step needs, and the grill's Manual tests bullet, split into Real-use checks and Manual tests.
+- `WORKFLOW.md`: "Inside implementation-plan", item 3 (Grill), the Manual tests bullet, and "Inside execute-plan", item 5 (Pause).
+- `.agents/skills/execute-plan/SKILL.md`: 2a and 2e.
+- `.agents/skills/tdd/SKILL.md`: "Beacon: manual tests" becomes "Beacon: real-use checks and manual tests", and the report in "Beacon: commits only with the codeword" lists the real-use checks (found by this step's own grep).
 
 **Seams (pre-agreed):**
 - The template's step block. Catches plans that hand the user a check the session could run. Misses plans written before (they keep their own blocks until next edited).
+- execute-plan's 2a and 2e. Catch a real-use check written into a plan and never run.
 
 **Automated tests** (one line per container):
 - `beacon-vitest`: N/A (docs only)
@@ -278,9 +292,9 @@ execute-plan's "Session handoff" paragraph points to these labels instead of lis
 
 **Accessibility:** N/A
 
-**Docs:** TEMPLATE.md
+**Docs:** TEMPLATE.md, implementation-plan, `WORKFLOW.md`, execute-plan, tdd
 
-**Real-use checks (session):** `grep -n "Real-use checks (session)\|Manual tests (user)" .agents/skills/implementation-plan/TEMPLATE.md` shows the new line directly before the Manual tests line, with the same label this plan uses.
+**Real-use checks (session):** `grep -n "Real-use checks (session)\|Manual tests (user)" .agents/skills/implementation-plan/TEMPLATE.md` shows the new line directly before the Manual tests line, with the same label this plan uses. `grep -n -i "manual test\|real-use" WORKFLOW.md .agents/skills/*/SKILL.md` finds no place that still hands the user a check a session can run.
 
 **Manual tests (user):** none.
 
@@ -885,12 +899,12 @@ Whole plan (checked on the last PR):
 - One slot list → #216 (the rename)
 
 ## Session handoff
-- **Where:** PR B, branch `235-fresh-sessions-b` in the main checkout (`beacon`), step 2 committed (`b4990f2`), step 3 committed (`8947c7f`), the models-table plan edit written, not committed; step 4 next. The Plan PR (#236 Plan: fresh sessions per PR, hand-off prompts and Prime check-ins https://github.com/kyleboehlen/beacon/pull/236) and PR A (#240 worktree.sh where, the session defaults, and plan PRs E and F https://github.com/kyleboehlen/beacon/pull/240) are merged; last commit on `origin/master` from this plan is `ccb76f7`. All four required containers were green at preflight. #235 is back to In progress. Step 2 adds execute-plan's section 5 Close-out and turns the other after-merge and roadmap-timing sentences into pointers; it also reworded "plan only" / "committed alone" (WORKFLOW steps 3 and 5, implementation-plan's hand-off) to "with no code", since the Plan row may carry a roadmap.md edit.
-- **Next action:** after the plan-edit commit, post the override comment on #235 once the user approves its text, then step 4 (the lookahead's proposal is in `.scratch/plans/235/step-4/`, nothing blocking). Steps 2 and 3 each passed their verifier with all four containers green.
-- **Waiting on the user:** the plan-edit commit approval, and the text of the #235 comment.
+- **Where:** PR B, branch `235-fresh-sessions-b` in the main checkout (`beacon`), step 2 committed (`b4990f2`), step 3 committed (`8947c7f`), the models-table plan edit and the Sonnet-high default committed (`ca8f62e`); step 4 committed (`672fe04`), step 5 (widened) implemented, not committed. The Plan PR (#236 Plan: fresh sessions per PR, hand-off prompts and Prime check-ins https://github.com/kyleboehlen/beacon/pull/236) and PR A (#240 worktree.sh where, the session defaults, and plan PRs E and F https://github.com/kyleboehlen/beacon/pull/240) are merged; last commit on `origin/master` from this plan is `ccb76f7`. All four required containers were green at preflight. #235 is back to In progress. Step 2 adds execute-plan's section 5 Close-out and turns the other after-merge and roadmap-timing sentences into pointers; it also reworded "plan only" / "committed alone" (WORKFLOW steps 3 and 5, implementation-plan's hand-off) to "with no code", since the Plan row may carry a roadmap.md edit.
+- **Next action:** once step 5 is committed (this plan file's changes ride with it), PR B's review: `beacon-code-review` against `origin/master`. Step 5's verifier said ready for commit, all four containers green; its three non-blocking notes were applied (implementation-plan points to tdd's section for which checks are which, "typing into Claude Code's own prompt", and the PR body lists the real-use checks). Step 4 is committed (`672fe04`). Step 5 is implemented: the lookahead's diff for TEMPLATE, implementation-plan and WORKFLOW's grill list, plus execute-plan's 2a and 2e, WORKFLOW's Pause item and tdd's manual-tests section, the last two found by the step's own grep and added to its Files. Steps 2, 3 and 4 each passed their verifier with all four containers green. The revised override comment is posted on #235 (https://github.com/kyleboehlen/beacon/issues/235#issuecomment-8269752435).
+- **Waiting on the user:** step 5's commit approval.
 - **Decisions:**
   - The verifier's step 1 finding that `where` answers for its own copy's checkout is written into Decisions (`worktree.sh where`) and step 15's Goal.
-  - During PR B the user revised "Models and effort per role" (now a 13-row table that moves to `.agents/MODELS.md` in new step 19; old steps 19–21 are now 20–22, and new step 23 covers grilling, the architecture walker and design-it-twice), had `.claude/settings.json` set to Sonnet high in PR B, and moved step 21's trial from the Docs check to the Standards check (2026-12-31).
+  - During PR B the user revised "Models and effort per role" (now a 13-row table that moves to `.agents/MODELS.md` in new step 19; old steps 19–21 are now 20–22, and new step 23 covers grilling, the architecture walker and design-it-twice), had `.claude/settings.json` set to Sonnet high in PR B, and moved step 21's trial from the Docs check to the Standards check (2026-12-31). The user also widened step 5 to implementation-plan, WORKFLOW's grill list and execute-plan's 2a and 2e, after its lookahead found they'd disagree with the template (2026-12-31).
   - Close-out doesn't copy the prompt to the clipboard; a slash command can't be chained after `/clear` either, so the prompt stays alone in a code block (user, 2026-12-31).
   - Review findings waived by the user: renaming `checkout_slot` to `checkout_kind` (it already returned `main`), and plan 129's "four commands" (a finished plan). From the PR E re-review: a title and URL for "added to #235" (the plan's own issue, under Links), a `README.md` pointer to `/ports` (its `status` line stays true), and dropping the Mongo row (kept: it's in every slot's table).
 - **Promises to other lanes:** the ownership exception in roadmap.md's Lanes section.

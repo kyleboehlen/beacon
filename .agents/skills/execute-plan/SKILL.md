@@ -89,6 +89,7 @@ Implement step N test-first, following `.agents/skills/tdd/SKILL.md` including i
 - Make small, focused Edit calls so each IDE diff is easy to review. If the user rejects an edit, stop and ask why before trying anything else.
 - Update every doc step N lists, in this step. Don't touch work belonging to other steps or edit files under `.scratch/`.
 - Read the container logs after each change, as the strategy files describe.
+- Once step N is implemented, run every one of its **Real-use checks (session)** yourself, in the real setup, and note what each showed. A failing check is fixed like a failing test. Never hand one to the user.
 
 ### 2b. Lookahead (step N+1), in parallel with 2a
 
@@ -130,7 +131,8 @@ Present, then **stop and wait**:
 - What step N changed (`git diff --stat`) and which tests were added, per container
 - The verifier's verdict and container results, plus what you fixed in response
 - Docs updated
-- **Manual tests**: the Do → Expect list for the user to run now
+- **Real-use checks**: each one you ran, and what it showed
+- **Manual tests**: the Do → Expect list for the user to run now, only what a session can't do
 - The lookahead's `drift.md` for step N+1, blocking items first
 - The plan's suggested commit message for step N (no attribution trailers)
 - As the message's last line, on its own: "Can I make this scoped commit?"
@@ -151,7 +153,7 @@ If the user answers "make it so" (or "mis"), make that one commit. Continue only
 ## 4. Pull request (every PR)
 
 1. Once the PR review above is done, do everything "Git" in `CLAUDE.md` asks of a push, ending with `.agents/scripts/push-ready.sh` to stamp the code as committed (the hook blocks a push without the stamp). Then end your message with "Can I push this branch?" on its own line ("Can I push this branch and open the PR?" when it has no PR yet). After fixes from a review (steps 4 and 5 below), review and stamp again before the next push.
-2. If the branch has no PR, offer to open one with `gh pr create`: title, link to the issue and plan, summary of steps, and the manual tests run. Use `Part of #<issue>` on every PR except the plan's last one, which says `Closes #<issue>`. No attribution lines. Then update the ticket status (see "Ticket status").
+2. If the branch has no PR, offer to open one with `gh pr create`: title, link to the issue and plan, summary of steps, the real-use checks run, and the manual tests run. Use `Part of #<issue>` on every PR except the plan's last one, which says `Closes #<issue>`. No attribution lines. Then update the ticket status (see "Ticket status").
 3. Wait for the automated PR review (`REVIEW.md`; it runs on its own when the PR opens and on each push). Read its comments and check (`gh pr view <number> --comments`, `gh pr checks <number>` and `gh api repos/kyleboehlen/beacon/pulls/<number>/comments`). Don't poll in a tight loop. If it didn't run (for example the check says it's out of credits), tell the user and pause. If its check failed without leaving a review, follow "When a review fails" in `REVIEW.md`.
 4. **Triage first. Don't fix anything yet.** Present a table of every review comment: file:line, its point, and your recommendation (**fix**, **won't fix** with a reason, **question**, or **already handled**). The user decides each one.
 5. You make the fixes the user approves (test-first), then run a verifier on them. Pause and ask "Can I make this scoped commit?"; then review and stamp again (step 1) and ask "Can I push this branch?".

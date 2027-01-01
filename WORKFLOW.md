@@ -63,7 +63,8 @@ source of truth. When a stage changes, change its own doc and this summary in th
      strategies table of `.agents/DOCS-INDEX.md`; a step that changes a user flow, or behavior only a real browser
      shows, as `testing-conventions.md` defines them, names it and its Playwright test).
    - **Error codes** for every step that adds or changes an endpoint: which it returns, and when.
-   - **Manual tests** wherever a container can't prove the behavior.
+   - **Real-use checks** the session runs wherever a container can't prove the behavior, and **manual tests** only
+     for what a session can't do.
    - **Accessibility requirements** for every step that touches a `.vue` file (a UI step without them isn't ready).
    - **Docs to update**, in the same step as the code, and any **ADRs**.
 4. **Write the plan** from `TEMPLATE.md` to `.aiassistant/plans/<issue>-<slug>.md`: goal, links, out of scope,
@@ -97,11 +98,11 @@ strategies) is green. A red baseline stops the run. The ticket moves to **In pro
    with step N as the spec, and checks the new tests for anti-patterns. Verdict: **ready for commit**, or findings to
    fix first. The session fixes blocking findings and re-runs the verifier if the fixes were more than trivial; a
    finding that says the plan is wrong goes to the user first.
-5. **Pause.** The session shows what changed, the verifier's verdict, the docs updated, the manual tests to run
-   (Do → Expect) and the suggested commit message, then **stops**. A failed manual test becomes a new red test, a
-   fix and another verifier run. The message ends with "Can I make this scoped commit?". The next step starts only
-   after the step is committed (the user answers "make it so", or commits it themselves) and
-   reports the manual test results.
+5. **Pause.** The session shows what changed, the verifier's verdict, the docs updated, the real-use checks it ran
+   and what each showed, the manual tests to run (Do → Expect; only what a session can't do) and the suggested
+   commit message, then **stops**. A failed manual test becomes a new red test, a fix and another verifier run. The
+   message ends with "Can I make this scoped commit?". The next step starts only after the step is committed (the
+   user answers "make it so", or commits it themselves) and reports the manual test results.
 
 The plan's `## Session handoff` section is kept current, so a new session can resume where the last one stopped.
 

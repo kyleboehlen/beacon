@@ -57,17 +57,18 @@ When the shape of that interface is itself in question (how deep the module is, 
 - **One slice at a time.** One seam, one test, one minimal implementation per cycle.
 - **Refactoring is not part of the loop.** It belongs to the review stage (see the `beacon-code-review` skill), not the red → green implementation cycle.
 
-## Beacon: manual tests
+## Beacon: real-use checks and manual tests
 
-Automated tests don't see everything a player sees. At the end of the work, hand the user a **manual test list** for anything a container can't prove. Inject one whenever it's possible, not only when it's convenient:
+Automated tests don't see everything a player sees. For anything a container can't prove, check it yourself in the real setup first (**real-use checks**), whenever it's possible, not only when it's convenient:
 
-- the flow in the running app (Rider start config / the `frontend-dev` service), step by step, with the expected result for each step
-- keyboard-only and screen-reader passes for any `.vue` change (Tab order, focus, announcements)
+- the flow in the running app (the `frontend-dev` service), step by step, with the expected result for each step
+- keyboard-only and announcement passes for any `.vue` change (Tab order, focus, and what the accessibility tree and `aria-live` regions announce)
 - reload persistence, when state should survive a page reload
 - HTTP calls against a live backend, when an endpoint changed
+- running a script, skill or hook the way it's used, when one changed
 
-Write each one as: **Do** (exact steps) → **Expect** (what should happen). The user runs these; you don't mark them passed.
+Hand the user a **manual test list** only for what you can't do yourself, such as typing into Claude Code's own prompt (such as `/clear`). The user has no screen reader, so never hand them a screen-reader pass. Write each one as: **Do** (exact steps) → **Expect** (what should happen). The user runs these; you don't mark them passed.
 
 ## Beacon: commits only with the codeword
 
-Never run `git commit` without the user's codeword (see "Git" in `CLAUDE.md`). When a slice or a step is green, stop and report: what changed, which containers are green, the manual test list, and a suggested commit message without attribution trailers. End with "Can I make this scoped commit?" on its own line, then wait for the user's "make it so" or their own commit.
+Never run `git commit` without the user's codeword (see "Git" in `CLAUDE.md`). When a slice or a step is green, stop and report: what changed, which containers are green, the real-use checks you ran and what they showed, the manual test list, and a suggested commit message without attribution trailers. End with "Can I make this scoped commit?" on its own line, then wait for the user's "make it so" or their own commit.
