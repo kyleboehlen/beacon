@@ -48,7 +48,7 @@ Do not proceed until the user has selected a scope.
 ### 4. Screen Reader Compatibility
 - Images have meaningful `alt` text (or `alt=""` for decorative images)
 - All non-text content has meaningful text alternatives
-- Icon-only buttons have `aria-label` describing their action
+- Icon-only buttons have an accessible name. `IconButton` and `InfoButton` both require it, as their `label`
 - Status messages use `role="status"` with `aria-live`
 - Loading states are announced (e.g. `aria-busy="true"`)
 - Visually hidden text for screen readers where needed (`sr-only` class)
@@ -92,6 +92,8 @@ Look at existing components for reference patterns:
 - **ClippedButton** (`frontend/src/shared/ui/clipped-button/`): semantic `<button>`, disabled state handling
 - **BasicButton** (`frontend/src/shared/ui/basic-button/`): semantic `<button>` named by its text; `id`, `class` and
   `aria-*` land on it, and the browser's own focus outline stays
+- **IconButton** (`frontend/src/shared/ui/icon-button/`): an icon-only `<button>` named by its required `label`, with an
+  `aria-hidden` icon; `id`, `class` and `aria-*` land on it, and a white glow shows keyboard focus
 - **Unavailable buttons** (`frontend/src/shared/lib/utils/unavailable.ts`): a shared button that can be unavailable gets
   its attributes from `unavailableAttributes` and its click guard from `guardWhenUnavailable`, and has no handling of its own
 - **SideDrawer** (`frontend/src/shared/ui/side-drawer/`): dialog semantics, focus trap, Escape (nested Escape above), a

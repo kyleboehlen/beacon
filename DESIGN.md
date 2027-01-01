@@ -41,7 +41,7 @@ These also glow today. They stay until the user approves a change, and aren't fi
 | Console frame (`ContainerChrome`) | White: edges 10px at 40%, side ticks 8px at 50%, diamonds 10px at 60%. The corners don't glow: their clipped shape hides the shadow set in the code, so don't "fix" it |
 | `Badge` | 6px in its color at 50%, white at 25% |
 | Toasts | 15px in their color at 60%, white at 30%, over a slightly blurred background |
-| Keyboard focus on the settings and menu buttons, wizard steps and rule references | 6px to 8px, white or cyan |
+| Keyboard focus on `IconButton`, the menu icon, wizard steps and rule references | 6px to 8px, white or cyan |
 
 Never use purple or blue gradients, gradient text or frosted glass. The toast's blur is the one exception.
 
@@ -57,6 +57,9 @@ Never use purple or blue gradients, gradient text or frosted glass. The toast's 
 - **Buttons have two shapes:**
   - `ClippedButton` is for the console's main actions, such as starting a scenario or moving through the wizard. All four corners are clipped, 12px by 8px, and a white line underneath marks hover.
   - `BasicButton` is for everyday actions inside a panel, such as starting or canceling an econ round. It's a plain `rounded-md` box, `white/10` with a thin `white/20` border, and its fill lightens to `white/15` on hover.
+- **Bare icons** have no box around them:
+  - `IconButton` is for an action that is only an icon, such as the settings icon. It's 48px wide and as tall as the top bar, `gray-400`, and white on hover or while pressed (`aria-pressed`).
+  - `InfoButton` is the small "i" that explains what it sits beside. It's a 20px `white/70` icon, white on hover.
 - **Tabs have clipped corners** too: 18px by 12px on the top two. A white line underneath marks the selected tab.
 - **The console frame** has 48px corner brackets with 2px lines, thin edges that fade out at both ends, and small ticks and diamonds down the sides.
 - **Cards** (`BasicCard`) are `white/5` with a `white/10` border, `rounded-lg` and 24px of padding. Boxes inside them are `black/20` with a `white/5` border.
@@ -91,7 +94,7 @@ WCAG 2.1 AA wins over anything else in this file. The checklist is `.agents/comm
 | Toasts | The close button is 24px |
 | Player color | `blue-700` is right at the 3:1 limit (2.9 to 3.1) |
 
-Unavailable tabs and the unavailable settings button are dark red at 1.8:1 or less. WCAG allows that for disabled controls, but they are hard to read.
+Unavailable tabs and an unavailable `IconButton` are dark red at 1.8:1 or less. WCAG allows that for disabled controls, but they are hard to read.
 
 ## Building blocks
 
