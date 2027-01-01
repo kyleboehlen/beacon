@@ -62,9 +62,25 @@ Call the Skill tool with "grill-with-docs". Beyond the design itself, the grilli
 
 ### 4. Write the plan
 
-Complete the skeleton plan, following [TEMPLATE.md](TEMPLATE.md), then update the handoff file, with the hand-off (step 5) as **Next action**, so a resume doesn't go back to grilling. The phase order lives in `.aiassistant/plans/roadmap.md`: if the plan changes the order or adds tickets, update it (never with status text). Which PR ships that change is in `execute-plan`'s "Close-out".
+Don't write it yourself. First copy the skeleton plan to `.scratch/plans/<issue>/skeleton.md`, because the writer overwrites it and it isn't committed. Never overwrite a copy that's already there: an earlier writer may have half-written the plan. If grilling reopens after the copy is made, add its decisions to the copy too. Record in the handoff file that the writer is running and where the copy is. Then spawn a fresh `general-purpose` sub-agent, the plan writer, with the model and effort of row 9 (Plan writer) in `.agents/MODELS.md`. It gets:
 
-Write it so a sub-agent with no conversation history (the lookahead and the verifier) can understand and check any single step from the plan file alone.
+- The issue with its comments.
+- The skeleton plan's path. The file holds every decision grilling settled, with the architecture scan's picks in its Decisions and Out of scope.
+- The copy's path, if a copy was already there. The plan file may be half-written then, so the copy is the source of grilling's decisions.
+- The paths of [TEMPLATE.md](TEMPLATE.md) and `.agents/DOCS-INDEX.md`.
+- The brief:
+  > Complete the skeleton plan, following TEMPLATE.md. Write it so a sub-agent with no conversation history (the lookahead and the verifier) can understand and check any single step from the plan file alone.
+  > - Write only the plan file, with the Edit and Write tools. Change no other file, make no shell edits, and run no git commands that change state.
+  > - Don't decide anything grilling didn't settle. If a step needs it, mark it "not settled yet" and report it as a question.
+
+When it reports back:
+
+1. Ask the user its questions, and put the answers in the plan.
+2. Check against the copy that every grilling decision made it into the file.
+3. The phase order lives in `.aiassistant/plans/roadmap.md`: if the plan changes the order or adds tickets, update it (never with status text). Which PR ships that change is in `execute-plan`'s "Close-out".
+4. Update the handoff file, with the hand-off (step 5) as **Next action**, so a resume doesn't go back to grilling.
+
+Later fixes to the plan, from review rounds, are yours, not the writer's.
 
 ### 5. Hand off
 

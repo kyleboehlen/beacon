@@ -16,6 +16,7 @@ If the scan finds a doc that is not listed here, add it to this index in the sam
 |---|---|
 | `AGENTS.md` | Project-wide agent rules: pnpm, test containers, dev containers addressed by Compose service, type re-exports, README upkeep |
 | `CLAUDE.md` | Claude-specific rules (no commits or pushes without the codeword, enforced by a hook; showing files and plans) |
+| `.agents/MODELS.md` | The model and effort each role runs on, main thread and sub-agents: the one place to tune them |
 | `WORKFLOW.md` | The sessions (Prime, the lanes and their check-in), the order a ticket goes through (worktree, scoping, plan, execute, review, PR, merge) and the rules across every stage; points to the docs that define each stage |
 | `REVIEW.md` | The automated pull request reviewer's guide: which docs it loads before reviewing, its four axes and severity. Currently run by Kilo Code Reviews, which reads it from the PR's base branch, so changes take effect after they merge |
 | `PRODUCT.md` | What Beacon is, who plays with it and where, and what it promises them |

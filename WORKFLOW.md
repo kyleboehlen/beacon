@@ -12,8 +12,8 @@ source of truth. When a stage changes, change its own doc and this summary in th
   queue worked one ticket at a time, in the order in the roadmap's Lanes section. A slot session that starts, resumes
   or is cleared checks in with Prime in its first turn: a SessionStart hook (`.agents/scripts/session-check-in.sh`)
   tells it what to send. Prime can pause a lane, and Close-out then gives no prompt (`execute-plan`, "A paused lane").
-- **Model and effort**: every session starts on the model and effort `.claude/settings.json` sets. A per-model
-  `effortLevel` in your own `~/.claude/settings.json` (which `/effort` saves) may override it there.
+- **Model and effort**: the main thread and every sub-agent run on the model and effort `.agents/MODELS.md` gives
+  their row.
 
 ## The order
 
@@ -72,10 +72,12 @@ source of truth. When a stage changes, change its own doc and this summary in th
      for what a session can't do.
    - **Accessibility requirements** for every step that touches a `.vue` file (a UI step without them isn't ready).
    - **Docs to update**, in the same step as the code, and any **ADRs**.
-4. **Write the plan** from `TEMPLATE.md` to `.aiassistant/plans/<issue>-<slug>.md`: goal, links, out of scope,
-   decisions, docs to update, accessibility requirements, the PRs table, the steps (each readable by a sub-agent with
-   no conversation history), the definition of done, and what's deferred. Which PR ships a
-   roadmap order change is in `execute-plan`'s Close-out.
+4. **Write the plan:** a plan-writer sub-agent completes the skeleton from `TEMPLATE.md`, in
+   `.aiassistant/plans/<issue>-<slug>.md`: goal, links, out of scope, decisions, docs to update, accessibility
+   requirements, the PRs table, the steps (each readable by a sub-agent with no conversation history), the definition
+   of done, and what's deferred. It decides nothing: the session asks the user its questions, checks the file against
+   the grilling, and makes any roadmap.md edit. Which PR ships a roadmap order change is in `execute-plan`'s
+   Close-out.
 5. **Hand off:** the user reviews the plan, which is committed on the plan branch, with no code, as the issue's first
    PR. That PR is reviewed and stamped before its push like any other, and its automated review is triaged the same
    way. The planned issue moves to **Ready**, new issues to **Backlog** with a Phase. What comes after that PR merges
@@ -100,16 +102,17 @@ failing tests, and leaves the ticket where it is (`execute-plan`'s Preflight).
    must fail before code is written for it), makes small Edit calls the user sees as IDE diffs, updates the docs the
    step lists, and reads the container logs after each change.
 3. **Re-check the lookahead.** The lookahead gets step N's real diff and updates its proposals.
-4. **Verifier (step N).** A fresh sub-agent with none of the conversation checks every required test container
-   itself (running Playwright again for the step), reviews the step's diff along the four `beacon-code-review` axes
-   with step N as the spec, and checks the new tests for anti-patterns. Verdict: **ready for commit**, or findings to
-   fix first. The session fixes blocking findings and re-runs the verifier if the fixes were more than trivial; a
-   finding that says the plan is wrong goes to the user first.
-5. **Pause.** The session shows what changed, the verifier's verdict, the docs updated, the real-use checks it ran
-   and what each showed, the manual tests to run (Do → Expect; only what a session can't do) and the suggested
-   commit message, then **stops**. A failed manual test becomes a new red test, a fix and another verifier run. The
-   message ends with "Can I make this scoped commit?". The next step starts only after the step is committed (the
-   user answers "make it so", or commits it themselves) and reports the manual test results, if there were any.
+4. **Verifier and test containers (step N).** Two fresh sub-agents, spawned together. One checks every required test
+   container (running Playwright again for the step). The verifier, with none of the conversation, reviews the step's
+   diff along the four `beacon-code-review` axes with step N as the spec, and checks the new tests for anti-patterns.
+   The step is **ready for commit** only when the verifier says so and every container is green. The session fixes what
+   blocks it and runs both again if a container was red or the fixes were more than trivial; a finding that says the
+   plan is wrong goes to the user first.
+5. **Pause.** The session shows what changed, the verifier's verdict, each container's result, the docs updated, the
+   real-use checks it ran and what each showed, the manual tests to run (Do → Expect; only what a session can't do) and
+   the suggested commit message, then **stops**. A failed manual test becomes a new red test, a fix and another run of
+   item 4. The message ends with "Can I make this scoped commit?". The next step starts only after the step is committed
+   (the user answers "make it so", or commits it themselves) and reports the manual test results, if there were any.
 
 The session keeps live notes in a gitignored handoff file in the main checkout, so a new session in any checkout can
 resume where the last one stopped. What goes in it rather than the plan, and checking its facts on resume, are in
