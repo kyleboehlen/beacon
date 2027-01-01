@@ -20,6 +20,7 @@ Usage: .agents/scripts/worktree.sh <command>
   init <slot>     create ../beacon-<slot> on a detached master, with its own settings
   destroy <slot>  stop the slot's stack, delete its volumes and remove the worktree
   status          list main and each initialized slot: branch, whether its stack runs, and its URLs
+  ports           print this checkout's dev URLs, one "<resource>: <link>" line each
   where           print "<kind> <main checkout path>": kind is main, the slot's name, or other
 Slots: $slot_names. See docs/worktrees.md.
 USAGE
@@ -93,6 +94,15 @@ checkout_slot() {
   echo "$slot"
 }
 
+# Stops when the checkout at $1 is of kind "other" ($2, from checkout_slot): no stack can run there.
+require_stack_checkout() {
+  local root="$1" slot="$2"
+  if [[ "$slot" == other ]]; then
+    echo "worktree: $root is a linked worktree but not a dev slot; slots are ../beacon-<slot> for one of: $slot_names" >&2
+    exit 1
+  fi
+}
+
 # Prints main's port plus the slot's offset; main gets the port unchanged.
 slot_port() {
   local slot="$1" main_port="$2"
@@ -111,6 +121,17 @@ slot_ports() {
   done
 }
 
+# The URLs `ports` and `status` print, in order: label, main's port, scheme, and whether `status` shows it.
+checkout_urls() {
+  cat <<URLS
+Frontend $main_frontend_port http yes
+Backend $main_backend_port http yes
+Storybook $main_storybook_port http yes
+Mailpit $main_mailpit_ui_port http yes
+Mongo $main_mongo_port mongodb no
+URLS
+}
+
 # Writes stdin to a temporary file and renames it, so nothing ever reads a half-written file.
 write_atomically() {
   local target="$1" temporary
@@ -124,10 +145,7 @@ write_atomically() {
 write_env() {
   local root="$1" slot
   slot="$(checkout_slot "$root")"
-  if [[ "$slot" == other ]]; then
-    echo "worktree: $root is a linked worktree but not a dev slot; slots are ../beacon-<slot> for one of: $slot_names" >&2
-    exit 1
-  fi
+  require_stack_checkout "$root" "$slot"
 
   local build_env="$root/beacon-infra/build.env"
   if [[ ! -f "$build_env" ]]; then
@@ -261,10 +279,16 @@ print_checkout_status() {
   else
     state=stopped
   fi
-  printf '%-8s %-32s %-8s frontend http://localhost:%s  backend http://localhost:%s  storybook http://localhost:%s  mailpit http://localhost:%s\n' \
-    "$name" "$branch" "$state" \
-    "$(slot_port "$name" "$main_frontend_port")" "$(slot_port "$name" "$main_backend_port")" \
-    "$(slot_port "$name" "$main_storybook_port")" "$(slot_port "$name" "$main_mailpit_ui_port")"
+  printf '%-8s %-32s %-8s' "$name" "$branch" "$state"
+  # One space before the first URL, two between the rest.
+  local label main_port scheme in_status separator=" "
+  while read -r label main_port scheme in_status; do
+    [[ "$in_status" == yes ]] || continue
+    printf '%s%s %s://localhost:%s' "$separator" "$(echo "$label" | tr '[:upper:]' '[:lower:]')" \
+      "$scheme" "$(slot_port "$name" "$main_port")"
+    separator="  "
+  done < <(checkout_urls)
+  printf '\n'
 }
 
 show_status() {
@@ -278,6 +302,15 @@ show_status() {
   done
 }
 
+show_ports() {
+  local slot label main_port scheme in_status
+  slot="$(checkout_slot "$script_root")"
+  require_stack_checkout "$script_root" "$slot"
+  while read -r label main_port scheme in_status; do
+    echo "$label: $scheme://localhost:$(slot_port "$slot" "$main_port")"
+  done < <(checkout_urls)
+}
+
 case "$command_name" in
   env)
     [[ $# -eq 1 ]] || { usage; exit 2; }
@@ -286,6 +319,10 @@ case "$command_name" in
   status)
     [[ $# -eq 1 ]] || { usage; exit 2; }
     show_status
+    ;;
+  ports)
+    [[ $# -eq 1 ]] || { usage; exit 2; }
+    show_ports
     ;;
   where)
     [[ $# -eq 1 ]] || { usage; exit 2; }
