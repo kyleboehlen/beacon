@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import DashboardNav from './DashboardNav.vue'
+import { PanelKey } from '../models/types'
 
 describe('DashboardNav', () => {
   let wrapper: ReturnType<typeof mount<typeof DashboardNav>> | undefined
@@ -11,7 +12,7 @@ describe('DashboardNav', () => {
   beforeEach(() => {
     document.body.innerHTML = ''
     setActivePinia(createPinia())
-    wrapper = mount(DashboardNav, { attachTo: document.body, props: { modelValue: 'dashboard' } })
+    wrapper = mount(DashboardNav, { attachTo: document.body, props: { modelValue: PanelKey.Dashboard } })
   })
 
   afterEach(() => {

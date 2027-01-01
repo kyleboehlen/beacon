@@ -1,0 +1,1 @@
+export { default as ClippedButton } from './ClippedButton.vue'

@@ -20,7 +20,7 @@ Phases are rough order, not strict gates; each ticket's blocked-by links are the
 
 ### 0 Rules and foundations
 Requirements baked into the repo first, then the rules catalog.
-1. Requirements work, each its own ticket: #137 Playwright required now (first test: rules wizard, #139; its Playwright PR waits for #195, disabled controls stay focusable and announce they're unavailable), #158 ruletips (after #93, the shared tooltip), #24 logging, #29 API error codes.
+1. Requirements work, each its own ticket: #137 Playwright required now (first test: rules wizard, #139; its Playwright PR waits for #195, disabled controls stay focusable and announce they're unavailable), #158 ruletips (after #93, the shared tooltip), #24 logging, #29 API error codes, #239 dynamic Tailwind classes (make the player colors explicit for Tailwind 4).
 2. Rules config: #118, #121, #123, #148.
 3. Catalog: #147.
 4. Design quality with Impeccable: #168 set up Impeccable and record the design direction (improve the current starry console look, never change it; the star positions never move), then #169 build Impeccable into planning, executing and reviewing UI work, then #170 audit the existing UI (one sub-issue per area, findings become fix tickets in the owning lane). #170's econ panel audit (#189) runs before #116 is planned. Its last sub-issue, #230, names the color palette in code, then improves it one approved step at a time.

@@ -47,7 +47,7 @@ describe('StepWizard', () => {
     })
 
     it('renders Back and Next buttons initially', () => {
-      const buttons = wrapper.findAllComponents({ name: 'BasicButton' })
+      const buttons = wrapper.findAllComponents({ name: 'ClippedButton' })
       expect(buttons).toHaveLength(2)
       expect(buttons[0].text()).toContain('Back')
       expect(buttons[1].text()).toContain('Next')
@@ -55,21 +55,21 @@ describe('StepWizard', () => {
   })
 
   describe('Navigation', () => {
-    it('disables Back button on first step', () => {
-      const backButton = wrapper.findAllComponents({ name: 'BasicButton' })[0]
-      expect(backButton.props('disabled')).toBe(true)
+    it('makes the Back button unavailable on the first step', () => {
+      const backButton = wrapper.findAllComponents({ name: 'ClippedButton' })[0]
+      expect(backButton.props('unavailable')).toBe(true)
     })
 
-    it('enables Back button after moving forward', async () => {
-      const nextButton = wrapper.findAllComponents({ name: 'BasicButton' })[1]
+    it('makes the Back button available after moving forward', async () => {
+      const nextButton = wrapper.findAllComponents({ name: 'ClippedButton' })[1]
       await nextButton.trigger('click')
 
-      const backButton = wrapper.findAllComponents({ name: 'BasicButton' })[0]
-      expect(backButton.props('disabled')).toBe(false)
+      const backButton = wrapper.findAllComponents({ name: 'ClippedButton' })[0]
+      expect(backButton.props('unavailable')).toBe(false)
     })
 
     it('advances to next step when Next is clicked', async () => {
-      const nextButton = wrapper.findAllComponents({ name: 'BasicButton' })[1]
+      const nextButton = wrapper.findAllComponents({ name: 'ClippedButton' })[1]
       await nextButton.trigger('click')
 
       expect(wrapper.find('[data-testid="content-1"]').isVisible()).toBe(false)
@@ -77,7 +77,7 @@ describe('StepWizard', () => {
     })
 
     it('goes back to previous step when Back is clicked', async () => {
-      const buttons = wrapper.findAllComponents({ name: 'BasicButton' })
+      const buttons = wrapper.findAllComponents({ name: 'ClippedButton' })
       const nextButton = buttons[1]
       const backButton = buttons[0]
 
@@ -89,25 +89,25 @@ describe('StepWizard', () => {
     })
 
     it('shows Finish button on last step', async () => {
-      const nextButton = wrapper.findAllComponents({ name: 'BasicButton' })[1]
+      const nextButton = wrapper.findAllComponents({ name: 'ClippedButton' })[1]
 
       await nextButton.trigger('click')
       await nextButton.trigger('click')
 
-      const buttons = wrapper.findAllComponents({ name: 'BasicButton' })
+      const buttons = wrapper.findAllComponents({ name: 'ClippedButton' })
       expect(buttons).toHaveLength(2) // Back and Finish
       expect(buttons[1].text()).toContain('Finish')
     })
 
     it('emits completed event when Finish is clicked', async () => {
-      const nextButton = wrapper.findAllComponents({ name: 'BasicButton' })[1]
+      const nextButton = wrapper.findAllComponents({ name: 'ClippedButton' })[1]
 
       // Navigate to last step
       await nextButton.trigger('click')
       await nextButton.trigger('click')
 
       // Click Finish button
-      const finishButton = wrapper.findAllComponents({ name: 'BasicButton' })[1]
+      const finishButton = wrapper.findAllComponents({ name: 'ClippedButton' })[1]
       await finishButton.trigger('click')
 
       expect(wrapper.emitted('completed')).toBeTruthy()
@@ -117,7 +117,7 @@ describe('StepWizard', () => {
 
   describe('Step Completion Tracking', () => {
     it('marks steps as complete when moving forward', async () => {
-      const nextButton = wrapper.findAllComponents({ name: 'BasicButton' })[1]
+      const nextButton = wrapper.findAllComponents({ name: 'ClippedButton' })[1]
 
       // Move to step 2
       await nextButton.trigger('click')
@@ -129,7 +129,7 @@ describe('StepWizard', () => {
     })
 
     it('does not mark current step as complete', async () => {
-      const nextButton = wrapper.findAllComponents({ name: 'BasicButton' })[1]
+      const nextButton = wrapper.findAllComponents({ name: 'ClippedButton' })[1]
 
       // Move to step 2
       await nextButton.trigger('click')
@@ -146,7 +146,7 @@ describe('StepWizard', () => {
     })
 
     it('marks steps as not complete when going backwards', async () => {
-      const buttons = wrapper.findAllComponents({ name: 'BasicButton' })
+      const buttons = wrapper.findAllComponents({ name: 'ClippedButton' })
       const nextButton = buttons[1]
       const backButton = buttons[0]
 
@@ -168,7 +168,7 @@ describe('StepWizard', () => {
 
   describe('Step Clicking', () => {
     it('allows clicking on completed steps to navigate back', async () => {
-      const nextButton = wrapper.findAllComponents({ name: 'BasicButton' })[1]
+      const nextButton = wrapper.findAllComponents({ name: 'ClippedButton' })[1]
 
       // Move to step 3
       await nextButton.trigger('click')
@@ -182,7 +182,7 @@ describe('StepWizard', () => {
     })
 
     it('marks future steps as not complete when clicking back', async () => {
-      const nextButton = wrapper.findAllComponents({ name: 'BasicButton' })[1]
+      const nextButton = wrapper.findAllComponents({ name: 'ClippedButton' })[1]
 
       // Move to step 3
       await nextButton.trigger('click')
@@ -211,7 +211,7 @@ describe('StepWizard', () => {
     })
 
     it('allows keyboard navigation on completed steps with Enter', async () => {
-      const nextButton = wrapper.findAllComponents({ name: 'BasicButton' })[1]
+      const nextButton = wrapper.findAllComponents({ name: 'ClippedButton' })[1]
 
       // Move to step 2
       await nextButton.trigger('click')
@@ -224,7 +224,7 @@ describe('StepWizard', () => {
     })
 
     it('allows keyboard navigation on completed steps with Space', async () => {
-      const nextButton = wrapper.findAllComponents({ name: 'BasicButton' })[1]
+      const nextButton = wrapper.findAllComponents({ name: 'ClippedButton' })[1]
 
       // Move to step 2
       await nextButton.trigger('click')
@@ -254,7 +254,7 @@ describe('StepWizard', () => {
     })
 
     it('updates aria-current when navigating', async () => {
-      const nextButton = wrapper.findAllComponents({ name: 'BasicButton' })[1]
+      const nextButton = wrapper.findAllComponents({ name: 'ClippedButton' })[1]
       await nextButton.trigger('click')
 
       const stepItems = wrapper.findAll('li[aria-label]')
@@ -269,7 +269,7 @@ describe('StepWizard', () => {
     })
 
     it('updates aria-label to include "Completed" for completed steps', async () => {
-      const nextButton = wrapper.findAllComponents({ name: 'BasicButton' })[1]
+      const nextButton = wrapper.findAllComponents({ name: 'ClippedButton' })[1]
       await nextButton.trigger('click')
 
       const step1 = wrapper.findAll('li')[0]
@@ -277,7 +277,7 @@ describe('StepWizard', () => {
     })
 
     it('has tabindex=0 for completed steps (clickable)', async () => {
-      const nextButton = wrapper.findAllComponents({ name: 'BasicButton' })[1]
+      const nextButton = wrapper.findAllComponents({ name: 'ClippedButton' })[1]
       await nextButton.trigger('click')
 
       const step1 = wrapper.findAll('li')[0]
@@ -307,7 +307,7 @@ describe('StepWizard', () => {
     })
 
     it('updates screen reader announcement when step changes', async () => {
-      const nextButton = wrapper.findAllComponents({ name: 'BasicButton' })[1]
+      const nextButton = wrapper.findAllComponents({ name: 'ClippedButton' })[1]
       await nextButton.trigger('click')
 
       const srOnly = wrapper.find('div[role="status"][aria-live="polite"]')
@@ -330,7 +330,7 @@ describe('StepWizard', () => {
         },
       })
 
-      const buttons = twoStepWrapper.findAllComponents({ name: 'BasicButton' })
+      const buttons = twoStepWrapper.findAllComponents({ name: 'ClippedButton' })
       expect(buttons).toHaveLength(2)
       expect(buttons[1].text()).toContain('Next')
     })
@@ -345,9 +345,9 @@ describe('StepWizard', () => {
         },
       })
 
-      const buttons = singleStepWrapper.findAllComponents({ name: 'BasicButton' })
-      expect(buttons).toHaveLength(2) // Back (disabled) and Finish
-      expect(buttons[0].props('disabled')).toBe(true)
+      const buttons = singleStepWrapper.findAllComponents({ name: 'ClippedButton' })
+      expect(buttons).toHaveLength(2) // Back (unavailable) and Finish
+      expect(buttons[0].props('unavailable')).toBe(true)
       expect(buttons[1].text()).toContain('Finish')
     })
 
@@ -359,12 +359,12 @@ describe('StepWizard', () => {
 
   describe('Custom Button Slots', () => {
     it('uses default back button when no slot provided', () => {
-      const backButton = wrapper.findAllComponents({ name: 'BasicButton' })[0]
+      const backButton = wrapper.findAllComponents({ name: 'ClippedButton' })[0]
       expect(backButton.text()).toContain('Back')
     })
 
     it('uses default next button when no slot provided', () => {
-      const nextButton = wrapper.findAllComponents({ name: 'BasicButton' })[1]
+      const nextButton = wrapper.findAllComponents({ name: 'ClippedButton' })[1]
       expect(nextButton.text()).toContain('Next')
     })
 

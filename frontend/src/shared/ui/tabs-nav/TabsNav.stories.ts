@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 import TabsNav from './TabsNav.vue'
+import type { Tab } from './types'
 
 const meta: Meta<typeof TabsNav> = {
   title: 'Shared/TabsNav',
@@ -17,7 +18,7 @@ export const Default: Story = {
     components: { TabsNav },
     setup() {
       const activeTab = ref('fleet')
-      const tabs = [
+      const tabs: Tab[] = [
         { key: 'fleet', label: 'Fleet Status' },
         { key: 'resources', label: 'Resources' },
         { key: 'missions', label: 'Missions' },
@@ -95,7 +96,7 @@ export const StyledTabs: Story = {
     components: { TabsNav },
     setup() {
       const activeTab = ref('blue')
-      const tabs = [
+      const tabs: Tab[] = [
         {
           key: 'blue',
           label: 'Blue Tab',
@@ -132,7 +133,7 @@ export const CustomSlotContent: Story = {
     components: { TabsNav },
     setup() {
       const activeTab = ref('messages')
-      const tabs = [
+      const tabs: Tab[] = [
         { key: 'messages', label: 'Messages' },
         { key: 'alerts', label: 'Alerts' },
         { key: 'reports', label: 'Reports' },
@@ -172,19 +173,19 @@ export const CustomSlotContent: Story = {
   }),
 }
 
-export const DisabledTabs: Story = {
+export const UnavailableTabs: Story = {
   render: () => ({
     components: { TabsNav },
     setup() {
       const activeTab = ref('available')
       const hasPermission = ref(false)
-      const tabs = [
+      const tabs: Tab[] = [
         { key: 'available', label: 'Available' },
-        { key: 'locked', label: 'Locked (Boolean)', disabled: true },
+        { key: 'locked', label: 'Locked (Boolean)', unavailable: true },
         {
           key: 'restricted',
           label: 'Restricted (Function)',
-          disabled: () => !hasPermission.value
+          unavailable: () => !hasPermission.value
         },
         { key: 'open', label: 'Open' },
       ]
@@ -196,19 +197,19 @@ export const DisabledTabs: Story = {
           <TabsNav v-model="activeTab" :tabs="tabs" />
 
           <div class="mt-6 text-gray-300">
-            <h3 class="text-xl font-bold text-white mb-4">Disabled Tabs Demo</h3>
+            <h3 class="text-xl font-bold text-white mb-4">Unavailable Tabs Demo</h3>
             <div class="space-y-3">
               <div class="border border-white/10 rounded p-3">
-                <div class="font-semibold text-white">Boolean Disabled</div>
+                <div class="font-semibold text-white">Boolean Unavailable</div>
                 <div class="text-sm text-gray-400">
-                  The "Locked" tab has <code class="text-red-400">disabled: true</code>
-                  and is always disabled (shows red tint and not-allowed cursor).
+                  The "Locked" tab has <code class="text-red-400">unavailable: true</code>
+                  and is always unavailable (shows red tint and not-allowed cursor).
                 </div>
               </div>
               <div class="border border-white/10 rounded p-3">
-                <div class="font-semibold text-white">Function Disabled</div>
+                <div class="font-semibold text-white">Function Unavailable</div>
                 <div class="text-sm text-gray-400 mb-3">
-                  The "Restricted" tab uses <code class="text-red-400">disabled: () => !hasPermission</code>
+                  The "Restricted" tab uses <code class="text-red-400">unavailable: () => !hasPermission</code>
                   and can be toggled:
                 </div>
                 <label class="flex items-center gap-2 cursor-pointer">

@@ -8,7 +8,7 @@ You are an accessibility expert ensuring inclusive web experiences for all users
 
 Before doing any analysis, ask the user what scope to check with these options:
 
-1. **Specific component** — Check a single component or directory (e.g. `shared/ui/basic-button`). If selected, ask a follow-up question for the component path.
+1. **Specific component** — Check a single component or directory (e.g. `shared/ui/clipped-button`). If selected, ask a follow-up question for the component path.
 2. **Modified git files** — Check only `.vue` files modified on the current branch (use `git fetch origin && git diff --name-only origin/master...HEAD` to find them, then filter to `.vue` files in the frontend).
 3. **Whole project** — Full scan of all Vue components in the frontend.
 
@@ -28,7 +28,8 @@ Do not proceed until the user has selected a scope.
 - All interactive elements are reachable via Tab (`tabindex="0"` where needed)
 - Logical tab order follows visual reading order — no unexpected jumps
 - Non-interactive elements that behave interactively have `tabindex="0"` and keyboard handlers
-- Custom components handle Enter and Space for activation (`@keydown.enter`, `@keydown.space`)
+- A `<button>` needs no key handler: the browser turns Enter and Space into a click. A custom control that isn't a
+  `<button>` handles Enter and Space for activation itself (`@keydown.enter`, `@keydown.space`)
 - Escape key closes modals/drawers (`@keydown.escape`, or a `@keydown` handler that checks the key)
 - Nested Escape: something that closes on Escape inside a modal or drawer (a tooltip, a menu) must listen on
   `document` in the capture phase and call `stopPropagation()`; the modal or drawer listens on itself (see SideDrawer).
@@ -88,7 +89,7 @@ Look at existing components for reference patterns:
 - **TabsNav** (`frontend/src/shared/ui/tabs-nav/`): `role="tablist"`, `role="tab"`, `aria-selected`, arrow key navigation
 - **StepWizard** (`frontend/src/shared/ui/step-wizard/`): a `<nav>` with a list of steps, `aria-current="step"`
 - **ColoredAvatar** (`frontend/src/shared/ui/colored-avatar/`): a solid focus-visible ring, the pattern for new focus styles
-- **BasicButton** (`frontend/src/shared/ui/basic-button/`): semantic `<button>`, disabled state handling
+- **ClippedButton** (`frontend/src/shared/ui/clipped-button/`): semantic `<button>`, disabled state handling
 - **SideDrawer** (`frontend/src/shared/ui/side-drawer/`): dialog semantics, focus trap, Escape (nested Escape above), a
   visible close button for touch and screen reader users, focus return to the opener; the opener (`DashboardNav`)
   carries `aria-haspopup="dialog"`, `aria-expanded`, and `aria-controls` only while the drawer exists

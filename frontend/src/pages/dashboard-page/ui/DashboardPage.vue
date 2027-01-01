@@ -4,7 +4,7 @@ import { StarryBackground } from '@/shared/ui/starry-background'
 import { ContainerChrome } from '@/shared/ui/container-chrome'
 import { useGameStore } from '@/entities/_game'
 import { useHealthCheck } from '@/entities/health-check'
-import { DashboardNav } from '@/widgets/dashboard-nav'
+import { DashboardNav, PanelKey } from '@/widgets/dashboard-nav'
 import { DashboardPanel } from '@/widgets/dashboard-panel'
 import { EconPanel } from '@/widgets/econ-panel'
 import { FleetPanel } from '@/widgets/fleet-panel'
@@ -16,7 +16,7 @@ const { consoleLogHealthStatus } = useHealthCheck()
 consoleLogHealthStatus()
 
 const gameStore = useGameStore()
-const activePanel = ref('dashboard')
+const activePanel = ref(PanelKey.Dashboard)
 </script>
 
 <template>
@@ -27,64 +27,64 @@ const activePanel = ref('dashboard')
       <div class="flex-1 relative">
         <ContainerChrome :showSideDecorations="true">
           <DashboardPanel
-            v-show="activePanel === 'dashboard'"
+            v-show="activePanel === PanelKey.Dashboard"
             id="tab-panel-dashboard"
             role="tabpanel"
             aria-labelledby="tab-dashboard"
-            :aria-hidden="activePanel !== 'dashboard'"
+            :aria-hidden="activePanel !== PanelKey.Dashboard"
             class="w-full h-full"
             @startScenario="
               () => {
                 gameStore.setGame()
-                activePanel = 'settings'
+                activePanel = PanelKey.Settings
               }
             "
           />
 
           <EconPanel
-            v-show="activePanel === 'econ'"
+            v-show="activePanel === PanelKey.Econ"
             id="tab-panel-econ"
             role="tabpanel"
             aria-labelledby="tab-econ"
-            :aria-hidden="activePanel !== 'econ'"
+            :aria-hidden="activePanel !== PanelKey.Econ"
             class="w-full h-full"
           />
 
           <FleetPanel
-            v-show="activePanel === 'fleet'"
+            v-show="activePanel === PanelKey.Fleet"
             id="tab-panel-fleet"
             role="tabpanel"
             aria-labelledby="tab-fleet"
-            :aria-hidden="activePanel !== 'fleet'"
+            :aria-hidden="activePanel !== PanelKey.Fleet"
             class="w-full h-full"
           />
 
           <IntelPanel
-            v-show="activePanel === 'intel'"
+            v-show="activePanel === PanelKey.Intel"
             id="tab-panel-intel"
             role="tabpanel"
             aria-labelledby="tab-intel"
-            :aria-hidden="activePanel !== 'intel'"
+            :aria-hidden="activePanel !== PanelKey.Intel"
             class="w-full h-full"
           />
 
           <BattlePanel
-            v-show="activePanel === 'battle'"
+            v-show="activePanel === PanelKey.Battle"
             id="tab-panel-battle"
             role="tabpanel"
             aria-labelledby="tab-battle"
-            :aria-hidden="activePanel !== 'battle'"
+            :aria-hidden="activePanel !== PanelKey.Battle"
             class="w-full h-full"
           />
 
           <GameSettingsPanel
-            v-show="activePanel === 'settings'"
+            v-show="activePanel === PanelKey.Settings"
             id="button-game-settings-panel"
             role="region"
             aria-labelledby="button-game-settings"
-            :aria-hidden="activePanel !== 'settings'"
+            :aria-hidden="activePanel !== PanelKey.Settings"
             class="w-full h-full"
-            @rulesCreated="activePanel = 'dashboard'"
+            @rulesCreated="activePanel = PanelKey.Dashboard"
           />
         </ContainerChrome>
       </div>

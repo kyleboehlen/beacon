@@ -3,26 +3,28 @@ import { ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import { useGameStore } from '@/entities/_game'
 import { ColoredAvatar } from '@/shared/ui/colored-avatar'
-import { TabsNav } from '@/shared/ui/tabs-nav'
+import { TabsNav, type Tab } from '@/shared/ui/tabs-nav'
 import { SideDrawer } from '@/shared/ui/side-drawer'
 import { AttentionBadge } from '@/shared/ui/attention-badge'
 import { DashboardSideDrawerContent } from '@/widgets/dashboard-side-drawer-content'
+import { PanelKey } from '../models/types'
 
 const props = defineProps<{
-  modelValue: string
+  modelValue: PanelKey
 }>()
 
 const emit = defineEmits<{
-  'update:modelValue': [value: string]
+  'update:modelValue': [value: PanelKey]
 }>()
 
 const gameStore = useGameStore()
-const tabs = [
-  { key: 'dashboard', label: 'Dashboard', disabled: () => !gameStore.hasRules && gameStore.isGameInstantiated },
-  { key: 'econ', label: 'Econ', disabled: () => !gameStore.hasRules },
-  { key: 'fleet', label: 'Fleet', disabled: () => !gameStore.hasRules },
-  { key: 'intel', label: 'Intel', disabled: () => !gameStore.hasRules },
-  { key: 'battle', label: 'Battle', disabled: () => !gameStore.hasRules },
+// TabsNav emits one of these keys back as a plain string, so the template casts it back to PanelKey.
+const tabs: Tab<PanelKey>[] = [
+  { key: PanelKey.Dashboard, label: 'Dashboard', unavailable: () => !gameStore.hasRules && gameStore.isGameInstantiated },
+  { key: PanelKey.Econ, label: 'Econ', unavailable: () => !gameStore.hasRules },
+  { key: PanelKey.Fleet, label: 'Fleet', unavailable: () => !gameStore.hasRules },
+  { key: PanelKey.Intel, label: 'Intel', unavailable: () => !gameStore.hasRules },
+  { key: PanelKey.Battle, label: 'Battle', unavailable: () => !gameStore.hasRules },
 ]
 
 // The opener, the drawer and its heading refer to each other by these ids.
@@ -57,7 +59,7 @@ const handleDrawerClosed = () => {
       <TabsNav
         :model-value="props.modelValue"
         :tabs="tabs"
-        @update:model-value="(value) => emit('update:modelValue', value)"
+        @update:model-value="(value) => emit('update:modelValue', value as PanelKey)"
       >
         <template #tab-dashboard="{ tab }">
           <div class="relative">
@@ -79,17 +81,17 @@ const handleDrawerClosed = () => {
       id="button-game-settings"
       class="flex-shrink-0 h-full w-12 mx-2 flex items-center justify-center transition-colors relative focus:outline-hidden focus-visible:[filter:drop-shadow(0_0_8px_white)]"
       :class="[
-        props.modelValue === 'settings' ? 'text-white' : '',
+        props.modelValue === PanelKey.Settings ? 'text-white' : '',
         !gameStore.isGameInstantiated
           ? 'opacity-50 cursor-not-allowed text-red-950'
           : 'text-gray-400 hover:text-white',
       ]"
       type="button"
       aria-label="Settings"
-      :aria-pressed="props.modelValue === 'settings'"
+      :aria-pressed="props.modelValue === PanelKey.Settings"
       :disabled="!gameStore.isGameInstantiated"
       aria-controls="button-game-settings-panel"
-      @click="emit('update:modelValue', 'settings')"
+      @click="emit('update:modelValue', PanelKey.Settings)"
     >
       <Icon
         icon="streamline-sharp:horizontal-toggle-button"
