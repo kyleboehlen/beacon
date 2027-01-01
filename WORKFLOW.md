@@ -82,7 +82,7 @@ source of truth. When a stage changes, change its own doc and this summary in th
 
 ## Inside execute-plan
 
-**Preflight**, at the start of each session: the plan is on `master` (its plan PR merged) and has seams, automated
+**Preflight**, at the start of each session, on the PR's branch (created first if need be): the plan is on `master` (its plan PR merged) and has seams, automated
 tests and (for UI) accessibility requirements, or it goes back to `implementation-plan`; the working tree is clean;
 the stack is up (started by the session if it's down) and every test container marked required in
 `.agents/DOCS-INDEX.md` (Test strategies) is green. A red baseline stops the run. The ticket moves to
