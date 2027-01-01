@@ -83,7 +83,7 @@ Before the session's first step, run a **lookahead** sub-agent (see below) for i
 
 Plans are split into the smallest possible PRs (the plan's PRs table). The plan PR has already merged (preflight checks it), so start from the first PR in the table that hasn't merged. Work one PR at a time, in merge order:
 
-1. Wait until the previous PR is merged; Beacon doesn't stack PRs. Then run `git fetch origin` and create the PR's branch yourself from `origin/master` as "Git" in `CLAUDE.md` says, using the branch name in the plan's PRs table. Never `git switch master` (`docs/worktrees.md`).
+1. Wait until the previous PR is merged; Beacon doesn't stack PRs. Then run `git fetch origin` and create the PR's branch yourself from `origin/master` as "Git" in `CLAUDE.md` says, using the branch name in the plan's PRs table. Never switch a slot to `master` (`docs/worktrees.md`).
 2. Run the step loop (section 2.1) for that PR's steps only.
 3. Run the PR review (section 3) and pull request (section 4) for that PR.
 4. When the user says this one is merged, follow Close-out (section 5). The next PR starts in a fresh session.
@@ -200,7 +200,7 @@ A lane's ticket is one that a slot's bullet in roadmap.md's Lanes section lists,
 | Any PR of a ticket outside the lanes, in any other checkout | none: say that no lane lists the ticket, so Prime can add it |
 | The last PR of any ticket, in a slot whose lane is paused | none, whatever the rows above say |
 
-**The next ticket** is the lane's next entry after the one just finished. An open blocked-by issue (`gh api repos/kyleboehlen/beacon/issues/<n>/dependencies/blocked_by`) or a condition written in the lane still wins: if the ticket has to wait, give no prompt and name what it waits for, so the lane keeps its order. Its plan is merged if `git ls-tree --name-only origin/master .aiassistant/plans/` lists `<n>-*.md`.
+**The next ticket** is the lane's next entry after the one just finished. An open blocked-by issue (`gh api repos/kyleboehlen/beacon/issues/<n>/dependencies/blocked_by`) or a condition written in the lane still wins: if the ticket has to wait, give no prompt and name what it waits for, so the lane keeps its order. Its plan is merged if `git ls-tree --name-only origin/master .aiassistant/plans/` lists `<n>-*.md`. Where a lane says what to type for an entry (one with no plan or PR), give that instead.
 
 **A paused lane.** Check only after a ticket's last PR, and only in a slot (`.agents/scripts/worktree.sh where` answers a slot's name, not `main` or `other`). Read this slot's row in `.aiassistant/prime/state.md` in the main checkout (`where`'s second word), and don't edit the file: Prime does.
 

@@ -51,6 +51,6 @@ When the slot reports that its lane is paused, set `paused`. A check-in or any o
 
 ## Restarting
 
-Restart with `/clear`, then `/prime-orch`, after one of your own PRs merges, after a big coordination event (such as the rename), and after a compaction. Before giving the prompt, overwrite the state file, with **Restart when** saying what to type after `/clear`.
+Restart with `/clear`, then `/prime-orch`, after one of your own PRs merges and after a big coordination event (such as the rename). A compaction is not a reason to restart. Before giving the prompt, overwrite the state file, with **Restart when** saying what to type after `/clear`.
 
-After a PR of a plan merges, Close-out (`execute-plan`, section 5) gives the prompt. Otherwise, end your reply with "Type `/clear`, then:" and `/prime-orch` alone in a code block. If one of your own plans is in progress, first update its handoff file (`execute-plan`, "Session handoff"), then add `/execute-plan <plan path>` in a second block, typed once `/prime-orch` has reported. Don't give the prompt while a commit or push question is waiting.
+After a PR of a plan merges, Close-out (`execute-plan`, section 5) gives the prompt. Otherwise give it the way Close-out's step 4 does: `/prime-orch`, then `/execute-plan <plan path>` if one of your own plans is in progress, after updating its handoff file (`execute-plan`, "Session handoff"). Don't give the prompt while a commit or push question is waiting.

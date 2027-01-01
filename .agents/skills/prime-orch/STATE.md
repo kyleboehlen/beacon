@@ -24,7 +24,7 @@ Lane order is in `.aiassistant/plans/roadmap.md`, Lanes. Don't copy it here.
 - <what, or none>
 
 ## Decisions not recorded elsewhere
-- <decision and date, or none>
+- <decision and date, and the ticket, plan or doc it belongs in, or none. Delete the line once it's there>
 
 ## Older items
 - <anything still open that fits nowhere above, or none>
