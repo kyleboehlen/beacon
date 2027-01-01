@@ -86,7 +86,8 @@ source of truth. When a stage changes, change its own doc and this summary in th
 tests and (for UI) accessibility requirements, or it goes back to `implementation-plan`; the working tree is clean;
 the stack is up (started by the session if it's down) and every test container marked required in
 `.agents/DOCS-INDEX.md` (Test strategies) is green. A red baseline stops the run. The ticket moves to
-**In progress**.
+**In progress**. A session resuming a PR that's under way expects the unfinished step's changes and failing tests, and
+leaves the ticket where it is (`execute-plan`'s Preflight).
 
 **The step loop**, for each step of the current PR:
 
@@ -109,9 +110,9 @@ the stack is up (started by the session if it's down) and every test container m
    message ends with "Can I make this scoped commit?". The next step starts only after the step is committed (the
    user answers "make it so", or commits it themselves) and reports the manual test results, if there were any.
 
-The session keeps live notes in a gitignored handoff file, so a new session in the same checkout can resume where the
-last one stopped. What goes in it rather than the plan, and checking its facts on resume, are in `execute-plan`'s
-"Session handoff".
+The session keeps live notes in a gitignored handoff file in the main checkout, so a new session in any checkout can
+resume where the last one stopped. What goes in it rather than the plan, and checking its facts on resume, are in
+`execute-plan`'s "Session handoff".
 
 ## Commits, pushes and the ready stamp
 

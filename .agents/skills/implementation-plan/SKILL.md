@@ -24,6 +24,7 @@ First run `git fetch origin` and look for an existing plan, in this order:
 
 Then load:
 
+- The ticket's handoff file (`execute-plan`'s "Session handoff"), even when starting fresh: other sessions leave notes for this ticket there.
 - `gh issue view <number> --comments`, plus its parent and sub-issues (`gh api repos/kyleboehlen/beacon/issues/<number>/sub_issues`).
 - The parent's plan, if this is a phase of a larger issue.
 - `.aiassistant/plans/roadmap.md` (where the issue sits in the phase order) and any questionnaire answers that cite the issue (`.aiassistant/plans/questionnaires/`). Don't re-ask what a questionnaire already decided.

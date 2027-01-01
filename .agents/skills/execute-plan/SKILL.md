@@ -15,7 +15,7 @@ Every sub-agent starts with a fresh context window and gets everything it needs 
 
 **You** make every real change to repo files with the Edit/Write tools (never python, sed, shell redirection or scripts), so the user sees each change exactly once, as an IDE diff. Commit or push only with the user's codeword, "make it so" (see "Git" in `CLAUDE.md`). Never merge.
 
-**Session handoff.** A session covers one PR (Close-out, section 5), and auto-compaction keeps it going, but a session can die or be handed off, so it keeps live notes in `.aiassistant/handoff/<issue>.md`. The file is gitignored: writing it never dirties the tree or makes the stamp stale, and it stays in this checkout. After anything that changes where the work stands (a step committed, a test turned red or green, the user approving, deciding or rejecting something, a rebuild or manual test requested), overwrite it, filling in every label:
+**Session handoff.** A session covers one PR (Close-out, section 5), and auto-compaction keeps it going, but a session can die or be handed off, so it keeps live notes in `.aiassistant/handoff/<issue>.md` **in the main checkout**, whichever checkout the session is in: `.agents/scripts/worktree.sh where` prints the main checkout's path as its second word. The files are gitignored, so writing one never dirties a tree or makes a stamp stale, and they outlive a removed worktree. After anything that changes where the work stands (a step committed, a test turned red or green, the user approving, deciding or rejecting something, a rebuild or manual test requested), read the file and overwrite it, filling in every label:
 
 ```markdown
 # Handoff: <title> (#<issue>)
@@ -26,15 +26,17 @@ Check every fact here before relying on it: it was true when written and may not
 - **Notes:** <anything else a resumed session needs that isn't in the plan or on GitHub, or none>
 ```
 
-**What goes where.** Anything durable (a decision, a promise, something a later PR or lane needs to know) goes into the plan and is committed with the work. The handoff file is for what changes at moments the commit and PR flow can't carry: where the work stands, approvals, the push, review triage, the merge. A durable item that turns up after the PR's last review waits in **Notes** and goes into the plan with the next PR's first commit; on the plan's last PR there is no next one, so commit it then, with a fresh review and stamp. Older plans end with a `## Session handoff` section: read it as notes, including any instruction to stop, and don't update it.
+**What goes where.** Anything durable (a decision, a promise, something a later PR or lane needs to know) goes into the plan and is committed with the work. The handoff file is for what changes at moments the commit and PR flow can't carry: where the work stands, approvals, the push, review triage, the merge. A durable item that turns up when no commit can carry it (after the PR's last review, or after the merge) goes in **Notes**, and stays there until it's in the plan: the next session to read the file adds it, to go in with its next commit. On the plan's last PR no later session of this ticket will, so before the merge, commit it then, with a fresh review and stamp. A note another ticket needs goes in that ticket's file (create it from the template above if there isn't one). Another session may have written in yours, so when you overwrite it, keep the **Notes** that aren't in the plan yet. Older plans end with a `## Session handoff` section: read it as notes, including any instruction to stop, and don't update it.
 
-**Resuming** (a new session, or after a session died): read the handoff file, if this checkout has one. **Every fact in a handoff may be out of date, so check each one before relying on it**, whether it's in the file or an older plan's section: the branch, commits and uncommitted changes with git (`git status`, `git fetch origin && git log origin/master..HEAD`), PRs and reviews with `gh` (`gh pr list --state all`), containers by reading them, and anything else where it lives. Ask the user about what nothing can confirm, such as a manual test result. Where they disagree, git and GitHub win; with no file, they and the plan's PRs table are all you need. Fix the file, tell the user where you're resuming, and continue from the next action. Switch to the PR's branch if it exists; create it only if it doesn't. A plan that isn't in the working tree yet is read with `git show origin/master:<plan path>`.
+**Resuming** (a new session, or after a session died): read the ticket's handoff file, if there is one. **Every fact in a handoff may be out of date, so check each one before relying on it**, whether it's in the file or an older plan's section: the branch, commits and uncommitted changes with git (`git status`, `git fetch origin && git log origin/master..HEAD`), PRs and reviews with `gh` (`gh pr list --state all`), containers by reading them, and anything else where it lives. Ask the user about what nothing can confirm, such as a manual test result. Where they disagree, git and GitHub win; with no file, they and the plan's PRs table are all you need. Fix the file, tell the user where you're resuming, and continue from the next action. Switch to the PR's branch if it exists; create it only if it doesn't. Once you're on it, add any durable item waiting in **Notes** to the plan. A plan that isn't in the working tree yet is read with `git show origin/master:<plan path>`.
 
 ## Inputs
 
 The plan path (`.aiassistant/plans/<issue>-*.md`). If the user didn't give one, list the plans and ask.
 
 ## 0. Preflight
+
+**Resuming a PR that's under way** (its branch has commits or uncommitted changes, or it's open): expect the unfinished step's changes and failing tests, and plan additions from the handoff's **Notes**. Steps 2 and 3 don't stop for those, and still stop for anything they don't explain. Skip step 4: the ticket stays where it is.
 
 1. Read the plan and `.agents/DOCS-INDEX.md`. If any step is missing seams, automated tests, or (for UI steps) accessibility requirements, stop. Send the user back to `implementation-plan` instead of guessing. The plan must already be on `master`, its plan PR merged: if `git fetch origin && git cat-file -e origin/master:<plan path>` fails, stop and finish `implementation-plan`'s hand-off first.
 2. The working tree should be clean. If it isn't, ask the user to commit or stash first.
@@ -180,7 +182,7 @@ This section is the one place that says what happens after a PR merges, the plan
 
 1. **The ticket** moves as "Ticket status" says.
 2. **The roadmap:** Prime updates the Lanes section of `.aiassistant/plans/roadmap.md`.
-3. **What comes next:** run `git fetch origin`, and work it out from the plan's PRs table and roadmap.md on `origin/master`, not the working tree, `gh pr list --state all` and the table below.
+3. **What comes next:** run `git fetch origin`, then work it out from the table below, `gh pr list --state all`, and the plan's PRs table and roadmap.md as they are on `origin/master` (not in the working tree).
 4. **The prompt:** end the reply with "Type `/clear`, then:" and the prompt alone in a code block. When there's none, say why instead.
 
 A lane's ticket is one that a slot's bullet in roadmap.md's Lanes section lists. Any other ticket is outside the lanes.
