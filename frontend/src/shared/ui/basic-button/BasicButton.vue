@@ -32,7 +32,7 @@ const handleClick = guardWhenUnavailable(
     type="button"
     v-bind="unavailableAttributes(props.unavailable)"
     :class="[
-      'px-4 py-2 rounded-md border transition-colors',
+      'px-4 py-2 text-base rounded-md border transition-colors',
       props.unavailable
         ? 'cursor-not-allowed border-white/10 bg-white/5 text-white/40'
         : 'border-white/20 bg-white/10 text-white hover:bg-white/15',

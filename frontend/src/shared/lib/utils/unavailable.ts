@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from 'vue'
 
 /**
- * Gives the attributes that mark a control as unavailable, so every control does it the same way.
+ * Gives the attributes that mark a control as unavailable, so every shared button does it the same way.
  * @param unavailable - Whether the player can't use the control right now
  * @returns The attributes to bind on the control's element with `v-bind`
  */

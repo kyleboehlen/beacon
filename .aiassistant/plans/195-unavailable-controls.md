@@ -170,7 +170,7 @@ econ round buttons use) and `IconButton` (icon-only).
 | `.aiassistant/plans/137-playwright-required.md` (step 13) | Its clicks on the unavailable switch follow that pattern | 12 |
 | `.agents/commands/accessibility.md` (ARIA Attributes, Established Patterns) | The rule switch exception goes; the BooleanRule line adds the unavailable switch | 13 |
 | `.agents/commands/accessibility.md` (ARIA Attributes, Established Patterns) | The tabs exception goes; the TabsNav line: arrow keys reach unavailable tabs without opening them, and the roving tab stop follows focus | 15 |
-| `frontend/src/shared/lib/utils/README.md` (`unavailable.ts`) | "Every shared button" becomes "every control", now that the rule switch and the tabs use the functions too | 15 |
+| `frontend/src/shared/lib/utils/README.md` (`unavailable.ts`) and the comment on `unavailableAttributes` | "Every shared button" becomes "every control", now that the rule switch and the tabs use the functions too | 15 |
 
 ## Accessibility requirements
 - **Every unavailable control:**
@@ -701,7 +701,7 @@ This is one step on purpose: none of these parts makes a difference a player can
 **Files:**
 - `frontend/src/shared/ui/tabs-nav/TabsNav.vue`, `TabsNav.spec.ts` and `TabsNav.stories.ts`.
 - `frontend/e2e/unavailable-controls.spec.ts` (the `chromium` project already depends on `scenario-started` from step 4).
-- `.agents/commands/accessibility.md` and `frontend/src/shared/lib/utils/README.md`.
+- `.agents/commands/accessibility.md`, `frontend/src/shared/lib/utils/README.md` and `unavailable.ts` (comment only).
 
 **Seams (pre-agreed):**
 - `TabsNav` mounted, with key events and its `update:modelValue` emit — catches skipping, opening an unavailable tab, a lost tab stop and a click opening an unavailable tab; misses real-browser focus.
@@ -725,7 +725,7 @@ This is one step on purpose: none of these parts makes a difference a player can
 
 **Accessibility:** "Tab bar", plus "Every unavailable control" for tabs.
 
-**Docs:** `accessibility.md`: the tabs exception goes, and the TabsNav pattern line describes reaching unavailable tabs and the tab stop following focus. The utils README's `unavailable.ts` section says "every control" instead of "every shared button".
+**Docs:** `accessibility.md`: the tabs exception goes, and the TabsNav pattern line describes reaching unavailable tabs and the tab stop following focus. The utils README's `unavailable.ts` section and the comment on `unavailableAttributes` say "every control" instead of "every shared button".
 
 **Manual tests (user):** none. Playwright drives the real keyboard, and I take before and after screenshots of the tab bar with an unavailable tab focused and show them.
 
@@ -791,9 +791,9 @@ Whole plan (checked on the last PR):
 - The dynamic Tailwind classes setup (Tailwind 3 patterns, an unloaded `tailwind.config.js`) and the utils README's Tailwind text → #239
 
 ## Session handoff
-- **Where:** PR B, branch `195-unavailable-controls-b` (from master at 730f1cc), no PR opened yet. PR A is merged. All of PR B's steps are committed; the last is step 8 (6169772). `beacon-code-review` is done and triaged, and its fixes are made. #195 is In progress.
-- **Next action:** once the review fixes are committed, review that commit, check the Definition of done, run `.agents/scripts/push-ready.sh`, then ask to push and open the PR (`Part of #195`), and move #195 to In Testing.
-- **Waiting on the user:** the review fixes' commit.
+- **Where:** PR B, branch `195-unavailable-controls-b` (from master at 730f1cc), PR 245 (https://github.com/kyleboehlen/beacon/pull/245). PR A is merged. PR B's steps are all committed: step 5 0175658, step 6 ddac778, step 7 f43bd9e, step 8 6169772, and the `beacon-code-review` fixes ecd16c0. This commit fixes Kilo's one suggestion (`BasicButton` sets `text-base` itself). #195 is In Testing.
+- **Next action:** once this commit is pushed, triage Kilo's review of it with the user. Once the user says PR B is merged, follow "After this PR merges".
+- **Waiting on the user:** PR B's merge.
 - **Decisions:** a component's comment describes only that component, never what another one is for; which button is for what is in `DESIGN.md`. PR B's review waived the buttons' repeated wiring (S4, agreed design), the repeated click helper in the specs (S5, step 9 removes the need) and `IconButton`'s stricter attribute handling (S6, step 11 aligns the others); two older accessibility findings went on #189 and #192. PR A's review waived S1 and S4 until step 9 and S5 until step 15. `TabsNav` itself stays non-generic because Storybook's `Meta` can't take a generic component. #195 was reopened and moved to In progress (it had been closed by hand). The execute-plan lookahead brief fix ships in PR A. Step 2's seam was reworded with the user's agreement: `vue-tsc` doesn't catch a leftover `disabled`, so the StepWizard spec and a search do; steps 5–8 make no such claim. Step 3 was changed with the user's agreement: `Tab` is exported from the `tabs-nav` barrel and every tab array is typed `Tab[]`, because `vue-tsc` checks extra keys only on a typed fresh literal. Step 4 was changed with the user's agreement: it adds the `e2e/.auth/` gitignore (it didn't exist, so #137 step 10 drops it), lints `*.setup.ts` and keeps Vite from watching `e2e/.auth/`, focuses Initiate New Scenario instead of tabbing to it, and claims only Enter in a real browser.
 - **Promises to other lanes:** PR C's merge unblocks #137 PR D.
-- **After this PR merges:** PR C (steps 9–13), from the new `origin/master`, starting with step 9's lookahead.
+- **After this PR merges:** move #195 back to In progress, create `195-unavailable-controls-c` from the new `origin/master`, and start PR C (steps 9–13) with step 9's lookahead.
