@@ -909,8 +909,8 @@ Whole plan (checked on the last PR):
 - One slot list → #216 (the rename)
 
 ## Session handoff
-- **Where:** PR C, branch `235-fresh-sessions-c` in the main checkout (`beacon`), from `origin/master` at `29e7a3e`. Step 6 is committed (`b0ad8c8`). Step 7 is committed (`76cefe7`). Step 8 is committed (`0cab559`). Step 9 is committed, verified with all four containers green. The Plan PR, PR A and PR B (#242 One close-out, one triage, fixed handoff labels, real-use checks, and the models table https://github.com/kyleboehlen/beacon/pull/242) are merged. #235 is In progress.
-- **Next action:** step 10 (lookahead in `.scratch/plans/235/step-10/`). It must also rewrite the handoff once the plan is written and before its commit, so a merged plan doesn't still ask for grilling.
+- **Where:** PR C, branch `235-fresh-sessions-c` in the main checkout (`beacon`), from `origin/master` at `29e7a3e`. Step 6 is committed (`b0ad8c8`). Step 7 is committed (`76cefe7`). Step 8 is committed (`0cab559`). Step 9 is committed (`a69e50e`). Steps 9 and 10 are committed; every step of PR C passed its verifier with all four containers green. The Plan PR, PR A and PR B (#242 One close-out, one triage, fixed handoff labels, real-use checks, and the models table https://github.com/kyleboehlen/beacon/pull/242) are merged. #235 is In progress.
+- **Next action:** PR C's review (execute-plan section 3) and pull request. At triage, raise a possible ticket: `implementation-plan` step 3 calls `grill-with-docs`, which only the user can start.
 - **Waiting on the user:** nothing.
 - **Decisions:**
   - Close-out doesn't copy the prompt to the clipboard; a slash command can't be chained after `/clear` either, so the prompt stays alone in a code block (user, 2026-12-31).

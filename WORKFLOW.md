@@ -54,7 +54,8 @@ source of truth. When a stage changes, change its own doc and this summary in th
    (never re-asked); and every doc in `.agents/DOCS-INDEX.md`.
 2. **Architecture scan (start):** `improve-codebase-architecture` looks at the issue's area. Each candidate the user
    picks becomes a plan step, a new issue, or a rejection; scope only grows if the user says so.
-3. **Grill:** `grill-with-docs` questions the user against the docs until every step has settled:
+3. **Grill:** the session creates the plan branch and a skeleton plan, and updates the plan's session handoff after
+   every round, uncommitted. `grill-with-docs` questions the user against the docs until every step has settled:
    - **Scope**, in and explicitly out (deferred items become issues).
    - **Steps** as the smallest possible commits: one behavior or one refactor move, never "and", each leaving every
      required test container green and the app working.
@@ -73,10 +74,10 @@ source of truth. When a stage changes, change its own doc and this summary in th
    decisions, docs to update, accessibility requirements, the PRs table, the steps (each readable by a sub-agent with
    no conversation history), the definition of done, what's deferred, and the session handoff. Which PR ships a
    roadmap order change is in `execute-plan`'s Close-out.
-5. **Hand off:** the user reviews the plan, which is committed, with no code, on the issue's first PR. That PR is
-   reviewed and stamped before its push like any other, and its automated review is triaged the same way. The planned
-   issue moves to **Ready**, new issues to **Backlog** with a Phase. What comes after that PR merges is
-   `execute-plan`'s Close-out.
+5. **Hand off:** the user reviews the plan, which is committed on the plan branch, with no code, as the issue's first
+   PR. That PR is reviewed and stamped before its push like any other, and its automated review is triaged the same
+   way. The planned issue moves to **Ready**, new issues to **Backlog** with a Phase. What comes after that PR merges
+   is `execute-plan`'s Close-out.
 
 ## Inside execute-plan
 
