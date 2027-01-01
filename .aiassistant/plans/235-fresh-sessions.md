@@ -26,7 +26,7 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
 - **Pausing lives in Prime's state, not in the plan:** when Prime asks a lane to pause, it marks that slot's row "pause requested" in its state file. On a lane's last PR, close-out reads that row from the main checkout's `.aiassistant/prime/state.md` (found with `worktree.sh where`). When it says pause, close-out gives no prompt and tells Prime the lane is paused and clean, and Prime sets the row to "paused". A pause only takes effect after a lane's last PR, matching the issue and the roadmap ("finished its current plan and paused"). The check is skipped in the main checkout, which has no slot row. Prime lifts the pause by editing the row and giving the lane its next prompt. The lane's working tree stays clean, so execute-plan's clean-tree preflight and `push-ready.sh` are never in the way, and a `/clear` loses nothing.
 - **The prompt's format:** the close-out reply ends with "Type `/clear`, then:" and the prompt alone in a code block, one code block per command when there are two. No commit or push question is waiting at that point.
 - **Why slots never switch to `master`:** today `docs/worktrees.md` and both skills say it's because `master` stays checked out in main. That stops being true while Prime works one of its own tickets on a branch in main, as it does now. The rule stays, with a reason that always holds: `master` belongs to main, and slots branch from `origin/master`.
-- **Findings that show the plan is wrong:** they are triaged with the user as usual. If accepted, the plan file is fixed in the same PR and the code follows the plan. A finding is never waived because the plan says otherwise. The issue's text says such findings are "never dismissed"; the user kept the right to waive one for other reasons (user, 2026-12-30).
+- **Findings that show the plan is wrong, stale or missing something:** they are triaged with the user as usual. If accepted, the plan file is fixed in the same PR and the code follows the plan. A finding is never waived because the plan says otherwise. The issue's text says such findings are "never dismissed"; the user kept the right to waive one for other reasons (user, 2026-12-30).
 - **`/implementation-plan` resumes:**
   - If the plan is already on `origin/master`, it gives `/execute-plan <path>` and stops.
   - If a `<n>-*-plan` branch exists (locally or on origin) or a plan PR is open, it switches to that branch and continues from the plan's handoff.
@@ -373,7 +373,7 @@ Step 12 adds the pause case. WORKFLOW gets the one rule that sums it up: a sessi
 **Suggested commit message:** #235 Close-out ends with the prompt to type after /clear
 
 ### Step 8 — Findings that show the plan is wrong are fixed in the plan (PR C)
-**Goal:** execute-plan's triage (section 3 step 3 and "Pull request" step 4) says: a Kilo or `beacon-code-review` finding that shows the plan is wrong is triaged as usual. If the user accepts it, the plan file is fixed in the same PR and the code follows the plan. A finding is never waived because the plan says otherwise.
+**Goal:** execute-plan's triage (section 3 step 3 and "Pull request" step 4) says: a Kilo or `beacon-code-review` finding that shows the plan is wrong, stale or missing something (the issue's wording) is triaged as usual. If the user accepts it, the plan file is fixed in the same PR and the code follows the plan. A finding is never waived because the plan says otherwise.
 
 **Files:** `.agents/skills/execute-plan/SKILL.md`
 
@@ -907,12 +907,10 @@ Whole plan (checked on the last PR):
 - One slot list → #216 (the rename)
 
 ## Session handoff
-- **Where:** PR C, branch `235-fresh-sessions-c` in the main checkout (`beacon`), from `origin/master` at `29e7a3e`. Step 6 is committed (`b0ad8c8`). Step 7 is committed, verified with all four containers green. The Plan PR, PR A and PR B (#242 One close-out, one triage, fixed handoff labels, real-use checks, and the models table https://github.com/kyleboehlen/beacon/pull/242) are merged. #235 is In progress.
-- **Next action:** step 8 (lookahead in `.scratch/plans/235/step-8/`).
+- **Where:** PR C, branch `235-fresh-sessions-c` in the main checkout (`beacon`), from `origin/master` at `29e7a3e`. Step 6 is committed (`b0ad8c8`). Step 7 is committed (`76cefe7`). Step 8 is committed, verified with all four containers green. The Plan PR, PR A and PR B (#242 One close-out, one triage, fixed handoff labels, real-use checks, and the models table https://github.com/kyleboehlen/beacon/pull/242) are merged. #235 is In progress.
+- **Next action:** step 9 (lookahead in `.scratch/plans/235/step-9/`), adding to its Goal that a plan branch with no plan file starts fresh on that branch.
 - **Waiting on the user:** nothing.
 - **Decisions:**
-  - Step 8 uses the issue's wording, a finding that shows the plan is "wrong, stale or missing something" (offered to the user with step 7's commit, no objection).
-  - For step 7 (user, 2026-12-31): `implementation-plan`'s hand-off also writes "After this PR merges" before the plan PR's stamp; and when the next ticket has to wait, close-out gives no prompt and says what it's waiting for, so the lane keeps its order.
   - Close-out doesn't copy the prompt to the clipboard; a slash command can't be chained after `/clear` either, so the prompt stays alone in a code block (user, 2026-12-31).
   - The user has no screen reader: announcements are a session check (tdd), never a manual test.
   - PR B review findings the user waived, not to be raised again: trimming the real-use rule in implementation-plan and execute-plan to pointers, `MODELS.md` row 1 repeating `.claude/settings.json`'s values, and the roadmap-shipping rule sitting in Close-out.
