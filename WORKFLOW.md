@@ -24,8 +24,8 @@ source of truth. When a stage changes, change its own doc and this summary in th
    milestone. Questions only the user or the rulebook can answer go through `to-questionnaire`.
 3. **Writing the plan.** The user types `/implementation-plan <issue>` in the slot. See "Inside implementation-plan"
    below: architecture scan, grilling against the docs, then the plan file `.aiassistant/plans/<issue>-<slug>.md`. UI
-   work also goes through Impeccable (#169, once it lands). **The issue's first PR is the plan only**, on the first
-   branch in the plan's PRs table (see `implementation-plan`); code PRs start after it merges.
+   work also goes through Impeccable (#169, once it lands). **The issue's first PR is the plan, with no code**, on the
+   first branch in the plan's PRs table (see `implementation-plan`); code PRs start after it merges.
 4. **Executing the plan.** The user starts `execute-plan` with the plan path (`.agents/skills/execute-plan/`).
    See "Inside execute-plan" below for its loops. The plan is split into the smallest PRs; they are worked one at a
    time, each on its own branch from `origin/master` after the previous one merged.
@@ -46,8 +46,8 @@ source of truth. When a stage changes, change its own doc and this summary in th
    reviews and stamps again, and asks for the next push. Replies to review threads are posted only when the user says
    so. If the review fails, follow "When a review fails" in `REVIEW.md`. CodeRabbit runs only on high-risk PRs, on an
    `@coderabbitai review` comment after the fixes are pushed (`.coderabbit.yaml`).
-9. **Merge.** The user merges, always. The ticket moves to **Done**, Prime updates the roadmap's Lanes section, and the
-   lane starts its next ticket (or the plan's next PR) from the new `origin/master`.
+9. **Merge.** The user merges, always. What happens next (the ticket's status, the roadmap's Lanes section, and the
+   plan's next PR or the lane's next ticket) is `execute-plan`'s Close-out.
 
 ## Inside implementation-plan
 
@@ -72,15 +72,16 @@ source of truth. When a stage changes, change its own doc and this summary in th
    - **Docs to update**, in the same step as the code, and any **ADRs**.
 4. **Write the plan** from `TEMPLATE.md` to `.aiassistant/plans/<issue>-<slug>.md`: goal, links, out of scope,
    decisions, docs to update, accessibility requirements, the PRs table, the steps (each readable by a sub-agent with
-   no conversation history), the definition of done, and what's deferred. Roadmap order changes go in the same
-   change.
-5. **Hand off:** the user reviews the plan, which is committed alone on the issue's first PR. That PR is reviewed and
-   stamped before its push like any other, and its automated review is triaged the same way. The planned issue moves
-   to **Ready**, new issues to **Backlog** with a Phase. Once that PR merges, the user starts `execute-plan`.
+   no conversation history), the definition of done, and what's deferred. Which PR ships a roadmap order change is
+   in `execute-plan`'s Close-out.
+5. **Hand off:** the user reviews the plan, which is committed, with no code, on the issue's first PR. That PR is
+   reviewed and stamped before its push like any other, and its automated review is triaged the same way. The planned
+   issue moves to **Ready**, new issues to **Backlog** with a Phase. What comes after that PR merges is
+   `execute-plan`'s Close-out.
 
 ## Inside execute-plan
 
-**Preflight**, once: the plan is on `master` (its plan-only PR merged) and has seams, automated tests and (for UI)
+**Preflight**, once: the plan is on `master` (its plan PR merged) and has seams, automated tests and (for UI)
 accessibility requirements, or it goes back to `implementation-plan`; the working tree is clean; the stack is up
 (started by the session if it's down) and every test container marked required in `.agents/DOCS-INDEX.md` (Test
 strategies) is green. A red baseline stops the run. The ticket moves to **In progress**.

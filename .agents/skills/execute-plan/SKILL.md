@@ -29,7 +29,7 @@ The plan path (`.aiassistant/plans/<issue>-*.md`). If the user didn't give one, 
 
 ## 0. Preflight
 
-1. Read the plan and `.agents/DOCS-INDEX.md`. If any step is missing seams, automated tests, or (for UI steps) accessibility requirements, stop. Send the user back to `implementation-plan` instead of guessing. The plan must already be on `master`, its plan-only PR merged: if `git fetch origin && git cat-file -e origin/master:<plan path>` fails, stop and finish `implementation-plan`'s hand-off first.
+1. Read the plan and `.agents/DOCS-INDEX.md`. If any step is missing seams, automated tests, or (for UI steps) accessibility requirements, stop. Send the user back to `implementation-plan` instead of guessing. The plan must already be on `master`, its plan PR merged: if `git fetch origin && git cat-file -e origin/master:<plan path>` fails, stop and finish `implementation-plan`'s hand-off first.
 2. The working tree should be clean. If it isn't, ask the user to commit or stash first.
 3. Every test container marked required in `.agents/DOCS-INDEX.md` (Test strategies) is green, with `beacon-backend-dev` up. In a dev worktree slot the user doesn't start the stack from Rider, so if this checkout's stack is down, start it yourself from the checkout root: `.agents/scripts/worktree.sh env`, then `docker compose -f beacon-infra/docker-compose-develop.yml up -d` (see "Starting the stack without Rider" in `docs/worktrees.md`). Wait for the test containers' first run to finish before reading them. `beacon-http-test-dev` often runs before `beacon-backend-dev` is ready and fails every request with "Connection refused": wait for "Now listening on" in the `backend-dev` log, then rerun it with `docker compose -f beacon-infra/docker-compose-develop.yml restart http-test` (`http-tests.md` Steps 1 and 2). Don't rerun it with `up http-test`: that can recreate `backend-dev` and fail the same way. `beacon-playwright` isn't part of `up -d` (it's in the `e2e` profile and runs once): run it after `backend-dev` is ready (`playwright.md`). Read each container with the command doc the table names. If a container still won't start, or is red before any change, stop and tell the user. Don't start on a red baseline. **One exception:** when the plan exists to fix those exact failures and lists them (for example, #117's failing `rules.http` requests). Confirm the red results match the plan's list exactly; any other failure still stops the run.
 4. Move the ticket to **In Progress** (see "Ticket status" below).
@@ -55,7 +55,7 @@ The board is **BEACON** (project #2 for `kyleboehlen`). Its Status options are B
 | Work resumes on the next PR of a multi-PR plan | Back to **In progress** |
 | The last PR merges | **Done**: the PR body says `Closes #<issue>`, so GitHub closes the issue. Check that the board moved it; if not, move it. |
 
-If the plan changes the order or contents of `.aiassistant/plans/roadmap.md` (order only, never status), update it in the **last PR, before it merges**, so the change ships with that PR and nothing is left uncommitted after the merge.
+Which PR ships a change to `.aiassistant/plans/roadmap.md` is in Close-out (section 5).
 
 A parent epic (for example #74) only moves to **In progress** while any child is open. A child's PR never moves its parent to In Testing or Done, and its PR body never says `Closes #<parent>`. GitHub doesn't close a parent when its sub-issues close: when the last child reaches Done, close the parent (`gh issue close <parent-number>`) and check the board moved it to Done; if not, move it.
 
@@ -77,7 +77,7 @@ Plans are split into the smallest possible PRs (the plan's PRs table). The plan 
 1. Wait until the previous PR is merged; Beacon doesn't stack PRs. Then run `git fetch origin` and create the PR's branch yourself from `origin/master` as "Git" in `CLAUDE.md` says, using the branch name in the plan's PRs table. Never `git switch master`: in a dev worktree slot (`docs/worktrees.md`) `master` is checked out in the main checkout, and git refuses to check it out twice.
 2. Run the step loop (section 2.1) for that PR's steps only.
 3. Run the PR review (section 3) and pull request (section 4) for that PR.
-4. Move to the next PR only after the user says this one is merged.
+4. Move to the next PR only after the user says this one is merged, through Close-out (section 5).
 
 Keep each PR as small as the plan says. If a step is growing beyond one behavior or one refactor move, stop and propose splitting it, and the PR too if needed.
 
@@ -161,7 +161,17 @@ If the user answers "make it so" (or "mis"), make that one commit. Continue only
 5. You make the fixes the user approves (test-first), then run a verifier on them. Pause and ask "Can I make this scoped commit?"; then review and stamp again (step 1) and ask "Can I push this branch?".
 6. **CodeRabbit, high-risk PRs only.** CodeRabbit reviews are scarce and never run automatically (`.coderabbit.yaml`). Ask for one only when the plan's PRs table marks this PR **high** risk, or when `beacon-code-review` or the automated review found a blocking issue in one of `implementation-plan`'s risk areas (say which, and ask the user first). Ask after the fixes above are pushed, so it reviews the final version once: comment `@coderabbitai review`, wait for the review to land, then triage and fix as in steps 4 and 5.
 7. Ask before replying to or resolving review threads.
-8. Stop there. **The user merges.** Then return to the PR loop for the next PR.
+8. Stop there. **The user merges.** Then follow Close-out (section 5).
+
+## 5. Close-out (after each merge)
+
+This section is the one place that says what happens after a PR merges, the plan PR included. Other docs point here.
+
+1. **The ticket** moves as "Ticket status" says (after the plan PR it stays in **Ready** until preflight).
+2. **The roadmap:** Prime updates the Lanes section of `.aiassistant/plans/roadmap.md`.
+3. **What comes next:** after the plan PR, the plan's first code PR, with this skill. After a code PR, the plan's next PR, back in the PR loop (section 2) from the new `origin/master`. After the plan's last PR, the lane's next ticket in roadmap.md's Lanes section.
+
+**When roadmap.md changes ship.** A plan that changes roadmap.md (never with status text) commits that change in a PR, before it merges, so nothing is left uncommitted after the merge. A change found while planning ships in the plan PR (so the Plan row may carry a roadmap.md edit), and a change found while executing ships in the plan's last PR.
 
 ## Throughout
 

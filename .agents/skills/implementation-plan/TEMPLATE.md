@@ -27,7 +27,7 @@ Copy this structure into `.aiassistant/plans/<issue>-<short-slug>.md`. Keep ever
 <WCAG 2.1 AA requirements from `.agents/commands/accessibility.md`, per UI element. Required whenever any step touches a `.vue` file.>
 
 ## PRs
-Smallest possible PRs, in merge order. Each one merges to `master` on its own and leaves it green and shippable. The Plan row is always this plan alone (`implementation-plan`, "Hand off"); the code PRs are lettered from A.
+Smallest possible PRs, in merge order. Each one merges to `master` on its own and leaves it green and shippable. The Plan row is this plan (`implementation-plan`, "Hand off"), plus any roadmap.md edit made while planning (`execute-plan`, "Close-out"); the code PRs are lettered from A.
 
 | PR | Steps | Branch | Merges after | Review risk |
 |---|---|---|---|---|
