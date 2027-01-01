@@ -12,11 +12,10 @@ shows its own ports.
 
 ## Checking it
 
-No test container runs these, so run them from the repo root after any change here:
+The mod has no tests. After any change here, run this from the repo root:
 
 ```bash
 claude plugin validate .agents/skills/ports
-claude plugin test .agents/skills/ports
 ```
 
 Then type `/reload-plugins` and `/ports` in a session, and press Esc.
