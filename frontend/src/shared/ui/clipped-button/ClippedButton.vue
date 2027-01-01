@@ -4,8 +4,6 @@ import { UnavailableTooltip } from '@/shared/ui/unavailable-tooltip'
 
 defineOptions({ inheritAttrs: false })
 
-// NOTE: aria labels are not reactive, use multiple buttons with v-if if changing aria labels or types
-// is desired. `v-show` doesn't work on this component, because it has no single root element.
 interface Props {
   unavailable?: boolean
   // Why the player can't use the button yet. Shown in a tooltip while it's unavailable

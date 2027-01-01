@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DOMWrapper, enableAutoUnmount, mount } from '@vue/test-utils'
 import { h } from 'vue'
 import UnavailableTooltip from './UnavailableTooltip.vue'
@@ -37,6 +37,26 @@ describe('UnavailableTooltip', () => {
 
     expect(findPopup().isVisible()).toBe(true)
     expect(findPopup().text()).toBe(reason)
+  })
+
+  it('keeps the reason up after a tap, until a second one', async () => {
+    vi.useFakeTimers()
+    const wrapper = mountAround({ reason })
+    const button = wrapper.get('button')
+    // On a touch screen the pointer enters and leaves before the click arrives
+    const tap = async () => {
+      await button.trigger('pointerenter')
+      await button.trigger('pointerleave')
+      await button.trigger('click')
+      await vi.advanceTimersByTimeAsync(1000)
+    }
+
+    await tap()
+    expect(findPopup().isVisible()).toBe(true)
+
+    await tap()
+    expect(findPopup().isVisible()).toBe(false)
+    vi.useRealTimers()
   })
 
   it.each([undefined, ''])('adds no description and opens no popup when the reason is %j', async (noReason) => {

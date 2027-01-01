@@ -15,7 +15,7 @@ describe('NewScenarioButton', () => {
 
   const mountButton = () => {
     const wrapper = mount(NewScenarioButton, { attachTo: document.body })
-    return { wrapper, button: wrapper.get('#new-scenario-button') }
+    return { wrapper, button: wrapper.get('button') }
   }
 
   it('is unavailable, and says why, until startup finishes', async () => {

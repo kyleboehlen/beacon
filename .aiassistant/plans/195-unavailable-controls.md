@@ -3,8 +3,8 @@
 ## Goal
 A control the player can't use yet stays reachable by keyboard and tells them so. It carries `aria-disabled="true"` instead
 of native `disabled`, so it stays in Tab order and screen readers announce it as unavailable; a click, Enter, Space or a
-form submit on it does nothing; it looks exactly as it does today. When we know why it's unavailable, the shared Tooltip
-says why, on hover and focus, and screen readers read that reason as the control's description. In the tab bar, arrow keys
+form submit on it does nothing; it looks as it does today, except that a rule switch's focus ring isn't faded. When we
+know why it's unavailable, the shared Tooltip says why, on hover, focus and tap, and screen readers read that reason as the control's description. In the tab bar, arrow keys
 move onto unavailable tabs too, without opening them, and Tab always gets back into the tab bar. What "unavailable" does
 to a control is decided in one place, a pair of shared functions, and every control uses them. Beacon gets three shared
 buttons: `ClippedButton` (the console's clipped shape, today's `BasicButton`), `BasicButton` (the plain rounded box the
@@ -86,7 +86,7 @@ econ round buttons use) and `IconButton` (icon-only).
 - Names say what they do: `disabled` becomes `unavailable` on the buttons and on `TabsNav`'s tab objects, and the reason
   is `unavailableReason`. Every caller is renamed in the same step. All refactors ship in PRs A and B, apart from the
   behavior changes.
-- The reason shows only when one is known — sighted users see it on hover and focus (a tap shows it briefly), and the
+- The reason shows only when one is known — sighted users see it on hover and focus, and a tap or click keeps it up (`stays-open-on-click`: without it a tap showed it for about 0.13 seconds), and the
   Tooltip's `aria-describedby` makes screen readers read it.
 - Reasons:
   | Control | Unavailable when | Reason |
@@ -179,7 +179,7 @@ econ round buttons use) and `IconButton` (icon-only).
   - It stays in Tab order, and the focus outline it already has stays visible (WCAG 2.4.7).
   - Click, Enter, Space and form submit do nothing.
   - Its role and accessible name don't change.
-  - The disabled look is unchanged. WCAG 1.4.3 exempts inactive controls from text contrast, so the faded look is allowed.
+  - The disabled look is unchanged, except a rule switch on keyboard focus (step 13). WCAG 1.4.3 exempts inactive controls from text contrast, so the faded look is allowed.
 - **When a reason is known:**
   - The control's accessible description is that reason, through `UnavailableTooltip` and the shared Tooltip.
   - The popup opens on hover and keyboard focus, and Escape closes it (the Tooltip already does this).

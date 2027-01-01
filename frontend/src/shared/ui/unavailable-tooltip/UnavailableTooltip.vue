@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /*
- * Says why the control in its slot can't be used yet, in a Tooltip.
+ * Says why the control in its slot can't be used yet, in a Tooltip. A tap or click keeps the reason up, so touch users
+ * can read it.
  *
  * The slot takes exactly one focusable element. Without a reason, that element gets no popup and no description from it.
  */
@@ -21,7 +22,7 @@ const shownReason = computed<string | undefined>((previous) => props.reason || p
 </script>
 
 <template>
-  <Tooltip :active="Boolean(props.reason)">
+  <Tooltip :active="Boolean(props.reason)" stays-open-on-click>
     <slot />
     <template #content>{{ shownReason }}</template>
   </Tooltip>

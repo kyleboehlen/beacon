@@ -31,11 +31,13 @@
  * generally isn't read, and an extra element can break flex layouts and tab lists. A template can't add them to
  * slotted content either, so `TooltipTrigger` below adds them in a render function.
  *
- * A component that wraps its own element in a Tooltip follows two rules:
- * - Always render the Tooltip, and turn it off with `active`. Switching between wrapping and not wrapping makes Vue
- *   rebuild the element, which drops keyboard focus.
- * - Set `inheritAttrs: false` and bind `$attrs` on the element. The Tooltip has two top-level parts, so Vue drops
- *   attributes it can't place.
+ * A component that wraps its own element in a Tooltip always renders the Tooltip, and turns it off with `active` while
+ * there's nothing to say. Switching between wrapping and not wrapping makes Vue rebuild the element, which drops
+ * keyboard focus.
+ *
+ * The Tooltip has two top-level parts, and so does a component whose root it is. Vue drops attributes it can't place, so
+ * when callers pass attributes meant for the element, that component sets `inheritAttrs: false` and binds `$attrs` on
+ * the element. `v-show` doesn't work on such a component either.
  */
 import {
   cloneVNode,
