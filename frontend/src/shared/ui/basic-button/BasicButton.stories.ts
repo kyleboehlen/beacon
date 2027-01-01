@@ -33,3 +33,14 @@ export const Unavailable: Story = {
     `,
   }),
 }
+
+export const UnavailableWithReason: Story = {
+  render: () => ({
+    components: { BasicButton },
+    template: `
+      <div class="bg-black p-24 flex justify-center">
+        <BasicButton :unavailable="true" unavailable-reason="Start a scenario first">Unavailable</BasicButton>
+      </div>
+    `,
+  }),
+}

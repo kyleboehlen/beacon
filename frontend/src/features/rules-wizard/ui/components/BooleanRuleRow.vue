@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RuleReferenceLink } from '@/shared/ui/rule-reference-link'
-import { camelCaseToProperCaseWithSpaces } from '@/shared/lib/utils/strings'
+import { camelCaseToProperCaseWithSpaces, guardWhenUnavailable, unavailableAttributes } from '@/shared/lib/utils'
 import { RuleKey, useRulesConfigStore } from '@/entities/rules'
 
 const props = defineProps<{
@@ -26,9 +26,9 @@ const willDisableNames = computed(() =>
   conflictInfo.value?.willDisable.map(k => camelCaseToProperCaseWithSpaces(RuleKey[k])) ?? []
 )
 
-const handleToggle = () => {
-  if (!props.enabled || props.locked) return
+const unavailable = computed(() => !props.enabled || props.locked)
 
+const handleToggle = () => {
   // Cascade: emit toggles for all currently-ON incompatible rules first
   for (const key of conflictInfo.value?.willDisable ?? []) {
     emit('toggle', key)
@@ -36,6 +36,8 @@ const handleToggle = () => {
 
   emit('toggle', props.ruleKey)
 }
+
+const toggleWhenAvailable = guardWhenUnavailable(() => unavailable.value, handleToggle)
 </script>
 
 <template>
@@ -45,10 +47,10 @@ const handleToggle = () => {
       'bg-white/10 hover:bg-white/15 border-green-500': props.value && !props.locked,
       'bg-white/10 hover:bg-white/15 border-transparent': !props.value && props.enabled,
       'bg-white/5 border-transparent opacity-50': !props.enabled,
-      'cursor-pointer': props.enabled && !props.locked,
-      'cursor-not-allowed': !props.enabled || props.locked,
+      'cursor-pointer': !unavailable,
+      'cursor-not-allowed': unavailable,
     }"
-    @click="handleToggle"
+    @click="toggleWhenAvailable"
   >
     <div class="flex items-start justify-between gap-4">
       <div class="flex-1">
@@ -78,10 +80,10 @@ const handleToggle = () => {
         :aria-checked="props.value"
         :aria-label="`Toggle ${displayName}`"
         :aria-describedby="`${props.ruleKey}-description`"
-        :disabled="!props.enabled || props.locked"
-        class="shrink-0 mt-1 relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/50 disabled:opacity-50 disabled:cursor-not-allowed"
+        v-bind="unavailableAttributes(unavailable)"
+        class="shrink-0 mt-1 relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black/50 aria-disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:focus-visible:opacity-100"
         :class="props.value ? 'bg-green-600' : 'bg-white/20'"
-        @click.stop="handleToggle"
+        @click.stop="toggleWhenAvailable"
       >
         <span
           class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"

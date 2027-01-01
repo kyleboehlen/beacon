@@ -3,8 +3,8 @@
 ## Goal
 A control the player can't use yet stays reachable by keyboard and tells them so. It carries `aria-disabled="true"` instead
 of native `disabled`, so it stays in Tab order and screen readers announce it as unavailable; a click, Enter, Space or a
-form submit on it does nothing; it looks exactly as it does today. When we know why it's unavailable, the shared Tooltip
-says why, on hover and focus, and screen readers read that reason as the control's description. In the tab bar, arrow keys
+form submit on it does nothing; it looks as it does today, except that keyboard focus un-fades a rule switch and an `IconButton`. When we
+know why it's unavailable, the shared Tooltip says why, on hover, focus and tap, and screen readers read that reason as the control's description. In the tab bar, arrow keys
 move onto unavailable tabs too, without opening them, and Tab always gets back into the tab bar. What "unavailable" does
 to a control is decided in one place, a pair of shared functions, and every control uses them. Beacon gets three shared
 buttons: `ClippedButton` (the console's clipped shape, today's `BasicButton`), `BasicButton` (the plain rounded box the
@@ -86,7 +86,7 @@ econ round buttons use) and `IconButton` (icon-only).
 - Names say what they do: `disabled` becomes `unavailable` on the buttons and on `TabsNav`'s tab objects, and the reason
   is `unavailableReason`. Every caller is renamed in the same step. All refactors ship in PRs A and B, apart from the
   behavior changes.
-- The reason shows only when one is known — sighted users see it on hover and focus (a tap shows it briefly), and the
+- The reason shows only when one is known — sighted users see it on hover and focus, and a tap or click keeps it up (`stays-open-on-click`: without it a tap showed it for about 0.13 seconds), and the
   Tooltip's `aria-describedby` makes screen readers read it.
 - Reasons:
   | Control | Unavailable when | Reason |
@@ -107,8 +107,9 @@ econ round buttons use) and `IconButton` (icon-only).
   only a tab bar does it.
 - Where each behavior is tested: vitest runs in jsdom, which doesn't turn Enter or Space on a `<button>` into a click. So
   vitest tests clicks and the rendered attributes only; real key presses are tested in Playwright (steps 4, 12, 15 and
-  16, and #137 PR D for the wizard). What a screen reader hears is also tested in Playwright, through Chrome's
-  accessibility tree (`toBeDisabled()`, which accepts `aria-disabled`, and `toHaveAccessibleDescription()`), instead of a
+  16, and #137 PR D for the wizard). What a screen reader is told is also tested in Playwright (`toBeDisabled()`, which
+  accepts `aria-disabled`, and `toHaveAccessibleDescription()`). Playwright works both out with its own ARIA code, not
+  Chrome's accessibility tree, so the session also reads Chrome's tree for each control with a reason, instead of a
   manual VoiceOver check: the user has no screen reader. Playwright waits for an element to be enabled before a click
   and counts `aria-disabled` as disabled, so a plain `click()` on an unavailable control waits until it times out.
   `click({ force: true })` fails lint (the e2e config's `playwright/no-force-option` warns, and the push stamp allows no
@@ -170,7 +171,7 @@ econ round buttons use) and `IconButton` (icon-only).
 | `.aiassistant/plans/137-playwright-required.md` (step 13) | Its clicks on the unavailable switch follow that pattern | 12 |
 | `.agents/commands/accessibility.md` (ARIA Attributes, Established Patterns) | The rule switch exception goes; the BooleanRule line adds the unavailable switch | 13 |
 | `.agents/commands/accessibility.md` (ARIA Attributes, Established Patterns) | The tabs exception goes; the TabsNav line: arrow keys reach unavailable tabs without opening them, and the roving tab stop follows focus | 15 |
-| `frontend/src/shared/lib/utils/README.md` (`unavailable.ts`) and the comment on `unavailableAttributes` | "Every shared button" becomes "every control", now that the rule switch and the tabs use the functions too | 15 |
+| `frontend/src/shared/lib/utils/README.md` (`unavailable.ts`) and the comment on `unavailableAttributes` | "Every shared button" becomes "every control", now that the rule switch and the tabs use the functions too | 13 (PR C's review) |
 
 ## Accessibility requirements
 - **Every unavailable control:**
@@ -178,10 +179,10 @@ econ round buttons use) and `IconButton` (icon-only).
   - It stays in Tab order, and the focus outline it already has stays visible (WCAG 2.4.7).
   - Click, Enter, Space and form submit do nothing.
   - Its role and accessible name don't change.
-  - The disabled look is unchanged. WCAG 1.4.3 exempts inactive controls from text contrast, so the faded look is allowed.
+  - The disabled look is unchanged, except a rule switch and an `IconButton` on keyboard focus (step 13 and PR C's review). WCAG 1.4.3 exempts inactive controls from text contrast, so the faded look is allowed.
 - **When a reason is known:**
   - The control's accessible description is that reason, through `UnavailableTooltip` and the shared Tooltip.
-  - The popup opens on hover and keyboard focus, and Escape closes it (the Tooltip already does this).
+  - The popup opens on hover, keyboard focus, tap and click, and Escape closes it (the Tooltip already does this).
   - Its text meets 4.5:1 contrast (the Tooltip's own styles).
   - Focus stays on the control when it becomes available or unavailable.
 - **The shared buttons:**
@@ -556,6 +557,8 @@ In the app this covers Initiate New Scenario, the wizard's Previous button and t
 **Files:**
 - New: `frontend/src/shared/ui/unavailable-tooltip/UnavailableTooltip.vue`, `UnavailableTooltip.spec.ts`, `UnavailableTooltip.stories.ts` and `index.ts`.
 - `ClippedButton.vue`, `ClippedButton.spec.ts` and `ClippedButton.stories.ts`; `BasicButton.vue`, `BasicButton.spec.ts` and `BasicButton.stories.ts`.
+- `frontend/src/shared/ui/step-wizard/StepWizard.spec.ts`: the wrapper gives `ClippedButton` two top-level parts, so the
+  spec clicks and reads the `<button>`s instead of the components.
 - `frontend/src/widgets/dashboard-panel/ui/NewScenarioButton.vue`.
 - New: `frontend/src/widgets/dashboard-panel/ui/NewScenarioButton.spec.ts`.
 - `.agents/commands/accessibility.md` and `frontend/src/shared/ui/tooltip/Tooltip.vue` (header comment only).
@@ -601,7 +604,7 @@ In the app this covers Initiate New Scenario, the wizard's Previous button and t
 **Seams (pre-agreed):**
 - `IconButton` mounted — catches a missing or stale description, and `id` dropped.
 - `DashboardNav` mounted with a game store — catches the reason missing, or staying after a scenario starts.
-- The page through roles in Playwright — catches what Chrome's accessibility tree reports, real key presses and the real Tab order; misses how a particular screen reader phrases it.
+- The page through roles in Playwright — catches what the markup tells a screen reader, real key presses and the real Tab order; misses what Chrome itself exposes (the session reads that) and how a particular screen reader phrases it.
 
 **Automated tests:**
 - `beacon-vitest`:
@@ -632,7 +635,9 @@ In the app this covers Initiate New Scenario, the wizard's Previous button and t
 - `BooleanRuleRow`'s switch gets its unavailable behavior from the shared functions. The switch and its clickable row both go through `guardWhenUnavailable`, and `handleToggle`'s own early return goes, so there's one guard.
 - A switch that's incompatible with a rule that's on, or requires a rule that's off, has `aria-disabled="true"` and no native `disabled`, so it stays in Tab order.
 - A click, Enter or Space doesn't toggle it.
-- It looks the same, through `aria-disabled:` Tailwind variants.
+- It looks the same, through `aria-disabled:` Tailwind variants, except on keyboard focus: the switch drops its own
+  fade (`aria-disabled:focus-visible:opacity-100`), so the focus ring isn't faded twice (the row and the switch) to
+  about 2:1.
 - The rule switch exception leaves `accessibility.md`.
 
 **Files:**
@@ -701,7 +706,7 @@ This is one step on purpose: none of these parts makes a difference a player can
 **Files:**
 - `frontend/src/shared/ui/tabs-nav/TabsNav.vue`, `TabsNav.spec.ts` and `TabsNav.stories.ts`.
 - `frontend/e2e/unavailable-controls.spec.ts` (the `chromium` project already depends on `scenario-started` from step 4).
-- `.agents/commands/accessibility.md`, `frontend/src/shared/lib/utils/README.md` and `unavailable.ts` (comment only).
+- `.agents/commands/accessibility.md`.
 
 **Seams (pre-agreed):**
 - `TabsNav` mounted, with key events and its `update:modelValue` emit — catches skipping, opening an unavailable tab, a lost tab stop and a click opening an unavailable tab; misses real-browser focus.
@@ -725,7 +730,7 @@ This is one step on purpose: none of these parts makes a difference a player can
 
 **Accessibility:** "Tab bar", plus "Every unavailable control" for tabs.
 
-**Docs:** `accessibility.md`: the tabs exception goes, and the TabsNav pattern line describes reaching unavailable tabs and the tab stop following focus. The utils README's `unavailable.ts` section and the comment on `unavailableAttributes` say "every control" instead of "every shared button".
+**Docs:** `accessibility.md`: the tabs exception goes, and the TabsNav pattern line describes reaching unavailable tabs and the tab stop following focus.
 
 **Manual tests (user):** none. Playwright drives the real keyboard, and I take before and after screenshots of the tab bar with an unavailable tab focused and show them.
 
@@ -746,7 +751,7 @@ This is one step on purpose: none of these parts makes a difference a player can
 **Seams (pre-agreed):**
 - `TabsNav` mounted — catches a missing description, a description on an available tab, and the Tooltip breaking `tabRefs` (the Tooltip keeps the caller's `ref`).
 - `DashboardNav` mounted with a game store — catches the wrong reason for the game's state.
-- Playwright — catches what Chrome's accessibility tree reports.
+- Playwright — catches what the markup tells a screen reader; misses what Chrome itself exposes (the session reads that).
 
 **Automated tests:**
 - `beacon-vitest`:
@@ -788,6 +793,7 @@ Whole plan (checked on the last PR):
 - A read-only view of the rules after locking → #122
 - The wizard's button size and the clipped button's styling → #192
 - The wizard's navigation layout → #188
+- `IconButton`'s focus glow is weak (about 2.4:1 at its brightest while unavailable) → #192
 - The dynamic Tailwind classes setup (Tailwind 3 patterns, an unloaded `tailwind.config.js`) and the utils README's Tailwind text → #239
 
 ## Session handoff

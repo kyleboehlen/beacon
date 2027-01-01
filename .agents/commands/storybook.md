@@ -103,7 +103,7 @@ export const Default: Story = {
 Key conventions:
 - Title follows FSD layer path: `Shared/ComponentName`, `Features/FeatureName`
 - Include `tags: ['autodocs']` for automatic documentation
-- Name exports describe the variant: `Default`, `WithProps`, `Disabled`, etc.
+- Name exports describe the variant: `Default`, `WithProps`, `Unavailable`, etc.
 - Use `render()` with template strings for stories that need specific markup
 - Include variants that exercise different props and slot content
 

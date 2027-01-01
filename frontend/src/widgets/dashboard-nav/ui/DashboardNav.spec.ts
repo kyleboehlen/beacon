@@ -60,19 +60,27 @@ describe('DashboardNav', () => {
     })
   })
 
-  it('opens Settings only once a scenario is started', async () => {
-    // `trigger` skips a button that has native `disabled`, so it would pass without the guard
-    const clickSettings = () =>
-      findSettingsButton().element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+  it('says why Settings is unavailable, until a scenario is started', async () => {
+    const descriptionId = findSettingsButton().attributes('aria-describedby')
+    expect(document.getElementById(descriptionId!)?.textContent?.trim()).toBe('Start a scenario first')
 
+    useGameStore().setGame()
+    await wrapper!.vm.$nextTick()
+
+    expect(findSettingsButton().attributes('aria-describedby')).toBeUndefined()
+  })
+
+  it('opens Settings only once a scenario is started', async () => {
     expect(findSettingsButton().attributes('aria-disabled')).toBe('true')
-    clickSettings()
+    expect(findSettingsButton().attributes('disabled')).toBeUndefined()
+    await findSettingsButton().trigger('click')
     expect(wrapper!.emitted('update:modelValue')).toBeUndefined()
 
     useGameStore().setGame()
     await wrapper!.vm.$nextTick()
 
-    clickSettings()
+    expect(findSettingsButton().attributes('aria-disabled')).toBeUndefined()
+    await findSettingsButton().trigger('click')
     expect(wrapper!.emitted('update:modelValue')).toEqual([[PanelKey.Settings]])
   })
 })

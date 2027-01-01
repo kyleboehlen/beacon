@@ -83,6 +83,7 @@ const handleDrawerClosed = () => {
       icon="streamline-sharp:horizontal-toggle-button"
       label="Settings"
       :unavailable="!gameStore.isGameInstantiated"
+      unavailable-reason="Start a scenario first"
       :aria-pressed="props.modelValue === PanelKey.Settings"
       aria-controls="button-game-settings-panel"
       @click="emit('update:modelValue', PanelKey.Settings)"

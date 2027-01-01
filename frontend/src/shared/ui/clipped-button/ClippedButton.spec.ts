@@ -1,8 +1,10 @@
-import { describe, it, expect } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { afterEach, describe, it, expect, vi } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
 import ClippedButton from './ClippedButton.vue'
 
 describe('ClippedButton', () => {
+  enableAutoUnmount(afterEach)
+
   it('renders slot content', () => {
     const wrapper = mount(ClippedButton, {
       slots: {
@@ -13,8 +15,9 @@ describe('ClippedButton', () => {
     expect(wrapper.text()).toBe('Click Me')
   })
 
-  it('applies the native disabled attribute when unavailable', () => {
+  it('stays focusable while unavailable', () => {
     const wrapper = mount(ClippedButton, {
+      attachTo: document.body,
       props: {
         unavailable: true,
       },
@@ -22,8 +25,12 @@ describe('ClippedButton', () => {
         default: 'Button',
       },
     })
+    const button = wrapper.get('button')
 
-    expect(wrapper.attributes('disabled')).toBeDefined()
+    button.element.focus()
+
+    expect(button.attributes('disabled')).toBeUndefined()
+    expect(document.activeElement).toBe(button.element)
   })
 
   it('emits click event when clicked', async () => {
@@ -33,13 +40,13 @@ describe('ClippedButton', () => {
       },
     })
 
-    await wrapper.trigger('click')
+    await wrapper.get('button').trigger('click')
 
     expect(wrapper.emitted('click')).toBeTruthy()
     expect(wrapper.emitted('click')?.[0]).toBeTruthy()
   })
 
-  it('does not emit click event when unavailable', () => {
+  it('does not emit click event when unavailable', async () => {
     const wrapper = mount(ClippedButton, {
       props: {
         unavailable: true,
@@ -49,8 +56,7 @@ describe('ClippedButton', () => {
       },
     })
 
-    // `trigger` skips a button that has native `disabled`, so it would pass without the guard
-    wrapper.element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    await wrapper.get('button').trigger('click')
 
     expect(wrapper.emitted('click')).toBeFalsy()
   })
@@ -62,7 +68,7 @@ describe('ClippedButton', () => {
       },
     })
 
-    expect(wrapper.attributes('type')).toBe('button')
+    expect(wrapper.get('button').attributes('type')).toBe('button')
   })
 
   it('accepts custom type prop', () => {
@@ -75,10 +81,10 @@ describe('ClippedButton', () => {
       },
     })
 
-    expect(wrapper.attributes('type')).toBe('submit')
+    expect(wrapper.get('button').attributes('type')).toBe('submit')
   })
 
-  it('has aria-disabled when unavailable', () => {
+  it('has aria-disabled only while unavailable', async () => {
     const wrapper = mount(ClippedButton, {
       props: {
         unavailable: true,
@@ -88,7 +94,35 @@ describe('ClippedButton', () => {
       },
     })
 
-    expect(wrapper.attributes('aria-disabled')).toBe('true')
+    expect(wrapper.get('button').attributes('aria-disabled')).toBe('true')
+
+    await wrapper.setProps({ unavailable: false })
+
+    expect(wrapper.get('button').attributes('aria-disabled')).toBeUndefined()
+  })
+
+  it.each([
+    { unavailable: false, submits: 1 },
+    { unavailable: true, submits: 0 },
+  ])('submits its form $submits times when unavailable is $unavailable', async ({ unavailable, submits }) => {
+    const form = document.body.appendChild(document.createElement('form'))
+    const onSubmit = vi.fn((event: Event) => event.preventDefault())
+    form.addEventListener('submit', onSubmit)
+    const wrapper = mount(ClippedButton, {
+      attachTo: form,
+      props: {
+        type: 'submit',
+        unavailable,
+      },
+      slots: {
+        default: 'Submit',
+      },
+    })
+
+    await wrapper.get('button').trigger('click')
+
+    expect(onSubmit).toHaveBeenCalledTimes(submits)
+    form.remove()
   })
 
   it('accepts aria-label prop', () => {
@@ -101,7 +135,7 @@ describe('ClippedButton', () => {
       },
     })
 
-    expect(wrapper.attributes('aria-label')).toBe('Close dialog')
+    expect(wrapper.get('button').attributes('aria-label')).toBe('Close dialog')
   })
 
   it('has focus-visible styles', () => {
@@ -111,7 +145,57 @@ describe('ClippedButton', () => {
       },
     })
 
-    expect(wrapper.classes()).toContain('focus-visible:bg-white/20')
-    expect(wrapper.classes()).toContain('focus-visible:border-b-white')
+    expect(wrapper.get('button').classes()).toContain('focus-visible:bg-white/20')
+    expect(wrapper.get('button').classes()).toContain('focus-visible:border-b-white')
+  })
+
+  describe('Unavailable reason', () => {
+    const reason = 'Start a scenario first'
+
+    const mountButton = (props: { unavailable: boolean; unavailableReason?: string }) =>
+      mount(ClippedButton, {
+        attachTo: document.body,
+        props,
+        attrs: { id: 'scan', class: 'w-64' },
+        slots: { default: 'Scan' },
+      })
+
+    // What a screen reader reads as the description
+    const descriptionOf = (button: Element) =>
+      document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent?.trim()
+
+    it('describes the button with the reason while unavailable', () => {
+      const wrapper = mountButton({ unavailable: true, unavailableReason: reason })
+
+      expect(descriptionOf(wrapper.get('button').element)).toBe(reason)
+    })
+
+    it.each([
+      { unavailable: false, unavailableReason: reason },
+      { unavailable: true, unavailableReason: undefined },
+    ])('adds no description when unavailable is $unavailable and the reason is $unavailableReason', (props) => {
+      const wrapper = mountButton(props)
+
+      expect(wrapper.get('button').attributes('aria-describedby')).toBeUndefined()
+    })
+
+    it('keeps focus, and drops the description, when it turns available', async () => {
+      const wrapper = mountButton({ unavailable: true, unavailableReason: reason })
+      const button = wrapper.get('button').element
+      button.focus()
+
+      await wrapper.setProps({ unavailable: false })
+
+      expect(document.activeElement).toBe(button)
+      expect(button.getAttribute('aria-describedby')).toBeNull()
+    })
+
+    it.each([true, false])('keeps the id and class on the button when unavailable is %s', (unavailable) => {
+      const wrapper = mountButton({ unavailable, unavailableReason: reason })
+
+      const button = wrapper.get('button')
+      expect(button.attributes('id')).toBe('scan')
+      expect(button.classes()).toContain('w-64')
+    })
   })
 })

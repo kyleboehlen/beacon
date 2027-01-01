@@ -9,10 +9,11 @@
  *
  * Rule of thumb: don't wrap anything that has its own click action, such as a "Buy" button. There's no hover on a
  * touch screen, so tapping it for the explanation would also buy. Put an `InfoTooltip` beside it instead, or an
- * `InfoRuletip` to explain a rule.
+ * `InfoRuletip` to explain a rule. Wrapping it through `UnavailableTooltip`, with a reason only while it's unavailable,
+ * is fine: an available control then gets no popup.
  *
- * A disabled control is fine to wrap, because clicking it does nothing. Disable it with `aria-disabled`: a native
- * `disabled` button can't take focus, so keyboard users would never see the popup.
+ * An unavailable control is fine to wrap, because clicking it does nothing. It has to stay focusable, or keyboard users
+ * would never see the popup: follow the rule for unavailable controls in `.agents/commands/accessibility.md`.
  *
  * A tap only opens the popup for a moment. Add `stays-open-on-click` when touch users have to be able to read it: a
  * click or tap then keeps it open until a second one, a press elsewhere or Escape.
@@ -22,10 +23,21 @@
  * around it then fades the popup too, which CSS can't undo. So in a faded row, fade the row's other contents, not the
  * whole row.
  *
+ * Set `active` to `false` while there's nothing to say. An inactive Tooltip says nothing: it adds no description, opens
+ * no popup, and closes one that's open.
+ *
  * The trigger needs hover and focus listeners, a ref to position against, and an `aria-describedby` so screen readers
  * read the popup. A wrapper element can't carry these: focus lands on the trigger, so a description on a wrapper
  * generally isn't read, and an extra element can break flex layouts and tab lists. A template can't add them to
  * slotted content either, so `TooltipTrigger` below adds them in a render function.
+ *
+ * A component that wraps its own element in a Tooltip always renders the Tooltip, and turns it off with `active` while
+ * there's nothing to say. Switching between wrapping and not wrapping makes Vue rebuild the element, which drops
+ * keyboard focus.
+ *
+ * The Tooltip has two top-level parts, and so does a component whose root it is. Vue drops attributes it can't place, so
+ * when callers pass attributes meant for the element, that component sets `inheritAttrs: false` and binds `$attrs` on
+ * the element. `v-show` doesn't work on such a component either.
  */
 import {
   cloneVNode,
@@ -52,11 +64,14 @@ const props = withDefaults(
     staysOpenOnClick?: boolean
     // The popup holds links or other controls, so the keyboard has to be able to reach them
     interactive?: boolean
+    // While `false`, there's no popup and the trigger isn't described by it
+    active?: boolean
   }>(),
   {
     preferredPlacement: 'top',
     staysOpenOnClick: false,
     interactive: false,
+    active: true,
   },
 )
 
@@ -97,6 +112,7 @@ const close = () => {
 }
 
 const handlePointerEnter = () => {
+  if (!props.active) return
   cancelClose()
   isHovered = true
   isOpen.value = true
@@ -116,6 +132,7 @@ const handlePointerLeave = () => {
 // the popup open after the pointer leaves. `:focus-visible` is the browser's own test for focus that should be shown,
 // such as focus from the keyboard.
 const handleFocus = (event: FocusEvent) => {
+  if (!props.active) return
   // Leaves a running close timer alone: it still has to record that the pointer left
   isFocused = event.target instanceof Element && event.target.matches(':focus-visible')
   if (isFocused) isOpen.value = true
@@ -146,6 +163,7 @@ const returnFocusFromPopup = () => {
 // By the time a click arrives, hover or focus has usually opened the popup already. So this goes by whether an earlier
 // click pinned it, not by whether it's open, or the first click would close it. Enter and Space on a button click too.
 const handleClick = () => {
+  if (!props.active) return
   if (isPinned) {
     // A mouse press has already moved focus, but a screen reader can click the trigger while focus stays on a link
     returnFocusFromPopup()
@@ -190,6 +208,16 @@ watch(isOpen, (openNow, _previous, onCleanup) => {
   })
 })
 
+// Turning off closes the popup completely. Only hiding it would leave it open, and it would still take Escape.
+watch(
+  () => props.active,
+  (isActive) => {
+    if (isActive) return
+    returnFocusFromPopup()
+    close()
+  },
+)
+
 // A trigger that is removed or replaced never sends the pointerleave or blur that would close the popup
 watch(triggerElement, close)
 onUnmounted(cancelClose)
@@ -231,8 +259,10 @@ const TooltipTrigger: FunctionalComponent = (_props, { slots }) => {
   if (elements.length !== 1) return content
 
   const [trigger] = elements
-  // Cloning replaces an existing `aria-describedby`, so keep the trigger's own description alongside the popup's
-  const describedBy = [trigger.props?.['aria-describedby'], popupId].filter(Boolean).join(' ')
+  // Cloning replaces an existing `aria-describedby`, so keep the trigger's own description alongside the popup's.
+  // `undefined` leaves the attribute off when there's nothing to point at
+  const describedBy =
+    [trigger.props?.['aria-describedby'], props.active && popupId].filter(Boolean).join(' ') || undefined
   // Vnodes shouldn't be changed once created, so props are added to a copy. This copies only the description:
   // the page still gets one element. Listeners are merged, so the trigger's own keep working.
   return cloneVNode(
