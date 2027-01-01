@@ -68,8 +68,8 @@ source of truth. When a stage changes, change its own doc and this summary in th
    - **Docs to update**, in the same step as the code, and any **ADRs**.
 4. **Write the plan** from `TEMPLATE.md` to `.aiassistant/plans/<issue>-<slug>.md`: goal, links, out of scope,
    decisions, docs to update, accessibility requirements, the PRs table, the steps (each readable by a sub-agent with
-   no conversation history), the definition of done, and what's deferred. Which PR ships a roadmap order change is
-   in `execute-plan`'s Close-out.
+   no conversation history), the definition of done, what's deferred, and the session handoff. Which PR ships a
+   roadmap order change is in `execute-plan`'s Close-out.
 5. **Hand off:** the user reviews the plan, which is committed, with no code, on the issue's first PR. That PR is
    reviewed and stamped before its push like any other, and its automated review is triaged the same way. The planned
    issue moves to **Ready**, new issues to **Backlog** with a Phase. What comes after that PR merges is
