@@ -107,8 +107,9 @@ econ round buttons use) and `IconButton` (icon-only).
   only a tab bar does it.
 - Where each behavior is tested: vitest runs in jsdom, which doesn't turn Enter or Space on a `<button>` into a click. So
   vitest tests clicks and the rendered attributes only; real key presses are tested in Playwright (steps 4, 12, 15 and
-  16, and #137 PR D for the wizard). What a screen reader hears is also tested in Playwright, through Chrome's
-  accessibility tree (`toBeDisabled()`, which accepts `aria-disabled`, and `toHaveAccessibleDescription()`), instead of a
+  16, and #137 PR D for the wizard). What a screen reader is told is also tested in Playwright (`toBeDisabled()`, which
+  accepts `aria-disabled`, and `toHaveAccessibleDescription()`). Playwright works both out with its own ARIA code, not
+  Chrome's accessibility tree, so the session also reads Chrome's tree for each control with a reason, instead of a
   manual VoiceOver check: the user has no screen reader. Playwright waits for an element to be enabled before a click
   and counts `aria-disabled` as disabled, so a plain `click()` on an unavailable control waits until it times out.
   `click({ force: true })` fails lint (the e2e config's `playwright/no-force-option` warns, and the push stamp allows no
@@ -603,7 +604,7 @@ In the app this covers Initiate New Scenario, the wizard's Previous button and t
 **Seams (pre-agreed):**
 - `IconButton` mounted — catches a missing or stale description, and `id` dropped.
 - `DashboardNav` mounted with a game store — catches the reason missing, or staying after a scenario starts.
-- The page through roles in Playwright — catches what Chrome's accessibility tree reports, real key presses and the real Tab order; misses how a particular screen reader phrases it.
+- The page through roles in Playwright — catches what the markup tells a screen reader, real key presses and the real Tab order; misses what Chrome itself exposes (the session reads that) and how a particular screen reader phrases it.
 
 **Automated tests:**
 - `beacon-vitest`:
@@ -748,7 +749,7 @@ This is one step on purpose: none of these parts makes a difference a player can
 **Seams (pre-agreed):**
 - `TabsNav` mounted — catches a missing description, a description on an available tab, and the Tooltip breaking `tabRefs` (the Tooltip keeps the caller's `ref`).
 - `DashboardNav` mounted with a game store — catches the wrong reason for the game's state.
-- Playwright — catches what Chrome's accessibility tree reports.
+- Playwright — catches what the markup tells a screen reader; misses what Chrome itself exposes (the session reads that).
 
 **Automated tests:**
 - `beacon-vitest`:

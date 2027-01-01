@@ -59,3 +59,21 @@ export const Unavailable: Story = {
     `,
   }),
 }
+
+export const UnavailableWithReason: Story = {
+  render: () => ({
+    components: { IconButton },
+    template: `
+      <div class="bg-black p-24 flex justify-center">
+        <div class="h-16 flex">
+          <IconButton
+            icon="streamline-sharp:horizontal-toggle-button"
+            label="Settings"
+            :unavailable="true"
+            unavailable-reason="Start a scenario first"
+          />
+        </div>
+      </div>
+    `,
+  }),
+}

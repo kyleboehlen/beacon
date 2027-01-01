@@ -360,7 +360,7 @@ N/A (docs only; the user reviews the diff)
 **Suggested commit message:** #137 Cover the rules wizard by keyboard only
 
 ### Step 13 — Rule relationship in the wizard (PR D)
-**Goal:** switching on one rule of an incompatible pair (replicators and terraformingNebulae, as in `rules.http`) disables the other rule's switch, checked with `toBeDisabled()` (which accepts `aria-disabled`), and the disabled switch is still reachable with Tab, and Space, Enter and a click on it each leave `aria-checked` unchanged (`aria-disabled` announces the state but doesn't block activation, so each path is checked).
+**Goal:** switching on one rule of an incompatible pair (replicators and terraformingNebulae, as in `rules.http`) disables the other rule's switch, checked with `toBeDisabled()` (which accepts `aria-disabled`), and the disabled switch is still reachable with Tab, and Space, Enter and a click on it each leave `aria-checked` unchanged (`aria-disabled` announces the state but doesn't block activation, so each path is checked). The click is sent as `testing-conventions.md` (Playwright → Patterns) says for an unavailable control.
 
 **Files:** `frontend/e2e/rules-wizard.spec.ts`
 

@@ -60,6 +60,16 @@ describe('DashboardNav', () => {
     })
   })
 
+  it('says why Settings is unavailable, until a scenario is started', async () => {
+    const descriptionId = findSettingsButton().attributes('aria-describedby')
+    expect(document.getElementById(descriptionId!)?.textContent?.trim()).toBe('Start a scenario first')
+
+    useGameStore().setGame()
+    await wrapper!.vm.$nextTick()
+
+    expect(findSettingsButton().attributes('aria-describedby')).toBeUndefined()
+  })
+
   it('opens Settings only once a scenario is started', async () => {
     expect(findSettingsButton().attributes('aria-disabled')).toBe('true')
     expect(findSettingsButton().attributes('disabled')).toBeUndefined()
