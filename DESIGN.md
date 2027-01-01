@@ -21,7 +21,7 @@ Each color has a job. A new color, or a new job for one of these, needs the user
 |---|---|---|
 | Black | Space: the background everywhere | The fade above; `black/20` for boxes inside cards; `black/40` behind the top bar |
 | White | Text, lines, controls and the frame. Its strength shows importance | Text: `white` main, `white/70` to `white/90` supporting, `gray-300` and `gray-400` labels. Surfaces: `white/5` card, `white/10` control or selected, `white/15` to `white/20` hover. Lines: `white/10` to `white/20` |
-| Green, yellow, red | Status: good or on, waiting or careful, wrong or unavailable | `400` for text and icons, `500` for lights, borders and tints, `green-600` for completed steps and switches that are on |
+| Green, yellow, red | Status: good or on, waiting or careful, wrong or unavailable | `400` for text and icons, `500` for lights, borders and tints, `green-600` for completed steps and switches that are on, `red-950` for a focused unavailable tab's text, on its white glow |
 | Cyan | Rule references | `cyan-400/70`, `cyan-300` on hover and focus |
 | Player colors | Whose thing it is, always with a name or icon | `red-700`, `green-700`, `yellow-300`, `blue-700`, `white` (`PLAYER_COLORS`) |
 | Everything else | Charts and tech categories only | `tech-level-tree/palette.ts` and the dashboard charts |
@@ -32,7 +32,7 @@ Each color has a job. A new color, or a new job for one of these, needs the user
 
 ## Glow
 
-**In new work, only status lights glow** (`StatusLED`, also used by `SystemStatus`): 10px, in the light's own color at 90%.
+**In new work, only status lights glow** (`StatusLED`, also used by `SystemStatus`): 10px, in the light's own color at 90%. The one approved exception is a focused unavailable tab, in the table below.
 
 These also glow today. They stay until the user approves a change, and aren't findings:
 

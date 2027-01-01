@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, nextTick } from 'vue'
+import { computed, ref, nextTick, toValue } from 'vue'
 import { guardWhenUnavailable, unavailableAttributes } from '@/shared/lib/utils'
 import { UnavailableTooltip } from '@/shared/ui/unavailable-tooltip'
 import type { Tab } from './types'
@@ -34,16 +34,11 @@ const tabStopKey = computed(() => {
   return props.tabs.some(tab => tab.key === key) ? key : props.tabs[0]?.key
 })
 
-const isTabUnavailable = (tab: Tab): boolean => {
-  if (tab.unavailable === undefined) return false
-  return typeof tab.unavailable === 'function' ? tab.unavailable() : tab.unavailable
-}
+const isTabUnavailable = (tab: Tab): boolean => toValue(tab.unavailable) ?? false
 
 // Why the player can't open the tab. An available tab has no reason
-const reasonFor = (tab: Tab): string | undefined => {
-  if (!isTabUnavailable(tab)) return undefined
-  return typeof tab.unavailableReason === 'function' ? tab.unavailableReason() : tab.unavailableReason
-}
+const reasonFor = (tab: Tab): string | undefined =>
+  isTabUnavailable(tab) ? toValue(tab.unavailableReason) : undefined
 
 const handleClick = (event: MouseEvent, tab: Tab) => {
   guardWhenUnavailable(
@@ -53,6 +48,9 @@ const handleClick = (event: MouseEvent, tab: Tab) => {
 }
 
 const handleKeyDown = (event: KeyboardEvent, currentIndex: number) => {
+  // With a modifier these belong to the browser, such as Cmd+Left for Back
+  if (event.altKey || event.ctrlKey || event.metaKey) return
+
   let newIndex = currentIndex
 
   switch (event.key) {
@@ -114,15 +112,13 @@ const handleKeyDown = (event: KeyboardEvent, currentIndex: number) => {
             : [
                 'focus-visible:text-white focus-visible:underline',
                 modelValue === tab.key
-                  ? 'bg-white/10 text-white border-b-2 border-b-white'
-                  : 'bg-transparent text-gray-400 hover:text-gray-200 hover:bg-white/5 border-b-2 border-b-transparent',
+                  ? ['bg-white/10 text-white border-b-2 border-b-white', tab.activeStyles]
+                  : [
+                      'bg-transparent text-gray-400 hover:text-gray-200 hover:bg-white/5 border-b-2 border-b-transparent',
+                      tab.inactiveStyles,
+                    ],
               ],
-          tab.styles || '',
-          !isTabUnavailable(tab) && modelValue === tab.key
-            ? tab.activeStyles || ''
-            : !isTabUnavailable(tab)
-              ? tab.inactiveStyles || ''
-              : '',
+          tab.styles,
         ]"
         :aria-selected="modelValue === tab.key"
         :aria-controls="`tab-panel-${tab.key}`"

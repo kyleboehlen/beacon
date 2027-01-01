@@ -312,6 +312,19 @@ describe('TabsNav', () => {
     expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['tab3'])
   })
 
+  // Such as Cmd+Left, the browser's Back
+  it.each(['altKey', 'ctrlKey', 'metaKey'])('leaves an arrow key held with %s to the browser', (modifier) => {
+    const wrapper = mount(TabsNav, {
+      props: { tabs: defaultTabs, modelValue: 'tab2' },
+    })
+    const event = new KeyboardEvent('keydown', { key: 'ArrowLeft', [modifier]: true, cancelable: true })
+
+    wrapper.findAll('button')[1].element.dispatchEvent(event)
+
+    expect(event.defaultPrevented).toBe(false)
+    expect(wrapper.emitted('update:modelValue')).toBeFalsy()
+  })
+
   describe('Unavailable tabs', () => {
     it('marks unavailable tabs with aria-disabled and never native disabled', () => {
       const tabs: Tab[] = [

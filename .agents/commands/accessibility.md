@@ -102,16 +102,19 @@ Look at existing components for reference patterns:
 - **IconButton** (`frontend/src/shared/ui/icon-button/`): an icon-only `<button>` named by its required `label`, with an
   `aria-hidden` icon; `id`, `class` and `aria-*` land on it, and a white glow shows keyboard focus
 - **Unavailable buttons** (`frontend/src/shared/lib/utils/unavailable.ts`): a button that can be unavailable gets
-  its attributes from `unavailableAttributes` and its click guard from `guardWhenUnavailable`, and has no handling of its own
+  its attributes from `unavailableAttributes` and its click guard from `guardWhenUnavailable`, and has no click handling
+  of its own. A button that acts on anything besides a click checks for itself, as `TabsNav` does before an arrow key
+  opens a tab
 - **SideDrawer** (`frontend/src/shared/ui/side-drawer/`): dialog semantics, focus trap, Escape (nested Escape above), a
   visible close button for touch and screen reader users, focus return to the opener; the opener (`DashboardNav`)
   carries `aria-haspopup="dialog"`, `aria-expanded`, and `aria-controls` only while the drawer exists
 - **Tooltip** (`frontend/src/shared/ui/tooltip/`): opens on hover and keyboard focus, `aria-describedby`, links inside
   the popup reachable by Tab when it's `interactive`, closes on Escape before the drawer it's in (nested Escape above).
   While `active` is `false` it says nothing: no popup and no description, and an open popup closes.
-  Unavailable controls that show a reason are wrapped through `UnavailableTooltip`, which keeps it up after a tap or
-  click, until focus moves on to another control. The top of `Tooltip.vue` says what it may wrap and how to make it work
-  by touch
+  A popup with `stays-open-on-click` (info popups, and unavailable controls' reasons) stays up after a tap or click,
+  until focus moves on to another control. Unavailable controls that show a reason are wrapped through
+  `UnavailableTooltip`, which turns that on. The top of `Tooltip.vue` says what it may wrap and how to make it work by
+  touch
 - **BooleanRule** (`frontend/src/features/rules-wizard/ui/components/`): `role="switch"`, aria-checked, aria-label,
   described by its rule's text; while unavailable the switch stays focusable, and a click on it or its row does nothing
 - **SystemStatus** (`frontend/src/shared/ui/system-status/`): `role="status"`, aria-live

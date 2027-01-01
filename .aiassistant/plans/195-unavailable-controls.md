@@ -47,7 +47,8 @@ econ round buttons use) and `IconButton` (icon-only).
 
   Enter and Space need no handler of their own: on a `<button>`, the browser turns them into a click, which the guard
   catches. `ClippedButton`, `BasicButton`, `IconButton`, the rule switch and `TabsNav`'s tabs use them. `TabsNav`'s own
-  early return in `selectTab` goes in step 15, so there's one guard.
+  early return in `selectTab` goes in step 15, so there's one click guard; the arrow keys check availability separately,
+  before they open a tab.
 - **Three shared buttons**, each with one look and the same unavailable interface (`unavailable`, `unavailableReason`):
   - `ClippedButton` (`frontend/src/shared/ui/clipped-button/`) is today's `BasicButton`, renamed: clipped corners, the
     console's main actions (Initiate New Scenario, the wizard's Previous, Next and Finish).
@@ -179,6 +180,7 @@ econ round buttons use) and `IconButton` (icon-only).
 | `.agents/commands/accessibility.md` (ARIA Attributes, Established Patterns) | The tabs exception goes; the TabsNav line: arrow keys reach unavailable tabs without opening them, and the roving tab stop follows focus | 15 |
 | `DESIGN.md` (Glow) | The glow on a focused unavailable tab is listed among the glows that stay | 15 |
 | `frontend/src/shared/lib/utils/README.md` (`unavailable.ts`) and the comment on `unavailableAttributes` | "Every shared button" becomes "every control", now that the rule switch and the tabs use the functions too | 13 (PR C's review) |
+| `frontend/src/shared/ui/tooltip/Tooltip.vue` (header comment) and `.agents/commands/accessibility.md` (Established Patterns, Tooltip) | A popup kept up by a click also closes when focus moves on to another control | 16 (the popup fix) |
 
 ## Accessibility requirements
 - **Every unavailable control:**
