@@ -211,6 +211,20 @@ describe('TabsNav', () => {
     expect(buttons[2].attributes('tabindex')).toBe('-1')
   })
 
+  it('gives the first tab the only tab stop once no tab is open', async () => {
+    const wrapper = mount(TabsNav, {
+      props: {
+        tabs: defaultTabs,
+        modelValue: 'tab2',
+      },
+    })
+
+    await wrapper.setProps({ modelValue: 'settings' })
+
+    const tabIndexes = wrapper.findAll('button').map((button) => button.attributes('tabindex'))
+    expect(tabIndexes).toEqual(['0', '-1', '-1'])
+  })
+
   it('navigates to next tab with ArrowRight key', async () => {
     const wrapper = mount(TabsNav, {
       props: {

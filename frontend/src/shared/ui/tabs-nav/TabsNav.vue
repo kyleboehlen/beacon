@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, nextTick } from 'vue'
+import { computed, ref, nextTick } from 'vue'
 import type { Tab } from './types'
 
 const props = defineProps<{
@@ -21,6 +21,11 @@ const emit = defineEmits<{
 }>()
 
 const tabRefs = ref<Record<string, HTMLButtonElement>>({})
+
+// The one tab that Tab lands on. With no tab open it's the first, so Tab still reaches the tab bar
+const tabStopKey = computed(() =>
+  props.tabs.some(tab => tab.key === props.modelValue) ? props.modelValue : props.tabs[0]?.key,
+)
 
 const isTabUnavailable = (tab: Tab): boolean => {
   if (tab.unavailable === undefined) return false
@@ -95,7 +100,7 @@ const handleKeyDown = (event: KeyboardEvent, currentIndex: number) => {
       :id="`tab-${tab.key}`"
       type="button"
       :disabled="isTabUnavailable(tab)"
-      :tabindex="modelValue === tab.key ? 0 : -1"
+      :tabindex="tab.key === tabStopKey ? 0 : -1"
       :class="[
         'relative flex-1 py-4 px-6 text-lg font-medium text-center transition-all duration-200',
         'focus:z-10 focus:outline-hidden focus-visible:text-white focus-visible:underline',
