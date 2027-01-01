@@ -143,6 +143,7 @@ econ round buttons use) and `IconButton` (icon-only).
 | `.agents/commands/accessibility.md` (scope example, Established Patterns) | `shared/ui/basic-button` and `BasicButton` become `shared/ui/clipped-button` and `ClippedButton` | 1 |
 | `.agents/commands/fsd.md` (Barrel Exports) and `.agents/commands/storybook.md` (Coverage Analysis, steps 1 and 2) | Their `basic-button` example paths become `clipped-button`, and storybook.md's `BasicButton` example file names become `ClippedButton` | 1 |
 | `DESIGN.md` | `BasicButton` becomes `ClippedButton` wherever it names the clipped button | 1 |
+| `.agents/commands/fsd.md` (Barrel Exports) | A type a `shared/ui` component's callers need lives in a `types.ts` next to it, re-exported by the barrel (PR A's review) | 3 |
 | `.agents/commands/accessibility.md` (Keyboard) | "Custom components handle Enter and Space for activation" covers only controls that aren't `<button>`s; a `<button>` gets both from the browser | 4 |
 | `.aiassistant/rules/testing-conventions.md` (Playwright, File Naming) | Setup projects are `<stage>.setup.ts`, in `e2e/` next to the `<page-or-flow>.spec.ts` files, not in `e2e/stories/`; the state they save lives in `frontend/e2e/.auth/`, gitignored | 4 |
 | `.aiassistant/rules/testing-conventions.md` (Playwright → Patterns) | The existing setup-project line is reworded, not added to: a later flow lists the stage's project in `dependencies`, which orders the runs (and skips the flow if the stage fails) but passes no state, and loads the saved state itself with `test.use({ storageState })` inside its own `describe`, so the file's other tests start fresh | 4 |
@@ -265,10 +266,13 @@ Smallest possible commits: one behavior or one refactor move per step. PRs A and
 
 ### Step 3 — Rename the tab's `disabled` to `unavailable` (PR A)
 **Goal:** `TabsNav`'s tab objects call the field `unavailable`, and `DashboardNav` passes it by that name. `Tab` is exported from the `tabs-nav` barrel (as `toast` exports `Toast`), and every tab array is typed `Tab[]`. Nothing changes for players.
+PR A's review added to this step: `Tab` lives in `tabs-nav/types.ts` and takes its key type (`Tab<Key>`), the dashboard's panels get a `PanelKey` enum that `DashboardNav` and `DashboardPage` use instead of strings, and `StepWizard`'s `Step` moves to `step-wizard/types.ts` the same way. `TabsNav` itself stays non-generic, because Storybook's `Meta` can't type a generic component.
 
 **Files:**
-- `frontend/src/shared/ui/tabs-nav/TabsNav.vue`, `TabsNav.spec.ts`, `TabsNav.stories.ts` and `index.ts`.
-- `frontend/src/widgets/dashboard-nav/ui/DashboardNav.vue`.
+- `frontend/src/shared/ui/tabs-nav/TabsNav.vue`, `TabsNav.spec.ts`, `TabsNav.stories.ts`, `index.ts` and `types.ts` (new).
+- `frontend/src/widgets/dashboard-nav/ui/DashboardNav.vue`, `DashboardNav.spec.ts`, `index.ts` and `models/types.ts` (new).
+- `frontend/src/pages/dashboard-page/ui/DashboardPage.vue`.
+- `frontend/src/shared/ui/step-wizard/StepWizard.vue`, `index.ts` and `types.ts` (new).
 
 **Seams (pre-agreed):**
 - `TabsNav`'s `Tab` type, on arrays typed `Tab[]` — catches a caller still using `disabled` (`vue-tsc`); misses an untyped array, because TypeScript checks extra keys only on a fresh object literal, so `DashboardNav`'s, the spec's and the story's arrays are typed.
@@ -283,7 +287,7 @@ Smallest possible commits: one behavior or one refactor move per step. PRs A and
 
 **Accessibility:** none new.
 
-**Docs:** N/A
+**Docs:** `fsd.md` (Barrel Exports): a type a `shared/ui` component's callers need lives in its `types.ts`, re-exported by the barrel (PR A's review).
 
 **Manual tests (user):** none.
 
@@ -704,7 +708,7 @@ This is one step on purpose: none of these parts makes a difference a player can
   - A click on an unavailable tab emits nothing.
   - Blur and refocus brings the tab stop back to the open tab.
   - Unavailable tabs have `aria-disabled="true"` and no `disabled`. Available tabs have no `aria-disabled`.
-  - The five "skips unavailable tabs" tests, the `disabled === ''` assertions, and the `aria-disabled` `'false'` assertions at `TabsNav.spec.ts:344` and `:346` are inverted.
+  - The five "skips unavailable tabs" tests, the `disabled === ''` assertions, and the `aria-disabled` `'false'` assertions at `TabsNav.spec.ts:345` and `:347` are inverted.
 - Storybook: the TabsNav story with unavailable tabs passes the a11y addon.
 - `beacon-xunit`: N/A
 - `beacon-http-test-dev`: N/A
@@ -780,8 +784,9 @@ Whole plan (checked on the last PR):
 - The dynamic Tailwind classes setup (Tailwind 3 patterns, an unloaded `tailwind.config.js`) and the utils README's Tailwind text → #239
 
 ## Session handoff
-- **PR:** A, branch `195-unavailable-controls-a`, no PR opened yet. It already holds f4c7140 (the roadmap gets #239), unpushed.
+- **PR:** A, branch `195-unavailable-controls-a`, PR 243 (https://github.com/kyleboehlen/beacon/pull/243). It also holds f4c7140 (the roadmap gets #239).
 - **Step in progress:** none; PR A's steps 1–4 are all committed (step 4 as 18a499c, step 3 7d41bf0, step 2 38f605b, step 1 62629fa, lookahead brief fix 48d0d99, roadmap f4c7140). `origin/master` moved (PR #240, #235) with no overlapping files; the branch merges cleanly, so it isn't merged in. Step 5's lookahead waits for PR B, as its drift check.
-- **Next action:** PR A's review fixes are made, uncommitted (vitest 411, `vue-tsc` 0, lint clean, Playwright 9). Triage: fixed S2 (a `PanelKey` enum in `widgets/dashboard-nav/models/types.ts`, `Tab<Key>`; `TabsNav` itself stays non-generic because Storybook's `Meta` can't take a generic component), S3 (comments point to `testing-conventions.md`), S6 (`isStartingUp`), step 15's test name, D-b1 (`Tab` in `tabs-nav/types.ts`, recorded in `fsd.md`), D-b3 (`dependencies` wording), D-c1 (#137's stage is `rules-locked`; #114's step updated too). Waived S1 (step 9), S4 (step 9), S5 (step 15). The focus-indicator note went on #192. After the commit: confirm xunit and HTTP, `push-ready.sh`, push and open the PR.
-- **Waiting on the user:** the review-fix commit approval; an answer on the `../models/types` import style (kept relative unless they prefer the `@/` alias).
+- **PR A's own review (`beacon-code-review`)** is done, and its fixes are committed as 273d161. Triage: fixed S2 (a `PanelKey` enum in `widgets/dashboard-nav/models/types.ts`, `Tab<Key>`; `TabsNav` itself stays non-generic because Storybook's `Meta` can't take a generic component), S3 (comments point to `testing-conventions.md`), S6 (`isStartingUp`), step 15's test name, D-b1 (`Tab` in `tabs-nav/types.ts`, recorded in `fsd.md`), D-b3 (`dependencies` wording), D-c1 (#137's stage is `rules-locked`; #114's step updated too). Waived S1 (step 9), S4 (step 9), S5 (step 15). The focus-indicator note went on #192. After the commit: confirm xunit and HTTP, `push-ready.sh`, push and open the PR.
+- **PR A is open** as PR 243 (pushed at 273d161; #195 is In Testing). Kilo's review left 4 suggestions, and the user approved fixing all four: the `PanelKey` comment, `Step` moved to `step-wizard/types.ts`, step 3's Goal/Files plus an `fsd.md` Docs row, and step 15's spec lines (`:345`/`:347`). They're made and uncommitted. The verifier says ready (vitest 411, `vue-tsc` 0, xunit 37, HTTP 24/0, Playwright 9, lint clean), and its one note is fixed (step 3's Docs line names `fsd.md`).
+- **Waiting on the user:** the commit approval for the Kilo fixes; then review again, stamp, push. Reply to and resolve Kilo's threads only if the user asks. The `../models/types` import stays relative unless they prefer the `@/` alias.
 - **Decisions since the plan:** #195 was reopened and moved to In progress (it had been closed by hand). The execute-plan lookahead brief fix ships in PR A. Step 2's seam was reworded with the user's agreement: `vue-tsc` doesn't catch a leftover `disabled`, so the StepWizard spec and a search do; steps 5–8 make no such claim. Step 3 was changed with the user's agreement: `Tab` is exported from the `tabs-nav` barrel and every tab array is typed `Tab[]`, because `vue-tsc` checks extra keys only on a typed fresh literal. Step 4 was changed with the user's agreement: it adds the `e2e/.auth/` gitignore (it didn't exist, so #137 step 10 drops it), lints `*.setup.ts` and keeps Vite from watching `e2e/.auth/`, focuses Initiate New Scenario instead of tabbing to it, and claims only Enter in a real browser.

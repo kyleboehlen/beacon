@@ -2,11 +2,7 @@
 import { ref, computed } from 'vue'
 import { Icon } from '@iconify/vue'
 import { ClippedButton } from '@/shared/ui/clipped-button'
-
-export interface Step {
-  id: string
-  label: string
-}
+import type { Step } from './types'
 
 const props = defineProps<{
   steps: Step[]
