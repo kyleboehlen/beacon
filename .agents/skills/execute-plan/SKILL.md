@@ -1,6 +1,6 @@
 ---
 name: execute-plan
-description: Execute a plan written by implementation-plan, one step at a time. You implement each step test-first in the main thread while a lookahead sub-agent prepares the next step, then a fresh verifier sub-agent reviews the step and checks the containers; the session runs each step's real-use checks, and the user runs any manual tests and approves each step's commit. Ends with an architecture scan, code review, PR and review triage (CodeRabbit on high-risk PRs only). Use when the user wants to execute or implement a plan file.
+description: Execute a plan written by implementation-plan, one step at a time. You implement each step test-first in the main thread while a lookahead sub-agent prepares the next step, then a fresh verifier sub-agent reviews the step while another checks the test containers; the session runs each step's real-use checks, and the user runs any manual tests and approves each step's commit. Ends with an architecture scan, code review, PR and review triage (CodeRabbit on high-risk PRs only). Use when the user wants to execute or implement a plan file.
 disable-model-invocation: true
 ---
 
@@ -9,9 +9,10 @@ disable-model-invocation: true
 **You implement every step yourself, in the main thread**, so the user sees and approves each change in the IDE, can redirect you mid-step, and nothing the user decided gets lost in a handoff. Sub-agents do only the work that benefits from a fresh, unbiased context:
 
 - **Lookahead** (one step ahead): proposed tests, a suggested diff, and drift notes for the next step.
-- **Verifier** (after each step): independent review of the step and of the containers.
+- **Test containers** (after each step): runs every required test container and reports each result.
+- **Verifier** (after each step): independent review of the step.
 
-Every sub-agent starts with a fresh context window and gets everything it needs in its prompt, including: never modify repo files outside `.scratch/`, and never run git commands that change state. The lookahead writes its proposals under `.scratch/plans/<issue>/` by whatever means is quickest (shell, scripts or Write). Those are scratch proposals the user doesn't review there, so they shouldn't produce IDE diffs. The verifier writes nothing.
+Every sub-agent starts with a fresh context window and gets everything it needs in its prompt, including: never modify repo files outside `.scratch/`, and never run git commands that change state. The lookahead writes its proposals under `.scratch/plans/<issue>/` by whatever means is quickest (shell, scripts or Write). Those are scratch proposals the user doesn't review there, so they shouldn't produce IDE diffs. The verifier and the test-container sub-agent write nothing.
 
 **You** make every real change to repo files with the Edit/Write tools (never python, sed, shell redirection or scripts), so the user sees each change exactly once, as an IDE diff. Commit or push only with the user's codeword, "make it so" (see "Git" in `CLAUDE.md`). Never merge.
 
@@ -106,7 +107,8 @@ Implement step N test-first, following `.agents/skills/tdd/SKILL.md` including i
 
 ### 2b. Lookahead (step N+1), in parallel with 2a
 
-Spawn a fresh sub-agent **when you start step N**, in the background, with:
+Spawn a fresh sub-agent **when you start step N**, in the background, with the model and effort of row 2
+(Lookahead) in `.agents/MODELS.md`. It gets:
 
 - The plan path and the full text of step N+1 (skip this if N is the PR's last step).
 - The brief:
@@ -126,18 +128,36 @@ Proposed tests stay in `.scratch/` so the watch-mode containers don't run them e
 
 When step N is implemented, send the lookahead agent your actual diff (`git diff`). Ask it to update all three outputs for anything step N changed. Use SendMessage so it keeps its context.
 
-### 2d. Verifier (step N)
+### 2d. Verifier and test containers (step N)
 
-Spawn a fresh verifier sub-agent. It gets **only** the plan path, the full text of step N, the plan's Decisions and Docs to update sections, the step's diff (`git diff` plus untracked files), and `.agents/DOCS-INDEX.md`. It gets none of the conversation, so our reasoning doesn't bias it. The brief:
+Spawn two fresh sub-agents together, each with the model and effort of its row in `.agents/MODELS.md`: a
+**verifier** (row 4, Step verifier) and a **test-container sub-agent** (row 3, Test containers). Whenever the verifier
+runs again, so does the other.
 
-> You are the independent verifier for step N. Don't modify any files.
-> 1. **Containers:** check every test container marked required in `.agents/DOCS-INDEX.md` (Test strategies) yourself, with the command doc the table names. `beacon-playwright` runs once, so run it again for this step, whatever files the step changed, rather than reading an earlier run. Report each one's result. Expected failures are only those step N's text says remain.
-> 2. **Review:** follow `.agents/skills/beacon-code-review/SKILL.md` with the step's diff as the change and step N's text as the spec: Standards, Spec, Docs, and Accessibility (only when `.vue` files changed). Run the axes yourself rather than spawning more sub-agents.
-> 3. **Tests:** check each new or changed test against the anti-patterns in `.agents/skills/tdd/SKILL.md`: tautological expected values, tests tied to implementation details, mocks that drift from reality, and tests at seams step N doesn't list.
-> 4. **Verdict:** either **ready for commit**, or a numbered list of findings to fix first. Each finding gets a file:line, the rule or spec line it breaks, and whether it's **blocking**. Flag separately anything suggesting the **plan itself** is wrong. Under 400 words.
+The verifier gets **only** the plan path, the full text of step N, the plan's Decisions and Docs to update sections, the step's diff (`git diff` plus untracked files), and `.agents/DOCS-INDEX.md`. It gets none of the conversation, so our reasoning doesn't bias it. Its brief:
+
+> You are the independent verifier for step N. Don't modify any files, and don't run the test containers: another
+> sub-agent does.
+> 1. **Review:** follow `.agents/skills/beacon-code-review/SKILL.md` with the step's diff as the change and step N's text as the spec: Standards, Spec, Docs, and Accessibility (only when `.vue` files changed). Run the axes yourself rather than spawning more sub-agents.
+> 2. **Tests:** check each new or changed test against the anti-patterns in `.agents/skills/tdd/SKILL.md`: tautological expected values, tests tied to implementation details, mocks that drift from reality, and tests at seams step N doesn't list.
+> 3. **Verdict:** either **ready for commit**, or a numbered list of findings to fix first. Each finding gets a file:line, the rule or spec line it breaks, and whether it's **blocking**. Flag separately anything suggesting the **plan itself** is wrong. Under 400 words.
+
+The test-container sub-agent gets the full text of step N and `.agents/DOCS-INDEX.md`. Its brief:
+
+> You check the test containers for step N. Don't modify any files.
+> - Check every test container marked required in `.agents/DOCS-INDEX.md` (Test strategies), with the command doc the
+>   table names. Run and read all the tests, and no more: skip the doc's scope question, coverage and new tests.
+> - `beacon-playwright` runs once, so run it again, whatever files changed, rather than reading an earlier run.
+> - Report each container's result, with any failing tests. Expected failures are only those step N's text says
+>   remain.
+> - If a container needs the user first (such as a backend rebuild in Rider), report it as not checked, and why.
+
+With no step (review fixes and section 3), it gets no step text, and no failure is expected.
 
 Then:
-- Fix the verifier's blocking findings yourself, test-first where behavior changes, and re-run the verifier if the fixes were more than trivial.
+- Fix the verifier's blocking findings and any unexpected red container yourself, test-first where behavior changes.
+  Run both again if you fixed a red container or the fixes were more than trivial. A container not checked isn't
+  green: sort out what it needs, then run the test-container sub-agent again.
 - Findings that are really separate problems become tickets (ask first), not fixes in this step.
 - If the verifier says the plan is wrong, bring that to the user before fixing anything.
 - If running `beacon-playwright` after every step gets slow enough to hold steps up, offer the user a ticket to revisit it. Don't skip it or keep a list of files that trigger it.
@@ -147,7 +167,8 @@ Then:
 Present, then **stop and wait**:
 
 - What step N changed (`git diff --stat`) and which tests were added, per container
-- The verifier's verdict and container results, plus what you fixed in response
+- The verifier's verdict and each container's result, plus what you fixed in response. The step is ready for commit
+  only when the verifier says so and every container is green, apart from failures step N says remain.
 - Docs updated
 - **Real-use checks**: each one you ran, and what it showed
 - **Manual tests**: the Do → Expect list for the user to run now, only what a session can't do
@@ -157,7 +178,7 @@ Present, then **stop and wait**:
 
 If the user answers "make it so" (or "mis"), make that one commit. Continue only when step N is committed (by you or the user) and the user has reported manual test results, if the step had any.
 
-- A failed manual test becomes a new red test where a container can catch it. You fix it, the verifier runs again, then you pause again.
+- A failed manual test becomes a new red test where a container can catch it. You fix it, 2d's two sub-agents run again, then you pause again.
 - Confirm with `git status` that step N's changes are committed before continuing.
 - If `drift.md` has a **blocking** item, settle it with the user before step N+1. If the plan must change, show the edit and make it only after the user agrees.
 
@@ -168,7 +189,7 @@ If the user answers "make it so" (or "mis"), make that one commit. Continue only
 3. **Triage review findings with the user:** fix now, new issue, or waived. You make the fixes yourself (test-first), then pause after each batch, ending with "Can I make this scoped commit?".
 
    A finding that shows the plan is wrong, stale or missing something is triaged like any other, but is never waived (or marked **won't fix**) because the plan says otherwise. If the user accepts it, fix the plan file in the same PR, and the code follows the plan.
-4. **Definition of done:** go through the plan's per-PR checklist (and, on the last PR, the whole-plan checklist) item by item. Every required test container (`.agents/DOCS-INDEX.md`, Test strategies) green, with `beacon-playwright` run against the code as committed.
+4. **Definition of done:** go through the plan's per-PR checklist (and, on the last PR, the whole-plan checklist) item by item. Every required test container (`.agents/DOCS-INDEX.md`, Test strategies) green, with `beacon-playwright` run against the code as committed. A fresh test-container sub-agent (2d) checks them.
 
 ## 4. Pull request (every PR)
 
@@ -176,7 +197,7 @@ If the user answers "make it so" (or "mis"), make that one commit. Continue only
 2. If the branch has no PR, offer to open one with `gh pr create`: title, link to the issue and plan, summary of steps, the real-use checks run, and the manual tests run. Use `Part of #<issue>` on every PR except the plan's last one, which says `Closes #<issue>`. No attribution lines. Then update the ticket status (see "Ticket status").
 3. Wait for the automated PR review (`REVIEW.md`; it runs on its own when the PR opens and on each push). Read its comments and check (`gh pr view <number> --comments`, `gh pr checks <number>` and `gh api repos/kyleboehlen/beacon/pulls/<number>/comments`). Don't poll in a tight loop. If it didn't run (for example the check says it's out of credits), tell the user and pause. If its check failed without leaving a review, follow "When a review fails" in `REVIEW.md`.
 4. **Triage first. Don't fix anything yet.** Present a table of every review comment: file:line, its point, and your recommendation (**fix**, **won't fix** with a reason, **question**, or **already handled**). The user decides each one. A finding that shows the plan is wrong, stale or missing something follows section 3 step 3's rule.
-5. You make the fixes the user approves (test-first), then run a verifier on them. Pause and ask "Can I make this scoped commit?"; then review and stamp again (step 1) and ask "Can I push this branch?".
+5. You make the fixes the user approves (test-first), then run 2d's two sub-agents on them. Pause and ask "Can I make this scoped commit?"; then review and stamp again (step 1) and ask "Can I push this branch?".
 6. **CodeRabbit, high-risk PRs only.** CodeRabbit reviews are scarce and never run automatically (`.coderabbit.yaml`). Ask for one only when the plan's PRs table marks this PR **high** risk, or when `beacon-code-review` or the automated review found a blocking issue in one of `implementation-plan`'s risk areas (say which, and ask the user first). Ask after the fixes above are pushed, so it reviews the final version once: comment `@coderabbitai review`, wait for the review to land, then triage and fix as in steps 4 and 5.
 7. Ask before replying to or resolving review threads.
 8. Stop there. **The user merges.** Then follow Close-out (section 5).
@@ -212,4 +233,4 @@ A lane's ticket is one that a slot's bullet in roadmap.md's Lanes section lists,
 ## Throughout
 
 - If the user says "wait what" or seems lost, call the Skill tool with "wait-what".
-- Keep the user's attention on decisions and manual tests. Facts you can look up yourself (or with a sub-agent), you look up.
+- Keep the user's attention on decisions and manual tests. Facts you can look up yourself (or with a sub-agent, on row 10 (Fact-finder) of `.agents/MODELS.md`), you look up.

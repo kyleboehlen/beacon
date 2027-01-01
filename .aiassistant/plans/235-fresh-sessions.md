@@ -68,7 +68,7 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
   | 7 | Spec check | `beacon-code-review` | Opus | medium |
   | 8 | Accessibility check (only for `.vue` changes) | `beacon-code-review` | Sonnet | high |
   | 9 | Plan writer, a new sub-agent that writes the plan file after grilling | `implementation-plan` | Opus | xhigh (the user's "very high") |
-  | 10 | Fact-finder during grilling | `grilling` | Sonnet | medium |
+  | 10 | Fact-finder | `grilling`, `execute-plan` | Sonnet | medium |
   | 11 | Codebase walker | `improve-codebase-architecture` | Opus | medium |
   | 12 | Design-it-twice designers | `codebase-design` | Opus | medium |
   | 13 | DOCS-INDEX commands when the user types them (`.agents/commands/`) | `beacon-command` | the main thread's (row 1) | — |
@@ -76,6 +76,7 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
   - **One table to tune:** in the repo the table lives in `.agents/MODELS.md` (step 19), listed in DOCS-INDEX, so the user tunes every role in one place (user, 2026-12-31). It replaces the earlier choice that each skill names its own roles. Each skill's sub-agent brief points to its row by number and role and names no model itself. This plan's table records the values chosen; `MODELS.md` is the source once it exists.
   - **Row 1** is set in `.claude/settings.json`, which can't point to a file. `MODELS.md`'s row 1 says so, and a change edits both.
   - **Row 13:** the commands in `.agents/commands/` ask the user for scope first, and a sub-agent can't ask the user anything, so they run in the main thread when typed. When a skill runs one as a sub-agent and picks its scope, it uses that skill's row: the container commands use row 3, and `accessibility.md` uses row 8.
+  - **Rows that cover more** (user, 2026-12-31, found at step 19): row 10 is every fact-finding sub-agent, the one `execute-plan` allows included, and any sub-agent with no row, such as the optional agents `AGENTS.md` names, runs on row 1's.
   - The Agent tool takes `model` and `effort` per sub-agent, and allows `effort` when a skill asks for it. When the verifier runs the review checks itself (a single step's diff), they run at the verifier's model and effort (row 4).
   - The plan writer: grilling stays in the main thread, because the user answers there. Once it's done, a fresh sub-agent writes the plan file from the skeleton plan (step 10) and the issue, at the effort the user chose for planning, while the main thread stays on its own setting. It writes only the plan file, with the Edit and Write tools, so the user sees it as an IDE diff. Anything grilling didn't settle comes back as a question for the user; it never decides. The session makes any roadmap.md edit, and every later fix to the plan (review rounds) itself.
   - The main thread is the session, so no skill can set it. At the user's request it was set in PR A to Opus medium, and changed in PR B, when the table was revised, to `"model": "sonnet"` and `"effortLevel": "high"` (both keys in Claude Code's settings schema). Project settings override a user's top-level ones, but a per-model `effortLevel` in a user's own `~/.claude/settings.json` (which `/effort` saves) may still win; that's the user's own file to change. The user's file has per-model entries only for Opus, so Sonnet takes the project's high.
@@ -142,13 +143,15 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
 | `.agents/DOCS-INDEX.md` | Lists `MODELS.md` in the Rules table | 19 |
 | `WORKFLOW.md` | "The sessions", the Model and effort bullet: the main thread and every sub-agent run on the model and effort `.agents/MODELS.md` gives their row | 19 |
 | `.agents/skills/execute-plan/SKILL.md` | The lookahead, a new test-container sub-agent and the verifier each point to their `MODELS.md` row; the verifier no longer runs the containers | 20 |
-| `WORKFLOW.md` | "Inside execute-plan", item 4: a test-container sub-agent runs the containers, in parallel with the verifier's review | 20 |
+| `WORKFLOW.md` | "Inside execute-plan", item 4: a test-container sub-agent runs the containers, in parallel with the verifier's review; item 5's rerun wording follows | 20 |
+| `.agents/MODELS.md` | Row 10 is the "Fact-finder", set in `grilling` and `execute-plan`; a sub-agent with no row runs on row 1's | 20 |
 | `.agents/skills/beacon-code-review/SKILL.md` | Each check's sub-agent points to its `MODELS.md` row | 21 |
 | `.agents/skills/implementation-plan/SKILL.md` | "Write the plan": a plan-writer sub-agent writes the file, with its brief and its `MODELS.md` row | 22 |
 | `WORKFLOW.md` | "Inside implementation-plan", item 4 (Write the plan): a sub-agent writes it | 22 |
 | `.agents/skills/CREDITS.md` | "Beacon skills" names `edit-wt`, `scratch` and `show-me` | PR D review, in PR E |
 | `.agents/skills/grill-with-docs/SKILL.md`, `.agents/skills/wait-what/SKILL.md`, `.agents/skills/CREDITS.md` | The model may start `grill-with-docs` and `wait-what`, and their credit rows say so | PR C review |
 | `.agents/skills/grilling/SKILL.md`, `.agents/skills/improve-codebase-architecture/SKILL.md`, `.agents/skills/codebase-design/DESIGN-IT-TWICE.md` | Each sub-agent they spawn points to its `MODELS.md` row | 23 |
+| `.agents/skills/CREDITS.md` | The `grilling` and `codebase-design` rows name that change | 23 |
 
 ## Accessibility requirements
 N/A: no step touches a `.vue` file.
@@ -796,7 +799,10 @@ DOCS-INDEX lists it in the Rules table, and WORKFLOW's Model and effort bullet p
 **Goal:** `execute-plan` spawns each of its sub-agents with the model and effort of its `MODELS.md` row:
 - the lookahead (2b);
 - a new test-container sub-agent, split out of the verifier. It checks every required container with the command doc DOCS-INDEX names, runs `beacon-playwright` again, and reports each result. Like the verifier, it writes nothing. It's spawned in parallel with the verifier in 2d, wherever the verifier is run again, and for section 3 step 4's definition of done;
-- the verifier (2d), which keeps the review, the tests check and the verdict. Its brief no longer runs the containers. Its tests check judges the tests themselves, so it doesn't need the container results.
+- the verifier (2d), which keeps the review, the tests check and the verdict. Its brief no longer runs the containers. Its tests check judges the tests themselves, so it doesn't need the container results;
+- the fact-finding sub-agent "Throughout" allows (row 10).
+
+`MODELS.md` names row 10 "Fact-finder", set in `grilling` and `execute-plan`, and says a sub-agent with no row runs on row 1's.
 
 The session combines the two reports in 2e: the step is ready for commit only when the verifier says so and every container is green.
 
@@ -806,11 +812,12 @@ The session combines the two reports in 2e: the step is ready for commit only wh
   - the list of roles at the top ("independent review of the step and of the containers");
   - the sub-agent rules ("The verifier writes nothing");
   - 2b, 2d and 2e;
-  - section 3 step 4, and the verifier runs after fixes in 2d and in "Pull request" step 5.
-- `WORKFLOW.md`: "Inside execute-plan", item 4 (Verifier).
+  - section 3 step 4, the verifier runs after fixes in 2d and in "Pull request" step 5, and "Throughout".
+- `.agents/MODELS.md`: row 10, and the line for a sub-agent with no row.
+- `WORKFLOW.md`: "Inside execute-plan", item 4 (Verifier), and item 5's rerun wording.
 
 **Seams (pre-agreed):**
-- Each sub-agent's spawn line in the skill, pointing to its `MODELS.md` row (2, 3 and 4). Catches a role spawned on the wrong model or effort, and a verifier still running containers. Misses whether the Sonnet lookahead and test-container sub-agent, and the verifier at medium, do the job well enough: no trial covers them, so the user judges them in use. The lookahead only proposes, and the container runs are mechanical.
+- Each sub-agent's spawn line in the skill, pointing to its `MODELS.md` row (2, 3, 4 and 10). Catches a role spawned on the wrong model or effort, and a verifier still running containers. Misses whether the Sonnet lookahead and test-container sub-agent, and the verifier at medium, do the job well enough: no trial covers them, so the user judges them in use. The lookahead only proposes, and the container runs are mechanical.
 
 **Automated tests** (one line per container):
 - `beacon-vitest`: N/A (skill text)
@@ -822,7 +829,7 @@ The session combines the two reports in 2e: the step is ready for commit only wh
 
 **Accessibility:** N/A
 
-**Docs:** execute-plan, `WORKFLOW.md`
+**Docs:** execute-plan, `.agents/MODELS.md`, `WORKFLOW.md`
 
 **Real-use checks (session):** step 21 is run with the new skill: its lookahead, test-container sub-agent and verifier are spawned with the model and effort their `MODELS.md` rows give, and the test-container report covers all four required containers.
 
@@ -894,7 +901,7 @@ The session combines the two reports in 2e: the step is ready for commit only wh
 ### Step 23 — The other skills' sub-agents run on their rows (PR F)
 **Goal:** the three other skills that spawn sub-agents spawn each one with the model and effort of its `MODELS.md` row: `grilling`'s fact-finder (row 10), `improve-codebase-architecture`'s codebase walker (row 11), and `codebase-design`'s design-it-twice designers (row 12).
 
-**Files:** `.agents/skills/grilling/SKILL.md` (the fact-finding sub-agent), `.agents/skills/improve-codebase-architecture/SKILL.md` (the walker), `.agents/skills/codebase-design/DESIGN-IT-TWICE.md` (step 2, "Spawn sub-agents")
+**Files:** `.agents/skills/grilling/SKILL.md` (the fact-finding sub-agent), `.agents/skills/improve-codebase-architecture/SKILL.md` (the walker), `.agents/skills/codebase-design/DESIGN-IT-TWICE.md` (step 2, "Spawn sub-agents"), `.agents/skills/CREDITS.md` (`grilling`'s and `codebase-design`'s "Beacon changes" now name the row pointer)
 
 **Seams (pre-agreed):**
 - Each sub-agent's spawn line in its skill. Catches a role spawned on the main thread's model. Misses how well each does at its row's setting (the user judges them in use).
@@ -909,7 +916,7 @@ The session combines the two reports in 2e: the step is ready for commit only wh
 
 **Accessibility:** N/A
 
-**Docs:** `grilling`, `improve-codebase-architecture`, `codebase-design`
+**Docs:** `grilling`, `improve-codebase-architecture`, `codebase-design`, `CREDITS.md`
 
 **Real-use checks (session):** `grep -rn -i -E "sub-?agent" .agents/skills` lists every spawn; each one points to a `MODELS.md` row, or is the per-step verifier running checks itself (row 4). Then step 19's grep: no model or effort named outside `MODELS.md`.
 

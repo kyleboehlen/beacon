@@ -100,14 +100,15 @@ failing tests, and leaves the ticket where it is (`execute-plan`'s Preflight).
    must fail before code is written for it), makes small Edit calls the user sees as IDE diffs, updates the docs the
    step lists, and reads the container logs after each change.
 3. **Re-check the lookahead.** The lookahead gets step N's real diff and updates its proposals.
-4. **Verifier (step N).** A fresh sub-agent with none of the conversation checks every required test container
-   itself (running Playwright again for the step), reviews the step's diff along the four `beacon-code-review` axes
-   with step N as the spec, and checks the new tests for anti-patterns. Verdict: **ready for commit**, or findings to
-   fix first. The session fixes blocking findings and re-runs the verifier if the fixes were more than trivial; a
-   finding that says the plan is wrong goes to the user first.
+4. **Verifier and test containers (step N).** Two fresh sub-agents, spawned together. One checks every required test
+   container (running Playwright again for the step). The verifier, with none of the conversation, reviews the step's
+   diff along the four `beacon-code-review` axes with step N as the spec, and checks the new tests for anti-patterns.
+   The step is **ready for commit** only when the verifier says so and every container is green. The session fixes what
+   blocks it and runs both again if a container was red or the fixes were more than trivial; a finding that says the
+   plan is wrong goes to the user first.
 5. **Pause.** The session shows what changed, the verifier's verdict, the docs updated, the real-use checks it ran
    and what each showed, the manual tests to run (Do → Expect; only what a session can't do) and the suggested
-   commit message, then **stops**. A failed manual test becomes a new red test, a fix and another verifier run. The
+   commit message, then **stops**. A failed manual test becomes a new red test, a fix and another run of item 4. The
    message ends with "Can I make this scoped commit?". The next step starts only after the step is committed (the
    user answers "make it so", or commits it themselves) and reports the manual test results, if there were any.
 

@@ -8,6 +8,7 @@ The model and effort every role runs on. This is the one place to tune a role.
   both. A per-model `effortLevel` in your own `~/.claude/settings.json` (which `/effort` saves) may override it.
 - Row 13's commands run in the main thread when typed, because they ask for scope first. A skill that runs one as a
   sub-agent uses its own row.
+- A sub-agent with no row runs on row 1's.
 
 | # | Role | Set in | Model | Effort |
 |---|---|---|---|---|
@@ -20,7 +21,7 @@ The model and effort every role runs on. This is the one place to tune a role.
 | 7 | Spec check | `beacon-code-review` | `opus` | `medium` |
 | 8 | Accessibility check (only for `.vue` changes) | `beacon-code-review` | `sonnet` | `high` |
 | 9 | Plan writer | `implementation-plan` | `opus` | `xhigh` |
-| 10 | Fact-finder during grilling | `grilling` | `sonnet` | `medium` |
+| 10 | Fact-finder | `grilling`, `execute-plan` | `sonnet` | `medium` |
 | 11 | Codebase walker | `improve-codebase-architecture` | `opus` | `medium` |
 | 12 | Design-it-twice designers | `codebase-design` | `opus` | `medium` |
 | 13 | A command in `.agents/commands/` that the user types | `beacon-command` | row 1's | row 1's |
