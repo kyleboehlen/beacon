@@ -187,7 +187,7 @@ This section is the one place that says what happens after a PR merges, the plan
 
 1. **The ticket** moves as "Ticket status" says.
 2. **The roadmap:** Prime updates the Lanes section of `.aiassistant/plans/roadmap.md`.
-3. **What comes next:** run `git fetch origin`, then work it out from the table below, `gh pr list --state all`, and the plan's PRs table and roadmap.md as they are on `origin/master` (not in the working tree).
+3. **What comes next:** after a ticket's last PR in a slot, first check for a pause ("A paused lane", below). Then run `git fetch origin` and work it out from the table below, `gh pr list --state all`, and the plan's PRs table and roadmap.md as they are on `origin/master` (not in the working tree).
 4. **The prompt:** end the reply with "Type `/clear`, then:" and the prompt alone in a code block. When there's none, say why instead.
 
 A lane's ticket is one that a slot's bullet in roadmap.md's Lanes section lists. Any other ticket is outside the lanes.
@@ -197,8 +197,14 @@ A lane's ticket is one that a slot's bullet in roadmap.md's Lanes section lists.
 | The plan PR, or a code PR with more left, of a lane's ticket | `/execute-plan <plan path>` |
 | The last PR of a lane's ticket | `/implementation-plan <next ticket>` if it has no merged plan, else `/execute-plan <its plan path>` |
 | Any PR of a ticket outside the lanes (Prime's own), the plan PR included | `/execute-plan <plan path>` while PRs remain; none after the last PR |
+| The last PR of any ticket, in a slot whose lane is paused | none, whatever the rows above say |
 
 **The next ticket** is the lane's next entry after the one just finished. An open blocked-by issue (`gh api repos/kyleboehlen/beacon/issues/<n>/dependencies/blocked_by`) or a condition written in the lane still wins: if the ticket has to wait, give no prompt and name what it waits for, so the lane keeps its order. Its plan is merged if `git ls-tree --name-only origin/master .aiassistant/plans/` lists `<n>-*.md`.
+
+**A paused lane.** Check only after a ticket's last PR, and only in a slot (`.agents/scripts/worktree.sh where` answers a slot's name, not `main` or `other`). Read this slot's row in `.aiassistant/prime/state.md` in the main checkout (`where`'s second word), and don't edit the file: Prime does.
+
+- **Status** is `pause requested` or `paused`: give no prompt. Send Prime a message that the lane is paused and whether `git status` is clean, and tell the user the same. Prime's name is on the file's **Prime session** line (add the ref only when ListAgents shows that name twice). If the message can't be sent, tell the user that Prime hasn't been told.
+- The file or the slot's row is missing: give the usual prompt, and say you couldn't check for a pause.
 
 **When roadmap.md changes ship.** A plan that changes roadmap.md commits that change in a PR, before it merges, so nothing is left uncommitted after the merge. A change found while planning ships in the plan PR (so the Plan row may carry a roadmap.md edit), and a change found while executing ships in the plan's last PR.
 

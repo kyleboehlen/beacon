@@ -14,7 +14,7 @@ Lane order is in `.aiassistant/plans/roadmap.md`, Lanes. Don't copy it here.
 
 | Slot | Session | Status | Ticket and PR now | Waiting on | Last heard |
 |---|---|---|---|---|---|
-| <slot> | <session name> | <working, waiting or paused> | <ticket and PR, each with its title and URL> | <what, or —> | <yyyy-mm-dd> |
+| <slot> | <session name> | <working, waiting, pause requested or paused> | <ticket and PR, each with its title and URL> | <what, or —> | <yyyy-mm-dd> |
 
 ## Watch list
 | When | Then | Added |

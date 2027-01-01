@@ -20,3 +20,9 @@ Do these in order.
 ## Keeping the state current
 
 Overwrite the state file after any change: a slot reporting (a check-in or a pause), a pause request, a PR opening or merging, a watch-list item firing, or a decision by the user. Read it first, keep every section of `STATE.md` (an empty one says "none"), and set **Updated** to today.
+
+## Pausing a lane
+
+To pause a lane, set its slot's **Status** to `pause requested`. Send nothing: the slot reads its row at Close-out (`execute-plan`, section 5), after the last PR of the ticket it's on, so mark the row only while the slot is on the ticket it should stop after. A slot that has already finished that ticket won't run Close-out again: mark it `paused` at once.
+
+When the slot reports that its lane is paused, set `paused`. A check-in or any other report leaves `pause requested` and `paused` as they are. To lift a pause, set the **Status** to `waiting` and give the user the prompt to type in that slot (Close-out's table says which). To cancel a request while the slot is still on its ticket, set it back to `working`, with no prompt.
