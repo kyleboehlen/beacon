@@ -5,6 +5,9 @@ import UnavailableTooltip from './UnavailableTooltip.vue'
 
 describe('UnavailableTooltip', () => {
   enableAutoUnmount(afterEach)
+  afterEach(() => {
+    vi.useRealTimers()
+  })
 
   const reason = 'Start a scenario first'
 
@@ -56,7 +59,6 @@ describe('UnavailableTooltip', () => {
 
     await tap()
     expect(findPopup().isVisible()).toBe(false)
-    vi.useRealTimers()
   })
 
   it.each([undefined, ''])('adds no description and opens no popup when the reason is %j', async (noReason) => {

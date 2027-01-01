@@ -3,7 +3,7 @@
 ## Goal
 A control the player can't use yet stays reachable by keyboard and tells them so. It carries `aria-disabled="true"` instead
 of native `disabled`, so it stays in Tab order and screen readers announce it as unavailable; a click, Enter, Space or a
-form submit on it does nothing; it looks as it does today, except that a rule switch's focus ring isn't faded. When we
+form submit on it does nothing; it looks as it does today, except that keyboard focus un-fades a rule switch and an `IconButton`. When we
 know why it's unavailable, the shared Tooltip says why, on hover, focus and tap, and screen readers read that reason as the control's description. In the tab bar, arrow keys
 move onto unavailable tabs too, without opening them, and Tab always gets back into the tab bar. What "unavailable" does
 to a control is decided in one place, a pair of shared functions, and every control uses them. Beacon gets three shared
@@ -171,7 +171,7 @@ econ round buttons use) and `IconButton` (icon-only).
 | `.aiassistant/plans/137-playwright-required.md` (step 13) | Its clicks on the unavailable switch follow that pattern | 12 |
 | `.agents/commands/accessibility.md` (ARIA Attributes, Established Patterns) | The rule switch exception goes; the BooleanRule line adds the unavailable switch | 13 |
 | `.agents/commands/accessibility.md` (ARIA Attributes, Established Patterns) | The tabs exception goes; the TabsNav line: arrow keys reach unavailable tabs without opening them, and the roving tab stop follows focus | 15 |
-| `frontend/src/shared/lib/utils/README.md` (`unavailable.ts`) and the comment on `unavailableAttributes` | "Every shared button" becomes "every control", now that the rule switch and the tabs use the functions too | 15 |
+| `frontend/src/shared/lib/utils/README.md` (`unavailable.ts`) and the comment on `unavailableAttributes` | "Every shared button" becomes "every control", now that the rule switch and the tabs use the functions too | 13 (PR C's review) |
 
 ## Accessibility requirements
 - **Every unavailable control:**
@@ -179,10 +179,10 @@ econ round buttons use) and `IconButton` (icon-only).
   - It stays in Tab order, and the focus outline it already has stays visible (WCAG 2.4.7).
   - Click, Enter, Space and form submit do nothing.
   - Its role and accessible name don't change.
-  - The disabled look is unchanged, except a rule switch on keyboard focus (step 13). WCAG 1.4.3 exempts inactive controls from text contrast, so the faded look is allowed.
+  - The disabled look is unchanged, except a rule switch and an `IconButton` on keyboard focus (step 13 and PR C's review). WCAG 1.4.3 exempts inactive controls from text contrast, so the faded look is allowed.
 - **When a reason is known:**
   - The control's accessible description is that reason, through `UnavailableTooltip` and the shared Tooltip.
-  - The popup opens on hover and keyboard focus, and Escape closes it (the Tooltip already does this).
+  - The popup opens on hover, keyboard focus, tap and click, and Escape closes it (the Tooltip already does this).
   - Its text meets 4.5:1 contrast (the Tooltip's own styles).
   - Focus stays on the control when it becomes available or unavailable.
 - **The shared buttons:**
@@ -706,7 +706,7 @@ This is one step on purpose: none of these parts makes a difference a player can
 **Files:**
 - `frontend/src/shared/ui/tabs-nav/TabsNav.vue`, `TabsNav.spec.ts` and `TabsNav.stories.ts`.
 - `frontend/e2e/unavailable-controls.spec.ts` (the `chromium` project already depends on `scenario-started` from step 4).
-- `.agents/commands/accessibility.md`, `frontend/src/shared/lib/utils/README.md` and `unavailable.ts` (comment only).
+- `.agents/commands/accessibility.md`.
 
 **Seams (pre-agreed):**
 - `TabsNav` mounted, with key events and its `update:modelValue` emit — catches skipping, opening an unavailable tab, a lost tab stop and a click opening an unavailable tab; misses real-browser focus.
@@ -730,7 +730,7 @@ This is one step on purpose: none of these parts makes a difference a player can
 
 **Accessibility:** "Tab bar", plus "Every unavailable control" for tabs.
 
-**Docs:** `accessibility.md`: the tabs exception goes, and the TabsNav pattern line describes reaching unavailable tabs and the tab stop following focus. The utils README's `unavailable.ts` section and the comment on `unavailableAttributes` say "every control" instead of "every shared button".
+**Docs:** `accessibility.md`: the tabs exception goes, and the TabsNav pattern line describes reaching unavailable tabs and the tab stop following focus.
 
 **Manual tests (user):** none. Playwright drives the real keyboard, and I take before and after screenshots of the tab bar with an unavailable tab focused and show them.
 
@@ -793,7 +793,7 @@ Whole plan (checked on the last PR):
 - A read-only view of the rules after locking → #122
 - The wizard's button size and the clipped button's styling → #192
 - The wizard's navigation layout → #188
-- The focus glow on an unavailable `IconButton` is very faint, because `opacity-50` fades the glow too → #192
+- `IconButton`'s focus glow is weak (about 2.4:1 at its brightest while unavailable) → #192
 - The dynamic Tailwind classes setup (Tailwind 3 patterns, an unloaded `tailwind.config.js`) and the utils README's Tailwind text → #239
 
 ## Session handoff

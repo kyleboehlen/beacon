@@ -46,7 +46,7 @@ const handleClick = guardWhenUnavailable(
         'relative flex h-full w-12 shrink-0 items-center justify-center transition-colors',
         'focus:outline-hidden focus-visible:[filter:drop-shadow(0_0_8px_white)]',
         props.unavailable
-          ? 'cursor-not-allowed text-red-950 opacity-50'
+          ? 'cursor-not-allowed text-red-950 opacity-50 focus-visible:opacity-100'
           : 'text-gray-400 hover:text-white aria-pressed:text-white',
       ]"
       @click="handleClick"
