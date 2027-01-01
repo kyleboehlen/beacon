@@ -28,6 +28,31 @@ test('the unavailable Settings button is reachable, says why and does nothing', 
   }
 })
 
+test('an unavailable tab is reachable with the arrow keys, says why and does nothing', async ({ page }) => {
+  await page.goto('/dashboard')
+  const econ = page.getByRole('tab', { name: 'Econ' })
+  const dashboardPanel = page.getByRole('tabpanel', { name: 'Dashboard' })
+
+  await page.getByRole('tab', { name: 'Dashboard' }).focus()
+  await page.keyboard.press('ArrowRight')
+
+  await expect(econ).toBeFocused()
+  await expect(econ).toBeDisabled()
+  await expect(econ).toHaveAttribute('aria-selected', 'false')
+  await expect(econ).toHaveAccessibleDescription('Start a scenario first')
+
+  // `click()` would wait for the tab to be enabled
+  for (const activate of [
+    () => page.keyboard.press('Enter'),
+    () => page.keyboard.press('Space'),
+    () => econ.dispatchEvent('click'),
+  ]) {
+    await activate()
+    await expect(econ).toHaveAttribute('aria-selected', 'false')
+    await expect(dashboardPanel).toBeVisible()
+  }
+})
+
 test.describe('the tab bar in a started scenario', () => {
   test.use({ storageState: scenarioStartedState })
 
@@ -50,6 +75,7 @@ test.describe('the tab bar in a started scenario', () => {
     await page.keyboard.press('ArrowRight')
     await expect(econ).toBeFocused()
     await expect(econ).toBeDisabled()
+    await expect(econ).toHaveAccessibleDescription('Lock the rules in Settings first')
     await expect(econ).toHaveAttribute('aria-selected', 'false')
     await expect(settingsPanel).toBeVisible()
 

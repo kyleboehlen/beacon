@@ -249,3 +249,38 @@ export const UnavailableTabs: Story = {
     `,
   }),
 }
+
+export const UnavailableWithReason: Story = {
+  render: () => ({
+    components: { TabsNav },
+    setup() {
+      const activeTab = ref('dashboard')
+      const tabs: Tab[] = [
+        { key: 'dashboard', label: 'Dashboard' },
+        { key: 'econ', label: 'Econ', unavailable: true, unavailableReason: 'Start a scenario first' },
+        { key: 'fleet', label: 'Fleet', unavailable: () => true, unavailableReason: () => 'Lock the rules in Settings first' },
+      ]
+      return { activeTab, tabs }
+    },
+    // The top padding leaves room for the reason above the tabs, and each tab has the panel that its aria-controls names
+    template: `
+      <div class="w-full min-h-100 bg-black p-8 pt-24">
+        <div class="max-w-4xl">
+          <TabsNav v-model="activeTab" :tabs="tabs" />
+
+          <div
+            v-for="tab in tabs"
+            v-show="activeTab === tab.key"
+            :id="'tab-panel-' + tab.key"
+            :key="tab.key"
+            role="tabpanel"
+            :aria-labelledby="'tab-' + tab.key"
+            class="mt-6 text-white"
+          >
+            {{ tab.label }} panel
+          </div>
+        </div>
+      </div>
+    `,
+  }),
+}

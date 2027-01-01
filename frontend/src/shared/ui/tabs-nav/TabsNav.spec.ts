@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { mount, enableAutoUnmount } from '@vue/test-utils'
+import { nextTick, ref } from 'vue'
 import TabsNav from './TabsNav.vue'
 import type { Tab } from './types'
 
@@ -488,6 +489,63 @@ describe('TabsNav', () => {
       // Now clicking should work
       await buttons[1].trigger('click')
       expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['tab2'])
+    })
+  })
+
+  describe('Unavailable reasons', () => {
+    const reason = 'Start a scenario first'
+
+    // What a screen reader reads as the description
+    const descriptionOf = (tab: Element) =>
+      (tab.getAttribute('aria-describedby') ?? '')
+        .split(' ')
+        .map((id) => document.getElementById(id)?.textContent?.trim() ?? '')
+        .join('')
+
+    const mountTabs = (tabs: Tab[]) =>
+      mount(TabsNav, { props: { tabs, modelValue: 'tab1' }, attachTo: document.body })
+
+    it('describes an unavailable tab with its reason, given as a string or a getter', () => {
+      const wrapper = mountTabs([
+        { key: 'tab1', label: 'Tab 1' },
+        { key: 'tab2', label: 'Tab 2', unavailable: true, unavailableReason: reason },
+        { key: 'tab3', label: 'Tab 3', unavailable: () => true, unavailableReason: () => reason },
+      ])
+
+      const buttons = wrapper.findAll('button')
+
+      expect(descriptionOf(buttons[1].element)).toBe(reason)
+      expect(descriptionOf(buttons[2].element)).toBe(reason)
+    })
+
+    it('adds no description while a tab is available, or when it has no reason', () => {
+      const wrapper = mountTabs([
+        { key: 'tab1', label: 'Tab 1', unavailableReason: reason },
+        { key: 'tab2', label: 'Tab 2', unavailable: () => false, unavailableReason: () => reason },
+        { key: 'tab3', label: 'Tab 3', unavailable: true },
+      ])
+
+      const descriptions = wrapper.findAll('button').map((button) => button.attributes('aria-describedby'))
+
+      expect(descriptions).toEqual([undefined, undefined, undefined])
+    })
+
+    it('keeps focus on a tab when it becomes available, and drops its description', async () => {
+      const isUnavailable = ref(true)
+      const wrapper = mountTabs([
+        { key: 'tab1', label: 'Tab 1' },
+        { key: 'tab2', label: 'Tab 2', unavailable: () => isUnavailable.value, unavailableReason: reason },
+      ])
+      const tab = wrapper.findAll('button')[1].element
+      tab.focus()
+
+      isUnavailable.value = false
+      await nextTick()
+
+      // The same element, not a rebuilt one
+      expect(wrapper.findAll('button')[1].element).toBe(tab)
+      expect(document.activeElement).toBe(tab)
+      expect(tab.getAttribute('aria-describedby')).toBeNull()
     })
   })
 

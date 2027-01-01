@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, nextTick } from 'vue'
 import { guardWhenUnavailable, unavailableAttributes } from '@/shared/lib/utils'
+import { UnavailableTooltip } from '@/shared/ui/unavailable-tooltip'
 import type { Tab } from './types'
 
 const props = defineProps<{
@@ -36,6 +37,12 @@ const tabStopKey = computed(() => {
 const isTabUnavailable = (tab: Tab): boolean => {
   if (tab.unavailable === undefined) return false
   return typeof tab.unavailable === 'function' ? tab.unavailable() : tab.unavailable
+}
+
+// Why the player can't open the tab. An available tab has no reason
+const reasonFor = (tab: Tab): string | undefined => {
+  if (!isTabUnavailable(tab)) return undefined
+  return typeof tab.unavailableReason === 'function' ? tab.unavailableReason() : tab.unavailableReason
 }
 
 const handleClick = (event: MouseEvent, tab: Tab) => {
@@ -85,50 +92,54 @@ const handleKeyDown = (event: KeyboardEvent, currentIndex: number) => {
     role="tablist"
     aria-orientation="horizontal"
   >
-    <button
+    <UnavailableTooltip
       v-for="(tab, index) in props.tabs"
       :key="tab.key"
-      :ref="(el) => { if (el) tabRefs[tab.key] = el as HTMLButtonElement }"
-      :id="`tab-${tab.key}`"
-      type="button"
-      v-bind="unavailableAttributes(isTabUnavailable(tab))"
-      :tabindex="tab.key === tabStopKey ? 0 : -1"
-      :class="[
-        'relative flex-1 py-4 px-6 text-lg font-medium text-center transition-all duration-200',
-        'focus:z-10 focus:outline-hidden',
-        isTabUnavailable(tab)
-          ? [
-              'cursor-not-allowed text-red-400/60 opacity-60 focus-visible:text-red-950 focus-visible:opacity-100',
-              'focus-visible:[filter:drop-shadow(0_0_4px_rgb(255_255_255/0.75))_drop-shadow(0_0_10px_rgb(255_255_255/0.75))_drop-shadow(0_0_16px_rgb(255_255_255/0.75))]',
-            ]
-          : [
-              'focus-visible:text-white focus-visible:underline',
-              modelValue === tab.key
-                ? 'bg-white/10 text-white border-b-2 border-b-white'
-                : 'bg-transparent text-gray-400 hover:text-gray-200 hover:bg-white/5 border-b-2 border-b-transparent',
-            ],
-        tab.styles || '',
-        !isTabUnavailable(tab) && modelValue === tab.key
-          ? tab.activeStyles || ''
-          : !isTabUnavailable(tab)
-            ? tab.inactiveStyles || ''
-            : '',
-      ]"
-      :aria-selected="modelValue === tab.key"
-      :aria-controls="`tab-panel-${tab.key}`"
-      role="tab"
-      @click="handleClick($event, tab)"
-      @focus="focusedKey = tab.key"
-      @blur="focusedKey = null"
-      @keydown="handleKeyDown($event, index)"
-      :style="{
-        clipPath: 'polygon(18px 0, calc(100% - 18px) 0, 100% 12px, 100% 100%, 0 100%, 0 12px)'
-      }"
+      :reason="reasonFor(tab)"
     >
-      <slot :name="`tab-${tab.key}`" :tab="tab">
-        {{ tab.label }}
-      </slot>
-    </button>
+      <button
+        :ref="(el) => { if (el) tabRefs[tab.key] = el as HTMLButtonElement }"
+        :id="`tab-${tab.key}`"
+        type="button"
+        v-bind="unavailableAttributes(isTabUnavailable(tab))"
+        :tabindex="tab.key === tabStopKey ? 0 : -1"
+        :class="[
+          'relative flex-1 py-4 px-6 text-lg font-medium text-center transition-all duration-200',
+          'focus:z-10 focus:outline-hidden',
+          isTabUnavailable(tab)
+            ? [
+                'cursor-not-allowed text-red-400/60 opacity-60 focus-visible:text-red-950 focus-visible:opacity-100',
+                'focus-visible:[filter:drop-shadow(0_0_4px_rgb(255_255_255/0.75))_drop-shadow(0_0_10px_rgb(255_255_255/0.75))_drop-shadow(0_0_16px_rgb(255_255_255/0.75))]',
+              ]
+            : [
+                'focus-visible:text-white focus-visible:underline',
+                modelValue === tab.key
+                  ? 'bg-white/10 text-white border-b-2 border-b-white'
+                  : 'bg-transparent text-gray-400 hover:text-gray-200 hover:bg-white/5 border-b-2 border-b-transparent',
+              ],
+          tab.styles || '',
+          !isTabUnavailable(tab) && modelValue === tab.key
+            ? tab.activeStyles || ''
+            : !isTabUnavailable(tab)
+              ? tab.inactiveStyles || ''
+              : '',
+        ]"
+        :aria-selected="modelValue === tab.key"
+        :aria-controls="`tab-panel-${tab.key}`"
+        role="tab"
+        @click="handleClick($event, tab)"
+        @focus="focusedKey = tab.key"
+        @blur="focusedKey = null"
+        @keydown="handleKeyDown($event, index)"
+        :style="{
+          clipPath: 'polygon(18px 0, calc(100% - 18px) 0, 100% 12px, 100% 100%, 0 100%, 0 12px)'
+        }"
+      >
+        <slot :name="`tab-${tab.key}`" :tab="tab">
+          {{ tab.label }}
+        </slot>
+      </button>
+    </UnavailableTooltip>
   </nav>
 </template>
 
