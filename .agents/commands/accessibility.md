@@ -110,7 +110,8 @@ Look at existing components for reference patterns:
   the popup reachable by Tab when it's `interactive`, closes on Escape before the drawer it's in (nested Escape above).
   While `active` is `false` it says nothing: no popup and no description, and an open popup closes.
   Unavailable controls that show a reason are wrapped through `UnavailableTooltip`, which keeps it up after a tap or
-  click. The top of `Tooltip.vue` says what it may wrap and how to make it work by touch
+  click, until focus moves on to another control. The top of `Tooltip.vue` says what it may wrap and how to make it work
+  by touch
 - **BooleanRule** (`frontend/src/features/rules-wizard/ui/components/`): `role="switch"`, aria-checked, aria-label,
   described by its rule's text; while unavailable the switch stays focusable, and a click on it or its row does nothing
 - **SystemStatus** (`frontend/src/shared/ui/system-status/`): `role="status"`, aria-live

@@ -88,6 +88,9 @@ econ round buttons use) and `IconButton` (icon-only).
   behavior changes.
 - The reason shows only when one is known — sighted users see it on hover and focus, and a tap or click keeps it up (`stays-open-on-click`: without it a tap showed it for about 0.13 seconds), and the
   Tooltip's `aria-describedby` makes screen readers read it.
+- A popup kept up by a click closes once focus moves on to another control, for every Tooltip, the info popups included.
+  Without this, arrowing along the tab bar after a click showed two reasons at once. The user chose this after step 16,
+  over leaving it for a ticket.
 - Reasons:
   | Control | Unavailable when | Reason |
   |---|---|---|

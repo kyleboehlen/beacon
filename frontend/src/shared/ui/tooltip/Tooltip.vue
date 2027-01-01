@@ -16,7 +16,7 @@
  * would never see the popup: follow the rule for unavailable controls in `.agents/commands/accessibility.md`.
  *
  * A tap only opens the popup for a moment. Add `stays-open-on-click` when touch users have to be able to read it: a
- * click or tap then keeps it open until a second one, a press elsewhere or Escape.
+ * click or tap then keeps it open until a second one, a press elsewhere, Escape or focus moving on to another control.
  *
  * Add `interactive` when the popup holds a link or anything else that takes focus. It is then rendered right after the
  * trigger, so Tab goes from the trigger into the popup and on to the next control. Anything that fades the elements
@@ -149,6 +149,9 @@ const handleBlur = (event: FocusEvent) => {
   // user's place, because the browser gives focus back to it when they return.
   if (document.activeElement === event.target) return
   isFocused = false
+  // Moving on to another control ends a click's hold on the popup, or it would stay beside that control's popup.
+  // Something around the trigger doesn't count: a press on an interactive popup's text can put focus there
+  if (nextFocused && !nextFocused.contains(triggerElement.value)) isPinned = false
   if (!isHovered && !isPinned) close()
 }
 

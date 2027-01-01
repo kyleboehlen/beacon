@@ -401,6 +401,32 @@ describe('Tooltip', () => {
       expect(findPopup().isVisible()).toBe(true)
     })
 
+    // Otherwise it stays beside the next control's popup, and two show at once
+    it('closes once focus moves on to another control', async () => {
+      mountStayingOpen()
+      const otherButton = document.body.appendChild(document.createElement('button'))
+      onTestFinished(() => otherButton.remove())
+      await focusElement(findTrigger().element)
+      await findTrigger().trigger('click')
+
+      await focusElement(otherButton)
+
+      expect(findPopup().isVisible()).toBe(false)
+    })
+
+    // As when the text of an interactive popup is pressed: focus goes to whatever can take it around the popup
+    it('stays open when focus moves to something around the trigger, such as a drawer', async () => {
+      mountStayingOpen()
+      document.body.setAttribute('tabindex', '-1')
+      onTestFinished(() => document.body.removeAttribute('tabindex'))
+      await focusElement(findTrigger().element)
+      await findTrigger().trigger('click')
+
+      await focusElement(document.body)
+
+      expect(findPopup().isVisible()).toBe(true)
+    })
+
     it('no longer stays open once Escape has closed it', async () => {
       mountStayingOpen()
       await clickWithMouse()
