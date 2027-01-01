@@ -47,9 +47,11 @@ source of truth. When a stage changes, change its own doc and this summary in th
 
 ## Inside implementation-plan
 
-1. **Load the issue:** the ticket with its comments, parent and sub-issues; any existing plan; where it sits in
-   `roadmap.md`; questionnaire answers that already decided something (never re-asked); and every doc in
-   `.agents/DOCS-INDEX.md`.
+1. **Load the issue:** first, any existing plan: a merged one ends the run with its `/execute-plan` prompt, and a
+   started one (a `-plan` branch or an open plan PR) is resumed, or started fresh on that branch if it has no plan file
+   yet. Then the ticket with its comments, parent and
+   sub-issues; the parent's plan; where it sits in `roadmap.md`; questionnaire answers that already decided something
+   (never re-asked); and every doc in `.agents/DOCS-INDEX.md`.
 2. **Architecture scan (start):** `improve-codebase-architecture` looks at the issue's area. Each candidate the user
    picks becomes a plan step, a new issue, or a rejection; scope only grows if the user says so.
 3. **Grill:** `grill-with-docs` questions the user against the docs until every step has settled:

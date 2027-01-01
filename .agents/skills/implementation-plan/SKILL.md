@@ -16,8 +16,16 @@ Don't write code. Commit the plan file only with the user's codeword (see "Git" 
 
 The user names an issue number. If they didn't, ask.
 
+First run `git fetch origin` and look for an existing plan, in this order:
+
+1. **Merged** (`execute-plan`'s "Close-out" says how to tell): say so, give `/execute-plan <plan path>`, and stop.
+2. **Started** (a `<number>-*-plan` branch, local or on origin, or an open plan PR): switch to that branch, and fast-forward it if origin is ahead. If git refuses, say why and stop. With a plan file in the working tree, committed or not, load the issue as below, then resume from the plan's `## Session handoff` as `execute-plan`'s "Resuming" does. With none, bring the branch up to `origin/master` (`git merge --ff-only origin/master`; if it can't fast-forward, say so and stop), then start fresh on it.
+3. **Neither:** start fresh.
+
+Then load:
+
 - `gh issue view <number> --comments`, plus its parent and sub-issues (`gh api repos/kyleboehlen/beacon/issues/<number>/sub_issues`).
-- Any existing plan: `.aiassistant/plans/<number>-*.md`, and the parent's plan if this is a phase of a larger issue.
+- The parent's plan, if this is a phase of a larger issue.
 - `.aiassistant/plans/roadmap.md` (where the issue sits in the phase order) and any questionnaire answers that cite the issue (`.aiassistant/plans/questionnaires/`). Don't re-ask what a questionnaire already decided.
 - `.agents/DOCS-INDEX.md` and every file it lists. Run its re-scan command.
 

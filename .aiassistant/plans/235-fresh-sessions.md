@@ -404,6 +404,8 @@ Step 12 adds the pause case. WORKFLOW gets the one rule that sums it up: a sessi
 2. If a `<n>-*-plan` branch exists (locally or on origin) or a plan PR is open, it switches to the branch, reads the plan's handoff, and checks it against git and GitHub (git and GitHub win). Then it tells the user where it's resuming and continues from the next action.
 3. Otherwise it starts fresh.
 
+A plan branch with no plan file yet (such as one made when a slot was set up) starts fresh on that branch, brought up to `origin/master` first.
+
 **Files:** `.agents/skills/implementation-plan/SKILL.md`, `WORKFLOW.md` ("Inside implementation-plan", item 1)
 
 **Seams (pre-agreed):**
@@ -907,8 +909,8 @@ Whole plan (checked on the last PR):
 - One slot list → #216 (the rename)
 
 ## Session handoff
-- **Where:** PR C, branch `235-fresh-sessions-c` in the main checkout (`beacon`), from `origin/master` at `29e7a3e`. Step 6 is committed (`b0ad8c8`). Step 7 is committed (`76cefe7`). Step 8 is committed, verified with all four containers green. The Plan PR, PR A and PR B (#242 One close-out, one triage, fixed handoff labels, real-use checks, and the models table https://github.com/kyleboehlen/beacon/pull/242) are merged. #235 is In progress.
-- **Next action:** step 9 (lookahead in `.scratch/plans/235/step-9/`), adding to its Goal that a plan branch with no plan file starts fresh on that branch.
+- **Where:** PR C, branch `235-fresh-sessions-c` in the main checkout (`beacon`), from `origin/master` at `29e7a3e`. Step 6 is committed (`b0ad8c8`). Step 7 is committed (`76cefe7`). Step 8 is committed (`0cab559`). Step 9 is committed, verified with all four containers green. The Plan PR, PR A and PR B (#242 One close-out, one triage, fixed handoff labels, real-use checks, and the models table https://github.com/kyleboehlen/beacon/pull/242) are merged. #235 is In progress.
+- **Next action:** step 10 (lookahead in `.scratch/plans/235/step-10/`). It must also rewrite the handoff once the plan is written and before its commit, so a merged plan doesn't still ask for grilling.
 - **Waiting on the user:** nothing.
 - **Decisions:**
   - Close-out doesn't copy the prompt to the clipboard; a slash command can't be chained after `/clear` either, so the prompt stays alone in a code block (user, 2026-12-31).
