@@ -68,3 +68,15 @@ At build time Tailwind scans the `.ts` file, finds the complete strings `bg-cyan
 | Works for external/generated values | Yes | No |
 | Easy to prune when unused | No | Yes |
 | Best for | Player colors, status badges, CMS themes | Component palettes, icon maps, color variants |
+
+---
+
+## `unavailable.ts`
+
+Holds what "unavailable" does to a control the player can't use yet, so every control behaves the same:
+
+- `unavailableAttributes(unavailable)` returns the attributes to bind on the control's element.
+- `guardWhenUnavailable(unavailable, handler)` returns a click handler that does nothing while the control is unavailable.
+
+The rule for unavailable controls is in `.agents/commands/accessibility.md` (ARIA Attributes). See `ClippedButton` for how
+a component uses both.
