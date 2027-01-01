@@ -72,10 +72,12 @@ source of truth. When a stage changes, change its own doc and this summary in th
      for what a session can't do.
    - **Accessibility requirements** for every step that touches a `.vue` file (a UI step without them isn't ready).
    - **Docs to update**, in the same step as the code, and any **ADRs**.
-4. **Write the plan** from `TEMPLATE.md` to `.aiassistant/plans/<issue>-<slug>.md`: goal, links, out of scope,
-   decisions, docs to update, accessibility requirements, the PRs table, the steps (each readable by a sub-agent with
-   no conversation history), the definition of done, and what's deferred. Which PR ships a
-   roadmap order change is in `execute-plan`'s Close-out.
+4. **Write the plan:** a plan-writer sub-agent completes the skeleton from `TEMPLATE.md`, in
+   `.aiassistant/plans/<issue>-<slug>.md`: goal, links, out of scope, decisions, docs to update, accessibility
+   requirements, the PRs table, the steps (each readable by a sub-agent with no conversation history), the definition
+   of done, and what's deferred. It decides nothing: the session asks the user its questions, checks the file against
+   the grilling, and makes any roadmap.md edit. Which PR ships a roadmap order change is in `execute-plan`'s
+   Close-out.
 5. **Hand off:** the user reviews the plan, which is committed on the plan branch, with no code, as the issue's first
    PR. That PR is reviewed and stamped before its push like any other, and its automated review is triaged the same
    way. The planned issue moves to **Ready**, new issues to **Backlog** with a Phase. What comes after that PR merges

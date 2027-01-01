@@ -152,7 +152,7 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
 | `.agents/skills/CREDITS.md` | "Beacon skills" names `edit-wt`, `scratch` and `show-me` | PR D review, in PR E |
 | `.agents/skills/grill-with-docs/SKILL.md`, `.agents/skills/wait-what/SKILL.md`, `.agents/skills/CREDITS.md` | The model may start `grill-with-docs` and `wait-what`, and their credit rows say so | PR C review |
 | `.agents/skills/grilling/SKILL.md`, `.agents/skills/improve-codebase-architecture/SKILL.md`, `.agents/skills/codebase-design/DESIGN-IT-TWICE.md` | Each sub-agent they spawn points to its `MODELS.md` row | 23 |
-| `.agents/skills/CREDITS.md` | The `grilling` and `codebase-design` rows name that change | 23 |
+| `.agents/skills/CREDITS.md` | The `grilling`, `codebase-design` and `improve-codebase-architecture` rows name that change | 23 |
 
 ## Accessibility requirements
 N/A: no step touches a `.vue` file.
@@ -873,7 +873,7 @@ The session combines the two reports in 2e: the step is ready for commit only wh
   - `TEMPLATE.md` and `.agents/DOCS-INDEX.md`.
 - **What it does:** it writes the whole plan file with the Edit and Write tools, and nothing else: no other file, no shell edits, no git commands that change state.
 - **What it reports back:** any point a step needs that grilling didn't settle, as a question, never a decision.
-- **What the session does:** it asks those questions, checks every grilling decision made it into the file, makes any roadmap.md edit, and then hands off as today. Later fixes to the plan, from review rounds, are the session's.
+- **What the session does:** before spawning it, it copies the skeleton plan to `.scratch/plans/<issue>/`, because the writer overwrites it and it isn't committed. Afterwards it asks those questions, checks every grilling decision made it into the file against that copy, makes any roadmap.md edit, and then hands off as today. Later fixes to the plan, from review rounds, are the session's.
 
 **Files:** `.agents/skills/implementation-plan/SKILL.md` ("Write the plan"), `WORKFLOW.md` ("Inside implementation-plan", item 4)
 
@@ -902,7 +902,7 @@ The session combines the two reports in 2e: the step is ready for commit only wh
 ### Step 23 — The other skills' sub-agents run on their rows (PR F)
 **Goal:** the three other skills that spawn sub-agents spawn each one with the model and effort of its `MODELS.md` row: `grilling`'s fact-finder (row 10), `improve-codebase-architecture`'s codebase walker (row 11), and `codebase-design`'s design-it-twice designers (row 12).
 
-**Files:** `.agents/skills/grilling/SKILL.md` (the fact-finding sub-agent), `.agents/skills/improve-codebase-architecture/SKILL.md` (the walker), `.agents/skills/codebase-design/DESIGN-IT-TWICE.md` (step 2, "Spawn sub-agents"), `.agents/skills/CREDITS.md` (`grilling`'s and `codebase-design`'s "Beacon changes" now name the row pointer)
+**Files:** `.agents/skills/grilling/SKILL.md` (the fact-finding sub-agent), `.agents/skills/improve-codebase-architecture/SKILL.md` (the walker), `.agents/skills/codebase-design/DESIGN-IT-TWICE.md` (step 2, "Spawn sub-agents"), `.agents/skills/CREDITS.md` (`grilling`'s, `codebase-design`'s and `improve-codebase-architecture`'s "Beacon changes" now name the row pointer)
 
 **Seams (pre-agreed):**
 - Each sub-agent's spawn line in its skill. Catches a role spawned on the main thread's model. Misses how well each does at its row's setting (the user judges them in use).
