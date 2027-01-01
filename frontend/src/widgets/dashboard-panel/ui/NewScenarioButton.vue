@@ -39,6 +39,7 @@ const checkLoadingStatus = (): Promise<boolean> => {
       class="w-64 h-16"
       id="new-scenario-button"
       :unavailable="isStartingUp"
+      unavailable-reason="B.E.A.C.O.N. is still starting up"
       @click="emit('startScenario')"
     >
       <p>Initiate New Scenario</p>

@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
 import BasicButton from './BasicButton.vue'
 
 describe('BasicButton', () => {
+  enableAutoUnmount(afterEach)
+
   describe('Accessibility', () => {
     it('is named by its text', () => {
       const wrapper = mount(BasicButton, { slots: { default: 'Cancel Round' } })
@@ -37,7 +39,6 @@ describe('BasicButton', () => {
       expect(button.attributes('aria-disabled')).toBe('true')
       expect(button.attributes('disabled')).toBeUndefined()
       expect(document.activeElement).toBe(button.element)
-      wrapper.unmount()
     })
 
     it('has no aria-disabled while available', () => {
@@ -67,6 +68,56 @@ describe('BasicButton', () => {
       await wrapper.setProps({ unavailable: false })
       await button.trigger('click')
       expect(wrapper.emitted('click')).toHaveLength(1)
+    })
+  })
+
+  describe('Unavailable reason', () => {
+    const reason = 'Start a scenario first'
+
+    const mountButton = (props: { unavailable: boolean; unavailableReason?: string }) =>
+      mount(BasicButton, {
+        attachTo: document.body,
+        props,
+        attrs: { id: 'scan', class: 'w-64' },
+        slots: { default: 'Scan' },
+      })
+
+    // What a screen reader reads as the description
+    const descriptionOf = (button: Element) =>
+      document.getElementById(button.getAttribute('aria-describedby') ?? '')?.textContent?.trim()
+
+    it('describes the button with the reason while unavailable', () => {
+      const wrapper = mountButton({ unavailable: true, unavailableReason: reason })
+
+      expect(descriptionOf(wrapper.get('button').element)).toBe(reason)
+    })
+
+    it.each([
+      { unavailable: false, unavailableReason: reason },
+      { unavailable: true, unavailableReason: undefined },
+    ])('adds no description when unavailable is $unavailable and the reason is $unavailableReason', (props) => {
+      const wrapper = mountButton(props)
+
+      expect(wrapper.get('button').attributes('aria-describedby')).toBeUndefined()
+    })
+
+    it('keeps focus, and drops the description, when it turns available', async () => {
+      const wrapper = mountButton({ unavailable: true, unavailableReason: reason })
+      const button = wrapper.get('button').element
+      button.focus()
+
+      await wrapper.setProps({ unavailable: false })
+
+      expect(document.activeElement).toBe(button)
+      expect(button.getAttribute('aria-describedby')).toBeNull()
+    })
+
+    it.each([true, false])('keeps the id and class on the button when unavailable is %s', (unavailable) => {
+      const wrapper = mountButton({ unavailable, unavailableReason: reason })
+
+      const button = wrapper.get('button')
+      expect(button.attributes('id')).toBe('scan')
+      expect(button.classes()).toContain('w-64')
     })
   })
 })

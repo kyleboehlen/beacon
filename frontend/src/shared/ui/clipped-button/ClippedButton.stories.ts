@@ -34,6 +34,17 @@ export const Unavailable: Story = {
   }),
 }
 
+export const UnavailableWithReason: Story = {
+  render: () => ({
+    components: { ClippedButton },
+    template: `
+      <div class="bg-black p-24 flex justify-center">
+        <ClippedButton :unavailable="true" unavailable-reason="Start a scenario first">Unavailable</ClippedButton>
+      </div>
+    `,
+  }),
+}
+
 export const MultipleButtons: Story = {
   render: () => ({
     components: { ClippedButton },

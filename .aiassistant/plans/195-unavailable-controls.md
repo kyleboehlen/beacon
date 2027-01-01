@@ -556,6 +556,8 @@ In the app this covers Initiate New Scenario, the wizard's Previous button and t
 **Files:**
 - New: `frontend/src/shared/ui/unavailable-tooltip/UnavailableTooltip.vue`, `UnavailableTooltip.spec.ts`, `UnavailableTooltip.stories.ts` and `index.ts`.
 - `ClippedButton.vue`, `ClippedButton.spec.ts` and `ClippedButton.stories.ts`; `BasicButton.vue`, `BasicButton.spec.ts` and `BasicButton.stories.ts`.
+- `frontend/src/shared/ui/step-wizard/StepWizard.spec.ts`: the wrapper gives `ClippedButton` two top-level parts, so the
+  spec clicks and reads the `<button>`s instead of the components.
 - `frontend/src/widgets/dashboard-panel/ui/NewScenarioButton.vue`.
 - New: `frontend/src/widgets/dashboard-panel/ui/NewScenarioButton.spec.ts`.
 - `.agents/commands/accessibility.md` and `frontend/src/shared/ui/tooltip/Tooltip.vue` (header comment only).
@@ -788,6 +790,7 @@ Whole plan (checked on the last PR):
 - A read-only view of the rules after locking → #122
 - The wizard's button size and the clipped button's styling → #192
 - The wizard's navigation layout → #188
+- The focus glow on an unavailable `IconButton` is very faint, because `opacity-50` fades the glow too → #192
 - The dynamic Tailwind classes setup (Tailwind 3 patterns, an unloaded `tailwind.config.js`) and the utils README's Tailwind text → #239
 
 ## Session handoff

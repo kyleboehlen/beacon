@@ -9,7 +9,8 @@
  *
  * Rule of thumb: don't wrap anything that has its own click action, such as a "Buy" button. There's no hover on a
  * touch screen, so tapping it for the explanation would also buy. Put an `InfoTooltip` beside it instead, or an
- * `InfoRuletip` to explain a rule.
+ * `InfoRuletip` to explain a rule. Wrapping it through `UnavailableTooltip`, with a reason only while it's unavailable,
+ * is fine: an available control then gets no popup.
  *
  * An unavailable control is fine to wrap, because clicking it does nothing. It has to stay focusable, or keyboard users
  * would never see the popup: follow the rule for unavailable controls in `.agents/commands/accessibility.md`.
@@ -29,6 +30,12 @@
  * read the popup. A wrapper element can't carry these: focus lands on the trigger, so a description on a wrapper
  * generally isn't read, and an extra element can break flex layouts and tab lists. A template can't add them to
  * slotted content either, so `TooltipTrigger` below adds them in a render function.
+ *
+ * A component that wraps its own element in a Tooltip follows two rules:
+ * - Always render the Tooltip, and turn it off with `active`. Switching between wrapping and not wrapping makes Vue
+ *   rebuild the element, which drops keyboard focus.
+ * - Set `inheritAttrs: false` and bind `$attrs` on the element. The Tooltip has two top-level parts, so Vue drops
+ *   attributes it can't place.
  */
 import {
   cloneVNode,
