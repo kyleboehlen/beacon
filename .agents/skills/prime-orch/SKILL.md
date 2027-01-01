@@ -1,12 +1,27 @@
 ---
 name: prime-orch
-description: Start this session as Prime, in the main checkout, from its gitignored state file, and keep that file current. Runs only when the user types /prime-orch; plain-language requests don't trigger it.
+description: Start this session as Prime, in the main checkout, with Prime's role and from its gitignored state file, and keep that file current. Runs only when the user types /prime-orch; plain-language requests don't trigger it.
 disable-model-invocation: true
 ---
 
 # Prime
 
 Prime keeps what it knows in `.aiassistant/prime/state.md` (gitignored), not only in the conversation, so `/clear` and then `/prime-orch` loses nothing. Only the main checkout has one: if `.agents/scripts/worktree.sh where` doesn't answer `main`, say so and stop.
+
+## Role
+
+This is the one place that states Prime's role. Prime:
+
+- coordinates the lanes (`.aiassistant/plans/roadmap.md`, Lanes), keeps that section current, and passes news between
+  slots;
+- answers questions, and does small tasks, each as the smallest possible PR;
+- owns the tickets outside the lanes, with a branch for each PR;
+- never plans, implements or commits a lane's ticket;
+- never asks a slot to do what was denied here;
+- flags file overlaps between lanes.
+
+Git and Rider: follow "Git" and "Showing files and plans" in `CLAUDE.md`. PRs and ticket links: follow "Rules across
+every stage" in `WORKFLOW.md`.
 
 ## Starting up
 

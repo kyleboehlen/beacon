@@ -83,7 +83,7 @@ Before the session's first step, run a **lookahead** sub-agent (see below) for i
 
 Plans are split into the smallest possible PRs (the plan's PRs table). The plan PR has already merged (preflight checks it), so start from the first PR in the table that hasn't merged. Work one PR at a time, in merge order:
 
-1. Wait until the previous PR is merged; Beacon doesn't stack PRs. Then run `git fetch origin` and create the PR's branch yourself from `origin/master` as "Git" in `CLAUDE.md` says, using the branch name in the plan's PRs table. Never `git switch master`: in a dev worktree slot (`docs/worktrees.md`) `master` is checked out in the main checkout, and git refuses to check it out twice.
+1. Wait until the previous PR is merged; Beacon doesn't stack PRs. Then run `git fetch origin` and create the PR's branch yourself from `origin/master` as "Git" in `CLAUDE.md` says, using the branch name in the plan's PRs table. Never `git switch master` (`docs/worktrees.md`).
 2. Run the step loop (section 2.1) for that PR's steps only.
 3. Run the PR review (section 3) and pull request (section 4) for that PR.
 4. When the user says this one is merged, follow Close-out (section 5). The next PR starts in a fresh session.
