@@ -635,7 +635,9 @@ In the app this covers Initiate New Scenario, the wizard's Previous button and t
 - `BooleanRuleRow`'s switch gets its unavailable behavior from the shared functions. The switch and its clickable row both go through `guardWhenUnavailable`, and `handleToggle`'s own early return goes, so there's one guard.
 - A switch that's incompatible with a rule that's on, or requires a rule that's off, has `aria-disabled="true"` and no native `disabled`, so it stays in Tab order.
 - A click, Enter or Space doesn't toggle it.
-- It looks the same, through `aria-disabled:` Tailwind variants.
+- It looks the same, through `aria-disabled:` Tailwind variants, except on keyboard focus: the switch drops its own
+  fade (`aria-disabled:focus-visible:opacity-100`), so the focus ring isn't faded twice (the row and the switch) to
+  about 2:1.
 - The rule switch exception leaves `accessibility.md`.
 
 **Files:**
