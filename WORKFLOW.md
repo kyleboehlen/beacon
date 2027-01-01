@@ -12,8 +12,8 @@ source of truth. When a stage changes, change its own doc and this summary in th
   queue worked one ticket at a time, in the order in the roadmap's Lanes section. A slot session that starts, resumes
   or is cleared checks in with Prime in its first turn: a SessionStart hook (`.agents/scripts/session-check-in.sh`)
   tells it what to send. Prime can pause a lane, and Close-out then gives no prompt (`execute-plan`, "A paused lane").
-- **Model and effort**: every session starts on the model and effort `.claude/settings.json` sets. A per-model
-  `effortLevel` in your own `~/.claude/settings.json` (which `/effort` saves) may override it there.
+- **Model and effort**: the main thread and every sub-agent run on the model and effort `.agents/MODELS.md` gives
+  their row.
 
 ## The order
 
