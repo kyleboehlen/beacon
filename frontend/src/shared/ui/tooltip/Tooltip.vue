@@ -11,8 +11,8 @@
  * touch screen, so tapping it for the explanation would also buy. Put an `InfoTooltip` beside it instead, or an
  * `InfoRuletip` to explain a rule.
  *
- * A disabled control is fine to wrap, because clicking it does nothing. Disable it with `aria-disabled`: a native
- * `disabled` button can't take focus, so keyboard users would never see the popup.
+ * An unavailable control is fine to wrap, because clicking it does nothing. It has to stay focusable, or keyboard users
+ * would never see the popup: follow the rule for unavailable controls in `.agents/commands/accessibility.md`.
  *
  * A tap only opens the popup for a moment. Add `stays-open-on-click` when touch users have to be able to read it: a
  * click or tap then keeps it open until a second one, a press elsewhere or Escape.

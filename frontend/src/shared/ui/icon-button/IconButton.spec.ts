@@ -31,10 +31,22 @@ describe('IconButton', () => {
       expect(button.attributes('aria-pressed')).toBe('true')
     })
 
-    it('announces that it is unavailable', () => {
-      const wrapper = mount(IconButton, { props: { ...settingsProps, unavailable: true } })
+    it('announces that it is unavailable, and stays focusable', () => {
+      const wrapper = mount(IconButton, { attachTo: document.body, props: { ...settingsProps, unavailable: true } })
+      const button = wrapper.get('button')
 
-      expect(wrapper.get('button').attributes('aria-disabled')).toBe('true')
+      button.element.focus()
+
+      expect(button.attributes('aria-disabled')).toBe('true')
+      expect(button.attributes('disabled')).toBeUndefined()
+      expect(document.activeElement).toBe(button.element)
+      wrapper.unmount()
+    })
+
+    it('has no aria-disabled while available', () => {
+      const wrapper = mount(IconButton, { props: settingsProps })
+
+      expect(wrapper.get('button').attributes('aria-disabled')).toBeUndefined()
     })
   })
 
@@ -51,14 +63,12 @@ describe('IconButton', () => {
     it('emits nothing while unavailable, and the click again once available', async () => {
       const wrapper = mount(IconButton, { props: { ...settingsProps, unavailable: true } })
       const button = wrapper.get('button')
-      // `trigger` skips a button that has native `disabled`, so it would pass without the guard
-      const click = () => button.element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
 
-      click()
+      await button.trigger('click')
       expect(wrapper.emitted('click')).toBeUndefined()
 
       await wrapper.setProps({ unavailable: false })
-      click()
+      await button.trigger('click')
       expect(wrapper.emitted('click')).toHaveLength(1)
     })
   })

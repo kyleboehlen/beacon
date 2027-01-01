@@ -3,12 +3,12 @@ import { guardWhenUnavailable, unavailableAttributes } from './unavailable.ts'
 
 describe('unavailable', () => {
   describe('unavailableAttributes', () => {
-    it('disables the control and announces it while unavailable', () => {
-      expect(unavailableAttributes(true)).toStrictEqual({ disabled: true, 'aria-disabled': 'true' })
+    it('announces the control as unavailable without natively disabling it', () => {
+      expect(unavailableAttributes(true)).toStrictEqual({ 'aria-disabled': 'true' })
     })
 
-    it('leaves native disabled out while available', () => {
-      expect(unavailableAttributes(false)).toStrictEqual({ 'aria-disabled': 'false' })
+    it('adds nothing while available', () => {
+      expect(unavailableAttributes(false)).toStrictEqual({})
     })
   })
 

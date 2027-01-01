@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import ClippedButton from './ClippedButton.vue'
 
@@ -13,8 +13,9 @@ describe('ClippedButton', () => {
     expect(wrapper.text()).toBe('Click Me')
   })
 
-  it('applies the native disabled attribute when unavailable', () => {
+  it('stays focusable while unavailable', () => {
     const wrapper = mount(ClippedButton, {
+      attachTo: document.body,
       props: {
         unavailable: true,
       },
@@ -22,8 +23,13 @@ describe('ClippedButton', () => {
         default: 'Button',
       },
     })
+    const button = wrapper.get('button')
 
-    expect(wrapper.attributes('disabled')).toBeDefined()
+    button.element.focus()
+
+    expect(button.attributes('disabled')).toBeUndefined()
+    expect(document.activeElement).toBe(button.element)
+    wrapper.unmount()
   })
 
   it('emits click event when clicked', async () => {
@@ -39,7 +45,7 @@ describe('ClippedButton', () => {
     expect(wrapper.emitted('click')?.[0]).toBeTruthy()
   })
 
-  it('does not emit click event when unavailable', () => {
+  it('does not emit click event when unavailable', async () => {
     const wrapper = mount(ClippedButton, {
       props: {
         unavailable: true,
@@ -49,8 +55,7 @@ describe('ClippedButton', () => {
       },
     })
 
-    // `trigger` skips a button that has native `disabled`, so it would pass without the guard
-    wrapper.element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    await wrapper.trigger('click')
 
     expect(wrapper.emitted('click')).toBeFalsy()
   })
@@ -78,7 +83,7 @@ describe('ClippedButton', () => {
     expect(wrapper.attributes('type')).toBe('submit')
   })
 
-  it('has aria-disabled when unavailable', () => {
+  it('has aria-disabled only while unavailable', async () => {
     const wrapper = mount(ClippedButton, {
       props: {
         unavailable: true,
@@ -89,6 +94,35 @@ describe('ClippedButton', () => {
     })
 
     expect(wrapper.attributes('aria-disabled')).toBe('true')
+
+    await wrapper.setProps({ unavailable: false })
+
+    expect(wrapper.attributes('aria-disabled')).toBeUndefined()
+  })
+
+  it.each([
+    { unavailable: false, submits: 1 },
+    { unavailable: true, submits: 0 },
+  ])('submits its form $submits times when unavailable is $unavailable', async ({ unavailable, submits }) => {
+    const form = document.body.appendChild(document.createElement('form'))
+    const onSubmit = vi.fn((event: Event) => event.preventDefault())
+    form.addEventListener('submit', onSubmit)
+    const wrapper = mount(ClippedButton, {
+      attachTo: form,
+      props: {
+        type: 'submit',
+        unavailable,
+      },
+      slots: {
+        default: 'Submit',
+      },
+    })
+
+    await wrapper.get('button').trigger('click')
+
+    expect(onSubmit).toHaveBeenCalledTimes(submits)
+    wrapper.unmount()
+    form.remove()
   })
 
   it('accepts aria-label prop', () => {

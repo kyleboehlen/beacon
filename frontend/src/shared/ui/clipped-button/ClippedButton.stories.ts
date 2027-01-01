@@ -22,13 +22,13 @@ export const Default: Story = {
   }),
 }
 
-export const Disabled: Story = {
+export const Unavailable: Story = {
   render: () => ({
     components: { ClippedButton },
     template: `
       <div class="bg-black p-8 space-y-4">
-        <ClippedButton :unavailable="true">Disabled</ClippedButton>
-        <ClippedButton :unavailable="false">Enabled</ClippedButton>
+        <ClippedButton :unavailable="true">Unavailable</ClippedButton>
+        <ClippedButton :unavailable="false">Available</ClippedButton>
       </div>
     `,
   }),
@@ -43,7 +43,7 @@ export const MultipleButtons: Story = {
           <ClippedButton class="w-32 bg-blue-500/10! text-blue-300 hover:bg-blue-500/20! hover:border-b-blue-500!">Blue</ClippedButton>
           <ClippedButton class="w-32 bg-red-500/10! text-red-300 hover:bg-red-500/20! hover:border-b-red-500!">Red</ClippedButton>
           <ClippedButton class="w-32 bg-green-500/10! text-green-300 hover:bg-green-500/20! hover:border-b-green-500!">Green</ClippedButton>
-          <ClippedButton :unavailable="true">Disabled</ClippedButton>
+          <ClippedButton :unavailable="true">Unavailable</ClippedButton>
         </div>
       </div>
     `,

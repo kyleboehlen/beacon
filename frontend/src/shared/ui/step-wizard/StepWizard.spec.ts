@@ -411,7 +411,7 @@ describe('StepWizard', () => {
             <template #back-button="{ handleBack, isFirstStep, currentStep }">
               <button
                 data-testid="custom-back"
-                :disabled="isFirstStep"
+                :aria-disabled="isFirstStep ? 'true' : undefined"
                 @click="handleBack"
               >
                 Back (Step {{ currentStep }})

@@ -24,10 +24,26 @@ describe('BasicButton', () => {
       expect(button.attributes('aria-label')).toBe('Cancel econ round 3')
     })
 
-    it('announces that it is unavailable', () => {
-      const wrapper = mount(BasicButton, { props: { unavailable: true }, slots: { default: 'Cancel Round' } })
+    it('announces that it is unavailable, and stays focusable', () => {
+      const wrapper = mount(BasicButton, {
+        attachTo: document.body,
+        props: { unavailable: true },
+        slots: { default: 'Cancel Round' },
+      })
+      const button = wrapper.get('button')
 
-      expect(wrapper.get('button').attributes('aria-disabled')).toBe('true')
+      button.element.focus()
+
+      expect(button.attributes('aria-disabled')).toBe('true')
+      expect(button.attributes('disabled')).toBeUndefined()
+      expect(document.activeElement).toBe(button.element)
+      wrapper.unmount()
+    })
+
+    it('has no aria-disabled while available', () => {
+      const wrapper = mount(BasicButton, { slots: { default: 'Cancel Round' } })
+
+      expect(wrapper.get('button').attributes('aria-disabled')).toBeUndefined()
     })
   })
 
@@ -44,14 +60,12 @@ describe('BasicButton', () => {
     it('emits nothing while unavailable, and the click again once available', async () => {
       const wrapper = mount(BasicButton, { props: { unavailable: true }, slots: { default: 'Cancel Round' } })
       const button = wrapper.get('button')
-      // `trigger` skips a button that has native `disabled`, so it would pass without the guard
-      const click = () => button.element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
 
-      click()
+      await button.trigger('click')
       expect(wrapper.emitted('click')).toBeUndefined()
 
       await wrapper.setProps({ unavailable: false })
-      click()
+      await button.trigger('click')
       expect(wrapper.emitted('click')).toHaveLength(1)
     })
   })
