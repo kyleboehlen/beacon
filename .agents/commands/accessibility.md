@@ -90,6 +90,8 @@ Look at existing components for reference patterns:
 - **StepWizard** (`frontend/src/shared/ui/step-wizard/`): a `<nav>` with a list of steps, `aria-current="step"`
 - **ColoredAvatar** (`frontend/src/shared/ui/colored-avatar/`): a solid focus-visible ring, the pattern for new focus styles
 - **ClippedButton** (`frontend/src/shared/ui/clipped-button/`): semantic `<button>`, disabled state handling
+- **BasicButton** (`frontend/src/shared/ui/basic-button/`): semantic `<button>` named by its text; `id`, `class` and
+  `aria-*` land on it, and the browser's own focus outline stays
 - **Unavailable buttons** (`frontend/src/shared/lib/utils/unavailable.ts`): a shared button that can be unavailable gets
   its attributes from `unavailableAttributes` and its click guard from `guardWhenUnavailable`, and has no handling of its own
 - **SideDrawer** (`frontend/src/shared/ui/side-drawer/`): dialog semantics, focus trap, Escape (nested Escape above), a

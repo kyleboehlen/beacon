@@ -28,7 +28,6 @@ Each color has a job. A new color, or a new job for one of these, needs the user
 
 **Exceptions today**, not to be copied:
 - `GameStatusCard` uses blue, purple, orange and cyan for its icons and some of its numbers, and `MissionDataTable` uses blue for completed missions and full progress bars.
-- `EconPanel`'s own buttons are plain rounded boxes instead of `ClippedButton`'s clipped shape.
 - The menu drawer (`SideDrawer`) and the avatar's color picker are plain white, or dark gray when the device is in dark mode.
 
 ## Glow
@@ -51,11 +50,14 @@ Never use purple or blue gradients, gradient text or frosted glass. The toast's 
 - **Oxanium** for everything except the display name. Only weight 400 is set up, so the browser may be faking the heavier weights in use (500 to 700).
 - **Bruno Ace** for the display name: "B.E.A.C.O.N." on the title page, and the heading of the unsupported screen message.
 - **Monospace** for rule references, ids and dates.
-- Most text is `text-sm`. Labels and notes are `text-xs`, buttons, tabs and card titles `text-lg`, and page headings and key numbers `text-2xl` to `text-3xl`.
+- Most text is `text-sm`. Labels and notes are `text-xs`, `ClippedButton`, tabs and card titles `text-lg`, `BasicButton` `text-base`, and page headings and key numbers `text-2xl` to `text-3xl`.
 
 ## Shape
 
-- **Buttons and tabs have clipped corners:** 12px by 8px on all four corners of `ClippedButton`, and 18px by 12px on the top two of each tab. A white line underneath marks hover on buttons and the selected tab.
+- **Buttons have two shapes:**
+  - `ClippedButton` is for the console's main actions, such as starting a scenario or moving through the wizard. All four corners are clipped, 12px by 8px, and a white line underneath marks hover.
+  - `BasicButton` is for everyday actions inside a panel, such as starting or canceling an econ round. It's a plain `rounded-md` box, `white/10` with a thin `white/20` border, and its fill lightens to `white/15` on hover.
+- **Tabs have clipped corners** too: 18px by 12px on the top two. A white line underneath marks the selected tab.
 - **The console frame** has 48px corner brackets with 2px lines, thin edges that fade out at both ends, and small ticks and diamonds down the sides.
 - **Cards** (`BasicCard`) are `white/5` with a `white/10` border, `rounded-lg` and 24px of padding. Boxes inside them are `black/20` with a `white/5` border.
 - **Tooltips** (`Tooltip`) are solid `neutral-900` with a `white/30` border, so stars never show through the text.
@@ -81,7 +83,8 @@ WCAG 2.1 AA wins over anything else in this file. The checklist is `.agents/comm
 | Rules summary | Rules that are off are `white/40` (about 3.8:1) |
 | Tech tree levels | White numbers on purchased levels are below 4.5:1 in 10 of the 13 palette colors (2.4:1 on yellow). The borders of levels you can buy are below 3:1 in 11 of 13 (1.8:1 on violet and red). The buttons are 24px |
 | Tech tree info icon | It is `white/30` (about 2.6:1) and 14px wide; focus only brightens it |
-| Econ panel | Input borders are `white/20` (about 1.8:1), and focus only brightens the border. Inputs and buttons are about 40px high |
+| Econ panel | Input borders are `white/20` (about 1.8:1), and focus only brightens the border. Inputs are about 40px high |
+| `BasicButton` | It is about 40px high |
 | Wizard steps | Completed steps, which can be pressed, are 28px high |
 | Attention dot, toasts, rule switches | They keep pulsing or sliding with reduced motion on |
 | Rule switches | The track is `white/20` when off (about 1.9:1) |
