@@ -67,6 +67,7 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
   - The Agent tool takes `model` and `effort` per sub-agent, and allows `effort` when a skill asks for it. When the verifier runs the review checks itself (a single step's diff), they run at the verifier's model and effort (row 4).
   - The plan writer: grilling stays in the main thread, because the user answers there. Once it's done, a fresh sub-agent writes the plan file from the skeleton plan (step 10) and the issue, at the effort the user chose for planning, while the main thread stays on its own setting. It writes only the plan file, with the Edit and Write tools, so the user sees it as an IDE diff. Anything grilling didn't settle comes back as a question for the user; it never decides. The session makes any roadmap.md edit, and every later fix to the plan (review rounds) itself.
   - The main thread is the session, so no skill can set it. At the user's request it was set in PR A to Opus medium, and changed in PR B, when the table was revised, to `"model": "sonnet"` and `"effortLevel": "high"` (both keys in Claude Code's settings schema). Project settings override a user's top-level ones, but a per-model `effortLevel` in a user's own `~/.claude/settings.json` (which `/effort` saves) may still win; that's the user's own file to change. The user's file has per-model entries only for Opus, so Sonnet takes the project's high.
+- **`implementation-plan` can start `grill-with-docs`, and a session can start `wait-what`** (user, 2026-12-31): both were user-only, so the skills that call them would be refused. Found during PR C and fixed at its review, outside the numbered steps.
 - No ADR. Each decision lives in the skill or script it governs.
 
 ## Docs to update
@@ -125,6 +126,7 @@ After each merged PR, every session starts fresh with `/clear` and still loses n
 | `.agents/skills/beacon-code-review/SKILL.md` | Each check's sub-agent points to its `MODELS.md` row | 21 |
 | `.agents/skills/implementation-plan/SKILL.md` | "Write the plan": a plan-writer sub-agent writes the file, with its brief and its `MODELS.md` row | 22 |
 | `WORKFLOW.md` | "Inside implementation-plan", item 4 (Write the plan): a sub-agent writes it | 22 |
+| `.agents/skills/grill-with-docs/SKILL.md`, `.agents/skills/wait-what/SKILL.md`, `.agents/skills/CREDITS.md` | The model may start `grill-with-docs` and `wait-what`, and their credit rows say so | PR C review |
 | `.agents/skills/grilling/SKILL.md`, `.agents/skills/improve-codebase-architecture/SKILL.md`, `.agents/skills/codebase-design/DESIGN-IT-TWICE.md` | Each sub-agent they spawn points to its `MODELS.md` row | 23 |
 
 ## Accessibility requirements
@@ -308,7 +310,7 @@ execute-plan's "Session handoff" paragraph points to these labels instead of lis
 ### Step 6 — "After this PR merges" is written before the merge (PR C)
 **Goal:** before the PR's final stamp, execute-plan fills in the handoff's "After this PR merges" line. It names the next PR and `/execute-plan <plan path>`, or, on the last PR, the next ticket and its prompt as found by step 7's rule. It's re-checked before every later stamp (after review fixes), so the merged plan always says what comes next.
 
-**Files:** `.agents/skills/execute-plan/SKILL.md` ("Pull request" step 1)
+**Files:** `.agents/skills/execute-plan/SKILL.md` (section 3 step 2 holds the rule since PR C's review; "Pull request" step 1 re-checks the line)
 
 **Seams (pre-agreed):**
 - The merged plan file on `origin/master`. Catches a merge that leaves the next session guessing. Misses a next ticket that changes after the merge (close-out re-checks it, step 7).
@@ -909,10 +911,12 @@ Whole plan (checked on the last PR):
 - One slot list → #216 (the rename)
 
 ## Session handoff
-- **Where:** PR C, branch `235-fresh-sessions-c` in the main checkout (`beacon`), from `origin/master` at `29e7a3e`. Step 6 is committed (`b0ad8c8`). Step 7 is committed (`76cefe7`). Step 8 is committed (`0cab559`). Step 9 is committed (`a69e50e`). Steps 9 and 10 are committed; every step of PR C passed its verifier with all four containers green. The Plan PR, PR A and PR B (#242 One close-out, one triage, fixed handoff labels, real-use checks, and the models table https://github.com/kyleboehlen/beacon/pull/242) are merged. #235 is In progress.
-- **Next action:** PR C's review (execute-plan section 3) and pull request. At triage, raise a possible ticket: `implementation-plan` step 3 calls `grill-with-docs`, which only the user can start.
+- **Where:** PR C, branch `235-fresh-sessions-c` in the main checkout (`beacon`), from `origin/master` at `29e7a3e`. Step 6 is committed (`b0ad8c8`). Step 7 is committed (`76cefe7`). Step 8 is committed (`0cab559`). Step 9 is committed (`a69e50e`). Step 10 is committed (`275a1fb`); every step of PR C passed its verifier with all four containers green. `beacon-code-review` has run (Standards, Spec, Docs; no `.vue` files). The Plan PR, PR A and PR B (#242 One close-out, one triage, fixed handoff labels, real-use checks, and the models table https://github.com/kyleboehlen/beacon/pull/242) are merged. #235 is In progress.
+- **Next action:** run `beacon-code-review` again on the final code, check the containers, stamp, and ask to push.
 - **Waiting on the user:** nothing.
 - **Decisions:**
+  - PR C review findings the user waived: "one session per PR" said three times in `execute-plan`, `implementation-plan` overwriting the handoff at two moments, and two ways to test that a plan is merged.
+  - No ticket for `grill-with-docs`: it and `wait-what` are fixed in this PR.
   - Close-out doesn't copy the prompt to the clipboard; a slash command can't be chained after `/clear` either, so the prompt stays alone in a code block (user, 2026-12-31).
   - The user has no screen reader: announcements are a session check (tdd), never a manual test.
   - PR B review findings the user waived, not to be raised again: trimming the real-use rule in implementation-plan and execute-plan to pointers, `MODELS.md` row 1 repeating `.claude/settings.json`'s values, and the roadmap-shipping rule sitting in Close-out.

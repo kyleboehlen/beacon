@@ -91,5 +91,5 @@ Whole plan (checked on the last PR):
 - **Waiting on the user:** <a rebuild, manual tests, a commit approval or an open question, or nothing>
 - **Decisions:** <decisions made since the plan was written that aren't recorded elsewhere in the plan yet, or none>
 - **Promises to other lanes:** <what this plan promised another lane, or none>
-- **After this PR merges:** <what the next session does>
+- **After this PR merges:** <the next PR or ticket and its prompt, or why there's no prompt (`execute-plan`'s Close-out)>
 ```

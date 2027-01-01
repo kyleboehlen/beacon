@@ -81,10 +81,11 @@ source of truth. When a stage changes, change its own doc and this summary in th
 
 ## Inside execute-plan
 
-**Preflight**, once: the plan is on `master` (its plan PR merged) and has seams, automated tests and (for UI)
-accessibility requirements, or it goes back to `implementation-plan`; the working tree is clean; the stack is up
-(started by the session if it's down) and every test container marked required in `.agents/DOCS-INDEX.md` (Test
-strategies) is green. A red baseline stops the run. The ticket moves to **In progress**.
+**Preflight**, at the start of each session: the plan is on `master` (its plan PR merged) and has seams, automated
+tests and (for UI) accessibility requirements, or it goes back to `implementation-plan`; the working tree is clean,
+apart from a handoff fix made on resuming; the stack is up (started by the session if it's down) and every test
+container marked required in `.agents/DOCS-INDEX.md` (Test strategies) is green. A red baseline stops the run. The
+ticket moves to **In progress**.
 
 **The step loop**, for each step of the current PR:
 
@@ -118,8 +119,8 @@ one place those rules are written, and a hook (`.agents/scripts/git-permission-h
 
 - **Commits and pushes need the codeword, and pushes need the ready stamp** (see "Git" in `CLAUDE.md`).
 - **Never push to `master`.** Every change goes through a PR.
-- **A session ends when its PR merges**, and hands off with the prompt to type after `/clear` (`execute-plan`'s
-  Close-out).
+- **A session working a plan ends when its PR merges**, and hands off with the prompt to type after `/clear`, when
+  there is one (`execute-plan`'s Close-out).
 - **Ask before posting to GitHub** (comments, replies, resolving threads), and before opening a file in Rider (for the
   exceptions, see "Showing files and plans" in `CLAUDE.md`).
 - **Ticket and PR references** always carry a short title and the full URL.
