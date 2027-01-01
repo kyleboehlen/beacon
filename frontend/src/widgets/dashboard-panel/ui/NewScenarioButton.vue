@@ -7,7 +7,7 @@ const emit = defineEmits(['startScenario'])
 
 const beaconReady = ref(false)
 const loadingReady = ref(false)
-const buttonEnabled = computed(() => beaconReady.value && loadingReady.value)
+const isStartingUp = computed(() => !beaconReady.value || !loadingReady.value)
 
 const checkBeaconStatus = (): Promise<boolean> => {
   return new Promise(resolve => setTimeout(() => {
@@ -38,7 +38,7 @@ const checkLoadingStatus = (): Promise<boolean> => {
     <ClippedButton
       class="w-64 h-16"
       id="new-scenario-button"
-      :unavailable="!buttonEnabled"
+      :unavailable="isStartingUp"
       @click="emit('startScenario')"
     >
       <p>Initiate New Scenario</p>

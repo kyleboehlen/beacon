@@ -1,14 +1,6 @@
 <script setup lang="ts">
 import { ref, nextTick } from 'vue'
-
-export interface Tab {
-  key: string
-  label: string
-  styles?: string
-  activeStyles?: string
-  inactiveStyles?: string
-  unavailable?: boolean | (() => boolean)
-}
+import type { Tab } from './types'
 
 const props = defineProps<{
   tabs: Tab[]

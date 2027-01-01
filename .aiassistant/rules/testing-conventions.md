@@ -92,7 +92,7 @@ Runs in the `beacon-playwright` container against the dev stack; see `.agents/co
 ### Patterns
 - Locate by role, label or text first (`getByRole`, `getByLabel`); use `getByTestId` only when no accessible locator exists. A test that can't find an element by role is often an accessibility bug
 - One user flow per test; `page.goto('/...')` uses the base URL the container sets: the app's, or Storybook's for a test in `e2e/stories/`, which opens `/iframe.html?id=<story id>&viewMode=story`
-- Flows chain through Playwright setup projects. A stage that later flows build on is its own setup project and saves the browser state (`storageState`) instead of later flows walking the earlier UI again. The project that runs a later flow lists the stage's project in `dependencies`, which only orders the runs: the flow loads the saved state itself with `test.use({ storageState })` inside its own `describe`, so the file's other tests start fresh. No hand-built fixtures, and no single test that walks every flow
+- Flows chain through Playwright setup projects. A stage that later flows build on is its own setup project and saves the browser state (`storageState`) instead of later flows walking the earlier UI again. The project that runs a later flow lists the stage's project in `dependencies`, which orders the runs (and skips the flow if the stage fails) but passes no state: the flow loads the saved state itself with `test.use({ storageState })` inside its own `describe`, so the file's other tests start fresh. No hand-built fixtures, and no single test that walks every flow
 - The one exception to "through the UI only": a test may call the backend directly to check which database its data landed in. Nothing else goes around the UI
 
 ### When a Test Finds a Bug

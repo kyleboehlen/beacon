@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
-import TabsNav, { type Tab } from './TabsNav.vue'
+import TabsNav from './TabsNav.vue'
+import type { Tab } from './types'
 
 const meta: Meta<typeof TabsNav> = {
   title: 'Shared/TabsNav',

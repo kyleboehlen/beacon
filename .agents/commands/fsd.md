@@ -121,6 +121,9 @@ import RulesWizard from '@/features/rules-wizard/ui/RulesWizard.vue'
 
 **Exception**: Imports within the same slice can reference internal paths.
 
+A type a `shared/ui` component's callers need lives in a `types.ts` next to the component, not in the `.vue` file, and
+the barrel re-exports it (`export type { Toast, ToastType } from './types'`).
+
 ### 4. Segment Convention (Minor)
 Slices should organize code into standard segments:
 

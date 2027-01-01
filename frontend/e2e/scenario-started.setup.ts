@@ -1,8 +1,7 @@
 import path from 'node:path'
 import { test, expect } from '@playwright/test'
 
-// The saved browser state of a started scenario. Later flows load `e2e/.auth/scenario-started.json` with
-// `test.use({ storageState })` inside their own `describe` (Playwright doesn't let one test file import another).
+// The saved browser state of a started scenario. How later flows load it: `testing-conventions.md`, Playwright → Patterns.
 const scenarioStartedState = path.join(import.meta.dirname, '.auth', 'scenario-started.json')
 
 // Also proves a real Enter press activates a ClippedButton, which jsdom can't show. Starting a scenario stays in the

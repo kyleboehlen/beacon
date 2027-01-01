@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { mount } from '@vue/test-utils'
-import TabsNav, { type Tab } from './TabsNav.vue'
+import TabsNav from './TabsNav.vue'
+import type { Tab } from './types'
 
 describe('TabsNav', () => {
   const defaultTabs: Tab[] = [

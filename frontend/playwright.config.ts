@@ -21,7 +21,7 @@ export default defineConfig({
   },
   // Chromium only: Beacon targets Chrome, the one browser that supports the touchscreen consoles it runs on.
   projects: [
-    // Setup projects save a stage's browser state to e2e/.auth/ for later flows to start from.
+    // Setup projects save a stage's browser state for later flows (`testing-conventions.md`, Playwright → Patterns).
     {
       name: 'scenario-started',
       testMatch: /scenario-started\.setup\.ts$/,

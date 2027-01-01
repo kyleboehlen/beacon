@@ -313,9 +313,9 @@ N/A (docs only; the user reviews the diff)
 **Suggested commit message:** #137 Point Playwright at the e2e database and clean it each run
 
 ### Step 11 — Rules wizard happy path as a setup project (PR D)
-**Goal:** `e2e/rules-wizard.setup.ts` builds on #195's `scenario-started` setup project instead of starting its own scenario: it loads the saved game with `test.use({ storageState })`, clicks Settings first (the saved state opens on Dashboard), walks Basic → Summary with Next, presses Finish, sees the dashboard again with the wizard gone from settings, and saves the state to `e2e/.auth/locked-rules.json`. There's no single `setup` project to add (the config has `chromium` and `storybook`): the file gets its own project, `rules-wizard` (matching only that file, with `...devices['Desktop Chrome']`, like `scenario-started`), with `dependencies: ['scenario-started']`, which only sets the run order. Only `chromium` lists it in `dependencies`. It then proves the save went through the Vite proxy into `beacon-e2e`: it reads the locked rules config's id from the saved state and calls `GET /api/Rules/GetRulesConfig/{id}` on the backend directly twice. That route returns 200 whether or not the config exists, so both checks read the body: with the header → `success: true` and the returned config's id equals the saved id; from a fresh request context with no extra headers → `success: false` and no rules config (plus `errors[0].code === "RulesConfigNotFound"` once #29 lands).
+**Goal:** `e2e/rules-locked.setup.ts` builds on #195's `scenario-started` setup project instead of starting its own scenario: it loads the saved game with `test.use({ storageState })`, clicks Settings first (the saved state opens on Dashboard), walks Basic → Summary with Next, presses Finish, sees the dashboard again with the wizard gone from settings, and saves the state to `e2e/.auth/rules-locked.json`. There's no single `setup` project to add (the config has `chromium` and `storybook`): the file gets its own project, `rules-locked` (matching only that file, with `...devices['Desktop Chrome']`, like `scenario-started`), with `dependencies: ['scenario-started']`, which orders the runs but passes no state. Only `chromium` lists it in `dependencies`. It then proves the save went through the Vite proxy into `beacon-e2e`: it reads the locked rules config's id from the saved state and calls `GET /api/Rules/GetRulesConfig/{id}` on the backend directly twice. That route returns 200 whether or not the config exists, so both checks read the body: with the header → `success: true` and the returned config's id equals the saved id; from a fresh request context with no extra headers → `success: false` and no rules config (plus `errors[0].code === "RulesConfigNotFound"` once #29 lands).
 
-**Files:** `frontend/e2e/rules-wizard.setup.ts` (new), `frontend/playwright.config.ts`
+**Files:** `frontend/e2e/rules-locked.setup.ts` (new), `frontend/playwright.config.ts`
 
 **Seams (pre-agreed):**
 - The UI through roles and accessible names (the Settings button, buttons "Previous step" and "Complete wizard", the "Wizard steps" navigation) — catches the whole flow and the API save; misses rule details (steps 12–13)
@@ -332,7 +332,7 @@ N/A (docs only; the user reviews the diff)
 **Docs:** none: `testing-conventions.md` already says how setup projects save state and how later flows load it (#195 step 4)
 
 **Manual tests (user):**
-1. **Do:** run playwright → **Expect:** green; `frontend/e2e/.auth/locked-rules.json` exists; `beacon-e2e` is gone after teardown
+1. **Do:** run playwright → **Expect:** green; `frontend/e2e/.auth/rules-locked.json` exists; `beacon-e2e` is gone after teardown
 
 **Suggested commit message:** #137 Cover the rules wizard happy path as a Playwright setup project
 
