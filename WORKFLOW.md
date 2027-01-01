@@ -24,8 +24,8 @@ source of truth. When a stage changes, change its own doc and this summary in th
    milestone. Questions only the user or the rulebook can answer go through `to-questionnaire`.
 3. **Writing the plan.** The user types `/implementation-plan <issue>` in the slot. See "Inside implementation-plan"
    below: architecture scan, grilling against the docs, then the plan file `.aiassistant/plans/<issue>-<slug>.md`. UI
-   work also goes through Impeccable (#169, once it lands). **The issue's first PR is the plan only**, on the first
-   branch in the plan's PRs table (see `implementation-plan`); code PRs start after it merges.
+   work also goes through Impeccable (#169, once it lands). **The issue's first PR is the plan, with no code**, on the
+   first branch in the plan's PRs table (see `implementation-plan`); code PRs start after it merges.
 4. **Executing the plan.** The user starts `execute-plan` with the plan path (`.agents/skills/execute-plan/`).
    See "Inside execute-plan" below for its loops. The plan is split into the smallest PRs; they are worked one at a
    time, each on its own branch from `origin/master` after the previous one merged.
@@ -33,21 +33,17 @@ source of truth. When a stage changes, change its own doc and this summary in th
    edits it (`.agents/skills/edit-wt/`). Off by default.
 6. **Review cycles, before each PR.** On the plan's last PR, an architecture scan of everything the plan changed
    (`improve-codebase-architecture`). Then `beacon-code-review` against `origin/master`: Standards, Spec, Docs and
-   Accessibility, each in its own sub-agent, aimed at what spans steps. Every finding is triaged with the user (fix
-   now, new issue, or waived); fixes go test-first, each batch ending with "Can I make this scoped commit?". Then the
-   plan's definition of done, item by item, with every required test container green (`.agents/DOCS-INDEX.md`, Test
-   strategies). UI changes also get `/polish` (#169, once it lands).
+   Accessibility, each in its own sub-agent, aimed at what spans steps. Its findings are triaged as `execute-plan`'s
+   "PR review" step 3 says. Then the plan's definition of done, item by item, with every required test container green
+   (`.agents/DOCS-INDEX.md`, Test strategies). UI changes also get `/polish` (#169, once it lands).
 7. **Ready stamp, push and PR.** The session stamps the reviewed code (see "Git" in `CLAUDE.md`), then ends its
    message with "Can I push this branch and open the PR?". The PR opens with `Part of #<issue>`, or
    `Closes #<issue>` on the plan's last PR, ends with its `Worktree:` line (see "Rules across every stage"), and the
    ticket moves as `execute-plan`'s "Ticket status" says.
-8. **Automated review.** Kilo reviews every push using `REVIEW.md`. Every comment is triaged with the user first (fix,
-   won't fix, question, already handled), then the session fixes what they approve, runs a verifier on the fixes,
-   reviews and stamps again, and asks for the next push. Replies to review threads are posted only when the user says
-   so. If the review fails, follow "When a review fails" in `REVIEW.md`. CodeRabbit runs only on high-risk PRs, on an
-   `@coderabbitai review` comment after the fixes are pushed (`.coderabbit.yaml`).
-9. **Merge.** The user merges, always. The ticket moves to **Done**, Prime updates the roadmap's Lanes section, and the
-   lane starts its next ticket (or the plan's next PR) from the new `origin/master`.
+8. **Automated review.** Kilo reviews every push using `REVIEW.md`. Its comments, and CodeRabbit's when a PR gets
+   one, are triaged and fixed as `execute-plan`'s "Pull request" steps 3–7 say.
+9. **Merge.** The user merges, always. What happens next (the ticket's status, the roadmap's Lanes section, and the
+   plan's next PR or the lane's next ticket) is `execute-plan`'s Close-out.
 
 ## Inside implementation-plan
 
@@ -67,20 +63,22 @@ source of truth. When a stage changes, change its own doc and this summary in th
      strategies table of `.agents/DOCS-INDEX.md`; a step that changes a user flow, or behavior only a real browser
      shows, as `testing-conventions.md` defines them, names it and its Playwright test).
    - **Error codes** for every step that adds or changes an endpoint: which it returns, and when.
-   - **Manual tests** wherever a container can't prove the behavior.
+   - **Real-use checks** the session runs wherever a container can't prove the behavior, and **manual tests** only
+     for what a session can't do.
    - **Accessibility requirements** for every step that touches a `.vue` file (a UI step without them isn't ready).
    - **Docs to update**, in the same step as the code, and any **ADRs**.
 4. **Write the plan** from `TEMPLATE.md` to `.aiassistant/plans/<issue>-<slug>.md`: goal, links, out of scope,
    decisions, docs to update, accessibility requirements, the PRs table, the steps (each readable by a sub-agent with
-   no conversation history), the definition of done, and what's deferred. Roadmap order changes go in the same
-   change.
-5. **Hand off:** the user reviews the plan, which is committed alone on the issue's first PR. That PR is reviewed and
-   stamped before its push like any other, and its automated review is triaged the same way. The planned issue moves
-   to **Ready**, new issues to **Backlog** with a Phase. Once that PR merges, the user starts `execute-plan`.
+   no conversation history), the definition of done, what's deferred, and the session handoff. Which PR ships a
+   roadmap order change is in `execute-plan`'s Close-out.
+5. **Hand off:** the user reviews the plan, which is committed, with no code, on the issue's first PR. That PR is
+   reviewed and stamped before its push like any other, and its automated review is triaged the same way. The planned
+   issue moves to **Ready**, new issues to **Backlog** with a Phase. What comes after that PR merges is
+   `execute-plan`'s Close-out.
 
 ## Inside execute-plan
 
-**Preflight**, once: the plan is on `master` (its plan-only PR merged) and has seams, automated tests and (for UI)
+**Preflight**, once: the plan is on `master` (its plan PR merged) and has seams, automated tests and (for UI)
 accessibility requirements, or it goes back to `implementation-plan`; the working tree is clean; the stack is up
 (started by the session if it's down) and every test container marked required in `.agents/DOCS-INDEX.md` (Test
 strategies) is green. A red baseline stops the run. The ticket moves to **In progress**.
@@ -100,11 +98,11 @@ strategies) is green. A red baseline stops the run. The ticket moves to **In pro
    with step N as the spec, and checks the new tests for anti-patterns. Verdict: **ready for commit**, or findings to
    fix first. The session fixes blocking findings and re-runs the verifier if the fixes were more than trivial; a
    finding that says the plan is wrong goes to the user first.
-5. **Pause.** The session shows what changed, the verifier's verdict, the docs updated, the manual tests to run
-   (Do → Expect) and the suggested commit message, then **stops**. A failed manual test becomes a new red test, a
-   fix and another verifier run. The message ends with "Can I make this scoped commit?". The next step starts only
-   after the step is committed (the user answers "make it so", or commits it themselves) and
-   reports the manual test results.
+5. **Pause.** The session shows what changed, the verifier's verdict, the docs updated, the real-use checks it ran
+   and what each showed, the manual tests to run (Do → Expect; only what a session can't do) and the suggested
+   commit message, then **stops**. A failed manual test becomes a new red test, a fix and another verifier run. The
+   message ends with "Can I make this scoped commit?". The next step starts only after the step is committed (the
+   user answers "make it so", or commits it themselves) and reports the manual test results, if there were any.
 
 The plan's `## Session handoff` section is kept current, so a new session can resume where the last one stopped.
 

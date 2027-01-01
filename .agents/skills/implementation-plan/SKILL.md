@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Implementation Plan
 
-Produce a plan file that `execute-plan` can run without guessing. Plans aim for the **smallest possible commits and PRs**: a plan is a sequence of small PRs, each made of small commits. Every decision a step needs (seams, tests, error codes, manual tests, accessibility, docs) is settled with the user here, so executing a step doesn't stop to re-decide it, and the per-step verifier (a fresh sub-agent with no conversation history) can check the step against the plan.
+Produce a plan file that `execute-plan` can run without guessing. Plans aim for the **smallest possible commits and PRs**: a plan is a sequence of small PRs, each made of small commits. Every decision a step needs (seams, tests, error codes, real-use checks, manual tests, accessibility, docs) is settled with the user here, so executing a step doesn't stop to re-decide it, and the per-step verifier (a fresh sub-agent with no conversation history) can check the step against the plan.
 
 Don't write code. Commit the plan file only with the user's codeword (see "Git" in `CLAUDE.md`).
 
@@ -41,14 +41,15 @@ Call the Skill tool with "grill-with-docs". Beyond the design itself, the grilli
 - **Seams**: the public interfaces each step tests through, with a one-line note on what each catches and misses (see the `tdd` skill). These are the pre-agreed seams `execute-plan` will use.
 - **Automated tests per container**: for each test container in `.agents/DOCS-INDEX.md` (Test strategies), the tests each step adds, following that container's command doc. A step that changes a user flow, or behavior only a real browser shows (`.aiassistant/rules/testing-conventions.md`, "When a Flow Needs a Test"), names it and decides its Playwright e2e test here.
 - **Error codes**: for every step that adds or changes an endpoint, which `ErrorCode`s it returns and when. A new code ships in the same step as the endpoint that returns it (`.agents/commands/backend-architecture.md`, "Response wrapping").
-- **Manual tests**: what the user should check by hand after each step (running app, keyboard-only, screen reader, reload, live HTTP). Add one wherever a container can't prove the behavior.
+- **Real-use checks**: what the session checks itself after each step, in the real setup. Add one wherever a container can't prove the behavior.
+- **Manual tests**: only what a session can't do itself. Never hand the user a check the session can run. Which checks are which is in the `tdd` skill's "Beacon: real-use checks and manual tests".
 - **Accessibility requirements**: for every step that touches a `.vue` file, the concrete WCAG 2.1 AA requirements from `.agents/commands/accessibility.md` (keyboard path, focus, labels, ARIA states, announcements, contrast). This is mandatory. A step with UI and no accessibility requirements is not ready.
 - **Docs to update**: every architecture doc the work changes (see `domain-modeling`'s Beacon section), and in which step. Docs change in the same step as the code they describe.
 - **ADRs**: decisions that meet the ADR bar.
 
 ### 4. Write the plan
 
-Write `.aiassistant/plans/<issue>-<short-slug>.md` using [TEMPLATE.md](TEMPLATE.md). The phase order lives in `.aiassistant/plans/roadmap.md`: if the plan changes the order or adds tickets, update it (never with status text).
+Write `.aiassistant/plans/<issue>-<short-slug>.md` using [TEMPLATE.md](TEMPLATE.md). The phase order lives in `.aiassistant/plans/roadmap.md`: if the plan changes the order or adds tickets, update it (never with status text). Which PR ships that change is in `execute-plan`'s "Close-out".
 
 Write it so a sub-agent with no conversation history (the lookahead and the verifier) can understand and check any single step from the plan file alone.
 
@@ -56,6 +57,6 @@ Write it so a sub-agent with no conversation history (the lookahead and the veri
 
 - Show the user the plan path and a summary of the steps.
 - Offer to link the plan from the issue (a `gh issue comment`). Post only after the user says yes.
-- The plan ships alone as the issue's first PR: the Plan row in the plan's PRs table, plan only, review risk standard. Commit it on that row's branch (`<issue>-<slug>-plan`). If that branch already exists, for example because it was created when the slot was set up, switch to it (`git switch <branch>`). Otherwise run `git fetch origin` and create it from `origin/master` as "Git" in `CLAUDE.md` says. End your message with "Can I make this scoped commit?"; the user answers "make it so" or commits it themselves. Before pushing, do everything "Git" in `CLAUDE.md` asks of a push (its `beacon-code-review` checks the plan against the issue and the docs). Then open the PR (`Part of #<issue>`) and see it through as `execute-plan`'s "Pull request" section does, so the plan is reviewed before any code is written. `execute-plan` starts only after this PR merges. Don't commit plans on `master`: a dev worktree slot can't check `master` out (`docs/worktrees.md`). Set board statuses on the BEACON board (project #2, see `execute-plan`'s "Ticket status" for the `gh project` commands): the planned issue → **Ready**; any issues created during planning → **Backlog**, added to the board if missing, each with a `Phase` (field on the board) and the `MVP` milestone when it is MVP work (post-MVP issues get the `Post-MVP` phase and no milestone). `execute-plan` moves the ticket to **In progress** when it starts.
+- The plan ships as the issue's first PR, with no code: the Plan row in the plan's PRs table, review risk standard. Commit it on that row's branch (`<issue>-<slug>-plan`). If that branch already exists, for example because it was created when the slot was set up, switch to it (`git switch <branch>`). Otherwise run `git fetch origin` and create it from `origin/master` as "Git" in `CLAUDE.md` says. End your message with "Can I make this scoped commit?"; the user answers "make it so" or commits it themselves. Before pushing, do everything "Git" in `CLAUDE.md` asks of a push (its `beacon-code-review` checks the plan against the issue and the docs). Then open the PR (`Part of #<issue>`) and see it through as `execute-plan`'s "Pull request" section does, so the plan is reviewed before any code is written. What comes after this PR merges is in `execute-plan`'s "Close-out". Don't commit plans on `master`: a dev worktree slot can't check `master` out (`docs/worktrees.md`). Set board statuses on the BEACON board (project #2, see `execute-plan`'s "Ticket status" for the `gh project` commands): the planned issue → **Ready**; any issues created during planning → **Backlog**, added to the board if missing, each with a `Phase` (field on the board) and the `MVP` milestone when it is MVP work (post-MVP issues get the `Post-MVP` phase and no milestone). `execute-plan` moves the ticket to **In progress** when it starts.
 
 If anything you say doesn't land, the user may call `wait-what`.

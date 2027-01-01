@@ -27,7 +27,7 @@ Copy this structure into `.aiassistant/plans/<issue>-<short-slug>.md`. Keep ever
 <WCAG 2.1 AA requirements from `.agents/commands/accessibility.md`, per UI element. Required whenever any step touches a `.vue` file.>
 
 ## PRs
-Smallest possible PRs, in merge order. Each one merges to `master` on its own and leaves it green and shippable. The Plan row is always this plan alone (`implementation-plan`, "Hand off"); the code PRs are lettered from A.
+Smallest possible PRs, in merge order. Each one merges to `master` on its own and leaves it green and shippable. The Plan row is this plan (`implementation-plan`, "Hand off"); `execute-plan`'s "Close-out" says when it also carries a roadmap.md edit. The code PRs are lettered from A.
 
 | PR | Steps | Branch | Merges after | Review risk |
 |---|---|---|---|---|
@@ -58,8 +58,10 @@ Smallest possible commits: one behavior or one refactor move per step.
 
 **Docs:** <docs this step updates, or N/A>
 
-**Manual tests (user):**
-1. **Do:** <exact steps> → **Expect:** <result>
+**Real-use checks (session):** <each check the session runs itself in the real setup, and what it shows, or none beyond the containers>
+
+**Manual tests (user):** <only what a session can't do itself, or none>
+1. **Do:** <exact steps> → **Expect:** <result> (drop this list when there are none)
 
 **Suggested commit message:** <one line, no attribution trailers>
 
@@ -68,7 +70,8 @@ Smallest possible commits: one behavior or one refactor move per step.
 ## Definition of done
 Per PR:
 - [ ] Every test container marked required in `.agents/DOCS-INDEX.md` (Test strategies) passes
-- [ ] Manual tests for the PR's steps done by the user
+- [ ] Real-use checks for the PR's steps run by the session
+- [ ] Manual tests for the PR's steps done by the user, if there are any
 - [ ] `beacon-code-review` against `origin/master` done; findings fixed, ticketed or waived
 - [ ] Automated PR review (`REVIEW.md`) triaged
 - [ ] High-risk PRs (or PRs escalated by a review finding): CodeRabbit review triaged
@@ -81,4 +84,12 @@ Whole plan (checked on the last PR):
 
 ## Deferred
 - <item> → #<issue>
+
+## Session handoff
+- **Where:** <the PR and its branch, the step in progress and what's done in it, the last committed step and its commit>
+- **Next action:** <what the session does next>
+- **Waiting on the user:** <a rebuild, manual tests, a commit approval or an open question, or nothing>
+- **Decisions:** <decisions made since the plan was written that aren't recorded elsewhere in the plan yet, or none>
+- **Promises to other lanes:** <what this plan promised another lane, or none>
+- **After this PR merges:** <what the next session does>
 ```

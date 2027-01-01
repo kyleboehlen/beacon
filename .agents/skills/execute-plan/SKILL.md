@@ -1,6 +1,6 @@
 ---
 name: execute-plan
-description: Execute a plan written by implementation-plan, one step at a time. You implement each step test-first in the main thread while a lookahead sub-agent prepares the next step, then a fresh verifier sub-agent reviews the step and checks the containers; the user runs manual tests and approves each step's commit. Ends with an architecture scan, code review, PR and review triage (CodeRabbit on high-risk PRs only). Use when the user wants to execute or implement a plan file.
+description: Execute a plan written by implementation-plan, one step at a time. You implement each step test-first in the main thread while a lookahead sub-agent prepares the next step, then a fresh verifier sub-agent reviews the step and checks the containers; the session runs each step's real-use checks, and the user runs any manual tests and approves each step's commit. Ends with an architecture scan, code review, PR and review triage (CodeRabbit on high-risk PRs only). Use when the user wants to execute or implement a plan file.
 disable-model-invocation: true
 ---
 
@@ -15,11 +15,7 @@ Every sub-agent starts with a fresh context window and gets everything it needs 
 
 **You** make every real change to repo files with the Edit/Write tools (never python, sed, shell redirection or scripts), so the user sees each change exactly once, as an IDE diff. Commit or push only with the user's codeword, "make it so" (see "Git" in `CLAUDE.md`). Never merge.
 
-**Session handoff.** One long session is fine (auto-compaction keeps it going), but a session can die or be handed off, so the plan file carries a `## Session handoff` section at the end. After anything that changes where the work stands (a step committed, a test turned red or green, the user approving, deciding or rejecting something, a rebuild or manual test requested), overwrite that section with Edit:
-- the current PR, its branch and the step in progress, with the last committed step and its commit
-- what's done in the step in progress, and the next action
-- what's waiting on the user (a rebuild, manual tests, a commit approval, an open question)
-- decisions made since the plan was written that aren't recorded elsewhere in the plan yet
+**Session handoff.** One long session is fine (auto-compaction keeps it going), but a session can die or be handed off, so the plan file carries a `## Session handoff` section at the end, with the labels `implementation-plan`'s [TEMPLATE.md](../implementation-plan/TEMPLATE.md) gives it. After anything that changes where the work stands (a step committed, a test turned red or green, the user approving, deciding or rejecting something, a rebuild or manual test requested), overwrite that section with Edit, filling in every label.
 
 **Resuming** (a new session, or after a session died): read the plan's `## Session handoff` and check it against `git status`, `git fetch origin && git log origin/master..HEAD` and `gh pr list --state all`. Where they disagree, git and GitHub win; fix the handoff section, then tell the user where you're resuming and continue from the next action. Switch to the PR's branch if it exists; create it only if it doesn't.
 
@@ -29,7 +25,7 @@ The plan path (`.aiassistant/plans/<issue>-*.md`). If the user didn't give one, 
 
 ## 0. Preflight
 
-1. Read the plan and `.agents/DOCS-INDEX.md`. If any step is missing seams, automated tests, or (for UI steps) accessibility requirements, stop. Send the user back to `implementation-plan` instead of guessing. The plan must already be on `master`, its plan-only PR merged: if `git fetch origin && git cat-file -e origin/master:<plan path>` fails, stop and finish `implementation-plan`'s hand-off first.
+1. Read the plan and `.agents/DOCS-INDEX.md`. If any step is missing seams, automated tests, or (for UI steps) accessibility requirements, stop. Send the user back to `implementation-plan` instead of guessing. The plan must already be on `master`, its plan PR merged: if `git fetch origin && git cat-file -e origin/master:<plan path>` fails, stop and finish `implementation-plan`'s hand-off first.
 2. The working tree should be clean. If it isn't, ask the user to commit or stash first.
 3. Every test container marked required in `.agents/DOCS-INDEX.md` (Test strategies) is green, with `beacon-backend-dev` up. In a dev worktree slot the user doesn't start the stack from Rider, so if this checkout's stack is down, start it yourself from the checkout root: `.agents/scripts/worktree.sh env`, then `docker compose -f beacon-infra/docker-compose-develop.yml up -d` (see "Starting the stack without Rider" in `docs/worktrees.md`). Wait for the test containers' first run to finish before reading them. `beacon-http-test-dev` often runs before `beacon-backend-dev` is ready and fails every request with "Connection refused": wait for "Now listening on" in the `backend-dev` log, then rerun it with `docker compose -f beacon-infra/docker-compose-develop.yml restart http-test` (`http-tests.md` Steps 1 and 2). Don't rerun it with `up http-test`: that can recreate `backend-dev` and fail the same way. `beacon-playwright` isn't part of `up -d` (it's in the `e2e` profile and runs once): run it after `backend-dev` is ready (`playwright.md`). Read each container with the command doc the table names. If a container still won't start, or is red before any change, stop and tell the user. Don't start on a red baseline. **One exception:** when the plan exists to fix those exact failures and lists them (for example, #117's failing `rules.http` requests). Confirm the red results match the plan's list exactly; any other failure still stops the run.
 4. Move the ticket to **In Progress** (see "Ticket status" below).
@@ -51,11 +47,11 @@ The board is **BEACON** (project #2 for `kyleboehlen`). Its Status options are B
 | When | Move to |
 |---|---|
 | Preflight passes, before the first step | **In progress**: the plan's issue, and its parent issue if the parent isn't already In progress |
-| A code PR for the issue is opened (the plan PR leaves the issue in **Ready**) | **In Testing** (manual tests and review triage happen here) |
+| A code PR for the issue is opened (the plan PR leaves the issue in **Ready**) | **In Testing** (manual tests, if any, and review triage happen here) |
 | Work resumes on the next PR of a multi-PR plan | Back to **In progress** |
 | The last PR merges | **Done**: the PR body says `Closes #<issue>`, so GitHub closes the issue. Check that the board moved it; if not, move it. |
 
-If the plan changes the order or contents of `.aiassistant/plans/roadmap.md` (order only, never status), update it in the **last PR, before it merges**, so the change ships with that PR and nothing is left uncommitted after the merge.
+Which PR ships a change to `.aiassistant/plans/roadmap.md` is in Close-out (section 5).
 
 A parent epic (for example #74) only moves to **In progress** while any child is open. A child's PR never moves its parent to In Testing or Done, and its PR body never says `Closes #<parent>`. GitHub doesn't close a parent when its sub-issues close: when the last child reaches Done, close the parent (`gh issue close <parent-number>`) and check the board moved it to Done; if not, move it.
 
@@ -77,7 +73,7 @@ Plans are split into the smallest possible PRs (the plan's PRs table). The plan 
 1. Wait until the previous PR is merged; Beacon doesn't stack PRs. Then run `git fetch origin` and create the PR's branch yourself from `origin/master` as "Git" in `CLAUDE.md` says, using the branch name in the plan's PRs table. Never `git switch master`: in a dev worktree slot (`docs/worktrees.md`) `master` is checked out in the main checkout, and git refuses to check it out twice.
 2. Run the step loop (section 2.1) for that PR's steps only.
 3. Run the PR review (section 3) and pull request (section 4) for that PR.
-4. Move to the next PR only after the user says this one is merged.
+4. Move to the next PR only after the user says this one is merged, through Close-out (section 5).
 
 Keep each PR as small as the plan says. If a step is growing beyond one behavior or one refactor move, stop and propose splitting it, and the PR too if needed.
 
@@ -93,6 +89,7 @@ Implement step N test-first, following `.agents/skills/tdd/SKILL.md` including i
 - Make small, focused Edit calls so each IDE diff is easy to review. If the user rejects an edit, stop and ask why before trying anything else.
 - Update every doc step N lists, in this step. Don't touch work belonging to other steps or edit files under `.scratch/`.
 - Read the container logs after each change, as the strategy files describe.
+- Once step N is implemented, run every one of its **Real-use checks (session)** yourself, in the real setup, and note what each showed. A failing check is fixed like a failing test. Never hand one to the user.
 
 ### 2b. Lookahead (step N+1), in parallel with 2a
 
@@ -134,12 +131,13 @@ Present, then **stop and wait**:
 - What step N changed (`git diff --stat`) and which tests were added, per container
 - The verifier's verdict and container results, plus what you fixed in response
 - Docs updated
-- **Manual tests**: the Do → Expect list for the user to run now
+- **Real-use checks**: each one you ran, and what it showed
+- **Manual tests**: the Do → Expect list for the user to run now, only what a session can't do
 - The lookahead's `drift.md` for step N+1, blocking items first
 - The plan's suggested commit message for step N (no attribution trailers)
 - As the message's last line, on its own: "Can I make this scoped commit?"
 
-If the user answers "make it so" (or "mis"), make that one commit. Continue only when step N is committed (by you or the user) and the user has reported manual test results.
+If the user answers "make it so" (or "mis"), make that one commit. Continue only when step N is committed (by you or the user) and the user has reported manual test results, if the step had any.
 
 - A failed manual test becomes a new red test where a container can catch it. You fix it, the verifier runs again, then you pause again.
 - Confirm with `git status` that step N's changes are committed before continuing.
@@ -155,13 +153,23 @@ If the user answers "make it so" (or "mis"), make that one commit. Continue only
 ## 4. Pull request (every PR)
 
 1. Once the PR review above is done, do everything "Git" in `CLAUDE.md` asks of a push, ending with `.agents/scripts/push-ready.sh` to stamp the code as committed (the hook blocks a push without the stamp). Then end your message with "Can I push this branch?" on its own line ("Can I push this branch and open the PR?" when it has no PR yet). After fixes from a review (steps 4 and 5 below), review and stamp again before the next push.
-2. If the branch has no PR, offer to open one with `gh pr create`: title, link to the issue and plan, summary of steps, and the manual tests run. Use `Part of #<issue>` on every PR except the plan's last one, which says `Closes #<issue>`. No attribution lines. Then update the ticket status (see "Ticket status").
+2. If the branch has no PR, offer to open one with `gh pr create`: title, link to the issue and plan, summary of steps, the real-use checks run, and the manual tests run. Use `Part of #<issue>` on every PR except the plan's last one, which says `Closes #<issue>`. No attribution lines. Then update the ticket status (see "Ticket status").
 3. Wait for the automated PR review (`REVIEW.md`; it runs on its own when the PR opens and on each push). Read its comments and check (`gh pr view <number> --comments`, `gh pr checks <number>` and `gh api repos/kyleboehlen/beacon/pulls/<number>/comments`). Don't poll in a tight loop. If it didn't run (for example the check says it's out of credits), tell the user and pause. If its check failed without leaving a review, follow "When a review fails" in `REVIEW.md`.
 4. **Triage first. Don't fix anything yet.** Present a table of every review comment: file:line, its point, and your recommendation (**fix**, **won't fix** with a reason, **question**, or **already handled**). The user decides each one.
 5. You make the fixes the user approves (test-first), then run a verifier on them. Pause and ask "Can I make this scoped commit?"; then review and stamp again (step 1) and ask "Can I push this branch?".
 6. **CodeRabbit, high-risk PRs only.** CodeRabbit reviews are scarce and never run automatically (`.coderabbit.yaml`). Ask for one only when the plan's PRs table marks this PR **high** risk, or when `beacon-code-review` or the automated review found a blocking issue in one of `implementation-plan`'s risk areas (say which, and ask the user first). Ask after the fixes above are pushed, so it reviews the final version once: comment `@coderabbitai review`, wait for the review to land, then triage and fix as in steps 4 and 5.
 7. Ask before replying to or resolving review threads.
-8. Stop there. **The user merges.** Then return to the PR loop for the next PR.
+8. Stop there. **The user merges.** Then follow Close-out (section 5).
+
+## 5. Close-out (after each merge)
+
+This section is the one place that says what happens after a PR merges, the plan PR included. Other docs point here.
+
+1. **The ticket** moves as "Ticket status" says.
+2. **The roadmap:** Prime updates the Lanes section of `.aiassistant/plans/roadmap.md`.
+3. **What comes next:** after the plan PR, the plan's first code PR, with this skill. After a code PR, the plan's next PR, back in the PR loop (section 2) from the new `origin/master`. After the plan's last PR, the lane's next ticket in roadmap.md's Lanes section.
+
+**When roadmap.md changes ship.** A plan that changes roadmap.md commits that change in a PR, before it merges, so nothing is left uncommitted after the merge. A change found while planning ships in the plan PR (so the Plan row may carry a roadmap.md edit), and a change found while executing ships in the plan's last PR.
 
 ## Throughout
 
