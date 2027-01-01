@@ -15,15 +15,28 @@ Every sub-agent starts with a fresh context window and gets everything it needs 
 
 **You** make every real change to repo files with the Edit/Write tools (never python, sed, shell redirection or scripts), so the user sees each change exactly once, as an IDE diff. Commit or push only with the user's codeword, "make it so" (see "Git" in `CLAUDE.md`). Never merge.
 
-**Session handoff.** One long session is fine (auto-compaction keeps it going), but a session can die or be handed off, so the plan file carries a `## Session handoff` section at the end, with the labels `implementation-plan`'s [TEMPLATE.md](../implementation-plan/TEMPLATE.md) gives it. After anything that changes where the work stands (a step committed, a test turned red or green, the user approving, deciding or rejecting something, a rebuild or manual test requested), overwrite that section with Edit, filling in every label.
+**Session handoff.** A session covers one PR (Close-out, section 5), and auto-compaction keeps it going, but a session can die or be handed off, so it keeps live notes in `.aiassistant/handoff/<issue>.md` **in the main checkout**, whichever checkout the session is in: `.agents/scripts/worktree.sh where` prints the main checkout's path as its second word. The files are gitignored, so writing one never dirties a tree or makes a stamp stale, and they outlive a removed worktree. After anything that changes where the work stands (a step committed, a test turned red or green, the user approving, deciding or rejecting something, a rebuild or manual test requested), read the file and overwrite it, filling in every label:
 
-**Resuming** (a new session, or after a session died): read the plan's `## Session handoff` and check it against `git status`, `git fetch origin && git log origin/master..HEAD` and `gh pr list --state all`. Where they disagree, git and GitHub win; fix the handoff section, then tell the user where you're resuming and continue from the next action. Switch to the PR's branch if it exists; create it only if it doesn't.
+```markdown
+# Handoff: <title> (#<issue>)
+Check every fact here before relying on it: it was true when written and may not be now.
+- **Where:** <the PR and its branch, the step in progress and what's done in it, the last commit>
+- **Next action:** <what the session does next>
+- **Waiting on the user:** <a rebuild, manual tests, a commit approval or an open question, or nothing>
+- **Notes:** <anything else a resumed session needs that isn't in the plan or on GitHub, or none>
+```
+
+**What goes where.** Anything durable (a decision, a promise, something a later PR or lane needs to know) goes into the plan and is committed with the work. The handoff file is for what changes at moments the commit and PR flow can't carry: where the work stands, approvals, the push, review triage, the merge. A durable item that turns up when no commit can carry it (after the PR's last review, or after the merge) goes in **Notes**, and stays there until it's in the plan: the next session to read the file adds it, to go in with its next commit. On the plan's last PR no later session of this ticket will, so before the merge, commit it then, with a fresh review and stamp. A note another ticket needs goes in that ticket's file (create it from the template above if there isn't one). Another session may have written in yours, so when you overwrite it, keep the **Notes** that aren't in the plan yet. Older plans end with a `## Session handoff` section: read it as notes, including any instruction to stop, and don't update it.
+
+**Resuming** (a new session, or after a session died): read the ticket's handoff file, if there is one. **Every fact in a handoff may be out of date, so check each one before relying on it**, whether it's in the file or an older plan's section: the branch, commits and uncommitted changes with git (`git status`, `git fetch origin && git log origin/master..HEAD`), PRs and reviews with `gh` (`gh pr list --state all`), containers by reading them, and anything else where it lives. Ask the user about what nothing can confirm, such as a manual test result. Where they disagree, git and GitHub win; with no file, they and the plan's PRs table are all you need. Fix the file and tell the user where you're resuming. Get onto the PR's branch before Preflight: switch to it if it exists, and create it as PR loop step 1 says if it doesn't, so the containers and the lookahead see the latest code. Add a durable item waiting in **Notes** to the plan only after Preflight, so it doesn't make a new PR look under way. Then continue from the next action. A plan that isn't in the working tree yet is read with `git show origin/master:<plan path>`.
 
 ## Inputs
 
 The plan path (`.aiassistant/plans/<issue>-*.md`). If the user didn't give one, list the plans and ask.
 
 ## 0. Preflight
+
+**Resuming a PR that's under way** (its branch has commits or uncommitted changes, or it's open): expect the unfinished step's changes and failing tests, and plan additions from the handoff's **Notes**. Steps 2 and 3 don't stop for those, and still stop for anything they don't explain. Skip step 4: the ticket stays where it is.
 
 1. Read the plan and `.agents/DOCS-INDEX.md`. If any step is missing seams, automated tests, or (for UI steps) accessibility requirements, stop. Send the user back to `implementation-plan` instead of guessing. The plan must already be on `master`, its plan PR merged: if `git fetch origin && git cat-file -e origin/master:<plan path>` fails, stop and finish `implementation-plan`'s hand-off first.
 2. The working tree should be clean. If it isn't, ask the user to commit or stash first.
@@ -64,7 +77,7 @@ Before execution, `implementation-plan` has already put the planned issue in **R
 
 ## 1. First lookahead
 
-Before step 1, run a **lookahead** sub-agent (see below) for step 1. Time may have passed since planning, so this is also the drift check between the plan and the current code.
+Before the session's first step, run a **lookahead** sub-agent (see below) for it. Time may have passed since planning, so this is also the drift check between the plan and the current code.
 
 ## 2. PR loop
 
@@ -73,7 +86,7 @@ Plans are split into the smallest possible PRs (the plan's PRs table). The plan 
 1. Wait until the previous PR is merged; Beacon doesn't stack PRs. Then run `git fetch origin` and create the PR's branch yourself from `origin/master` as "Git" in `CLAUDE.md` says, using the branch name in the plan's PRs table. Never `git switch master`: in a dev worktree slot (`docs/worktrees.md`) `master` is checked out in the main checkout, and git refuses to check it out twice.
 2. Run the step loop (section 2.1) for that PR's steps only.
 3. Run the PR review (section 3) and pull request (section 4) for that PR.
-4. Move to the next PR only after the user says this one is merged, through Close-out (section 5).
+4. When the user says this one is merged, follow Close-out (section 5). The next PR starts in a fresh session.
 
 Keep each PR as small as the plan says. If a step is growing beyond one behavior or one refactor move, stop and propose splitting it, and the PR too if needed.
 
@@ -95,7 +108,7 @@ Implement step N test-first, following `.agents/skills/tdd/SKILL.md` including i
 
 Spawn a fresh sub-agent **when you start step N**, in the background, with:
 
-- The plan path and the full text of step N+1 (skip this if N is the last step).
+- The plan path and the full text of step N+1 (skip this if N is the PR's last step).
 - The brief:
   > You are one step ahead. **Don't modify the working tree.** The main thread is editing it while you work, so any change you make there, an undo included, can destroy its work.
   > - Write only under `.scratch/plans/<issue>/step-<N+1>/`, and name every path you write, move or delete in full (absolute), never relative to a `cd`.
@@ -153,6 +166,8 @@ If the user answers "make it so" (or "mis"), make that one commit. Continue only
 1. **Architecture scan (end), last PR only:** call the Skill tool with "improve-codebase-architecture" in its end-of-plan stage, scoped to everything the plan changed. Findings become fixes only if the user says so, in a separate small PR where possible. Otherwise they become issues.
 2. **Code review:** run `git fetch origin`, then call the Skill tool with "beacon-code-review" with `origin/master` as the fixed point (local `master` can be stale, especially in a dev worktree slot). That runs all four axes: Standards, Spec, Docs, Accessibility. Every step already had a verifier, so this review focuses on what spans steps: Spec against all of this PR's steps, Docs consistency across steps, and duplication between steps.
 3. **Triage review findings with the user:** fix now, new issue, or waived. You make the fixes yourself (test-first), then pause after each batch, ending with "Can I make this scoped commit?".
+
+   A finding that shows the plan is wrong, stale or missing something is triaged like any other, but is never waived (or marked **won't fix**) because the plan says otherwise. If the user accepts it, fix the plan file in the same PR, and the code follows the plan.
 4. **Definition of done:** go through the plan's per-PR checklist (and, on the last PR, the whole-plan checklist) item by item. Every required test container (`.agents/DOCS-INDEX.md`, Test strategies) green, with `beacon-playwright` run against the code as committed.
 
 ## 4. Pull request (every PR)
@@ -160,7 +175,7 @@ If the user answers "make it so" (or "mis"), make that one commit. Continue only
 1. Once the PR review above is done, do everything "Git" in `CLAUDE.md` asks of a push, ending with `.agents/scripts/push-ready.sh` to stamp the code as committed (the hook blocks a push without the stamp). Then end your message with "Can I push this branch?" on its own line ("Can I push this branch and open the PR?" when it has no PR yet). After fixes from a review (steps 4 and 5 below), review and stamp again before the next push.
 2. If the branch has no PR, offer to open one with `gh pr create`: title, link to the issue and plan, summary of steps, the real-use checks run, and the manual tests run. Use `Part of #<issue>` on every PR except the plan's last one, which says `Closes #<issue>`. No attribution lines. Then update the ticket status (see "Ticket status").
 3. Wait for the automated PR review (`REVIEW.md`; it runs on its own when the PR opens and on each push). Read its comments and check (`gh pr view <number> --comments`, `gh pr checks <number>` and `gh api repos/kyleboehlen/beacon/pulls/<number>/comments`). Don't poll in a tight loop. If it didn't run (for example the check says it's out of credits), tell the user and pause. If its check failed without leaving a review, follow "When a review fails" in `REVIEW.md`.
-4. **Triage first. Don't fix anything yet.** Present a table of every review comment: file:line, its point, and your recommendation (**fix**, **won't fix** with a reason, **question**, or **already handled**). The user decides each one.
+4. **Triage first. Don't fix anything yet.** Present a table of every review comment: file:line, its point, and your recommendation (**fix**, **won't fix** with a reason, **question**, or **already handled**). The user decides each one. A finding that shows the plan is wrong, stale or missing something follows section 3 step 3's rule.
 5. You make the fixes the user approves (test-first), then run a verifier on them. Pause and ask "Can I make this scoped commit?"; then review and stamp again (step 1) and ask "Can I push this branch?".
 6. **CodeRabbit, high-risk PRs only.** CodeRabbit reviews are scarce and never run automatically (`.coderabbit.yaml`). Ask for one only when the plan's PRs table marks this PR **high** risk, or when `beacon-code-review` or the automated review found a blocking issue in one of `implementation-plan`'s risk areas (say which, and ask the user first). Ask after the fixes above are pushed, so it reviews the final version once: comment `@coderabbitai review`, wait for the review to land, then triage and fix as in steps 4 and 5.
 7. Ask before replying to or resolving review threads.
@@ -168,11 +183,22 @@ If the user answers "make it so" (or "mis"), make that one commit. Continue only
 
 ## 5. Close-out (after each merge)
 
-This section is the one place that says what happens after a PR merges, the plan PR included. Other docs point here.
+This section is the one place that says what happens after a PR merges, the plan PR included. Other docs point here. Close-out ends the session, and commits nothing.
 
 1. **The ticket** moves as "Ticket status" says.
 2. **The roadmap:** Prime updates the Lanes section of `.aiassistant/plans/roadmap.md`.
-3. **What comes next:** after the plan PR, the plan's first code PR, with this skill. After a code PR, the plan's next PR, back in the PR loop (section 2) from the new `origin/master`. After the plan's last PR, the lane's next ticket in roadmap.md's Lanes section.
+3. **What comes next:** run `git fetch origin`, then work it out from the table below, `gh pr list --state all`, and the plan's PRs table and roadmap.md as they are on `origin/master` (not in the working tree).
+4. **The prompt:** end the reply with "Type `/clear`, then:" and the prompt alone in a code block. When there's none, say why instead.
+
+A lane's ticket is one that a slot's bullet in roadmap.md's Lanes section lists. Any other ticket is outside the lanes.
+
+| What just merged | The prompt |
+|---|---|
+| The plan PR, or a code PR with more left, of a lane's ticket | `/execute-plan <plan path>` |
+| The last PR of a lane's ticket | `/implementation-plan <next ticket>` if it has no merged plan, else `/execute-plan <its plan path>` |
+| Any PR of a ticket outside the lanes (Prime's own), the plan PR included | `/execute-plan <plan path>` while PRs remain; none after the last PR |
+
+**The next ticket** is the lane's next entry after the one just finished. An open blocked-by issue (`gh api repos/kyleboehlen/beacon/issues/<n>/dependencies/blocked_by`) or a condition written in the lane still wins: if the ticket has to wait, give no prompt and name what it waits for, so the lane keeps its order. Its plan is merged if `git ls-tree --name-only origin/master .aiassistant/plans/` lists `<n>-*.md`.
 
 **When roadmap.md changes ship.** A plan that changes roadmap.md commits that change in a PR, before it merges, so nothing is left uncommitted after the merge. A change found while planning ships in the plan PR (so the Plan row may carry a roadmap.md edit), and a change found while executing ships in the plan's last PR.
 

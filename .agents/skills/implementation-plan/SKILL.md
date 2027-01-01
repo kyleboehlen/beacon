@@ -16,8 +16,17 @@ Don't write code. Commit the plan file only with the user's codeword (see "Git" 
 
 The user names an issue number. If they didn't, ask.
 
+First run `git fetch origin` and look for an existing plan, in this order:
+
+1. **Merged** (`execute-plan`'s "Close-out" says how to tell): say so, give `/execute-plan <plan path>`, and stop.
+2. **Started** (a `<number>-*-plan` branch, local or on origin, or an open plan PR): switch to that branch, and fast-forward it if origin is ahead. If git refuses, say why and stop. With a plan file in the working tree, committed or not, load the issue as below, then resume: check the handoff file's facts and fix the file as `execute-plan`'s "Resuming" says, add any durable item waiting in its **Notes** to the plan, tell the user where you're resuming, and continue from the next action. The rest of "Resuming" (the PR branch, Preflight) is for execution. With none, bring the branch up to `origin/master` (`git merge --ff-only origin/master`; if it can't fast-forward, say so and stop), then start fresh on it.
+3. **Neither:** start fresh, on the latest code: `git switch --detach origin/master` (if git refuses, say why and stop).
+
+Then load:
+
+- The ticket's handoff file (`execute-plan`'s "Session handoff"), even when starting fresh: other sessions leave notes for this ticket there.
 - `gh issue view <number> --comments`, plus its parent and sub-issues (`gh api repos/kyleboehlen/beacon/issues/<number>/sub_issues`).
-- Any existing plan: `.aiassistant/plans/<number>-*.md`, and the parent's plan if this is a phase of a larger issue.
+- The parent's plan, if this is a phase of a larger issue.
 - `.aiassistant/plans/roadmap.md` (where the issue sits in the phase order) and any questionnaire answers that cite the issue (`.aiassistant/plans/questionnaires/`). Don't re-ask what a questionnaire already decided.
 - `.agents/DOCS-INDEX.md` and every file it lists. Run its re-scan command.
 
@@ -26,6 +35,10 @@ The user names an issue number. If they didn't, ask.
 Call the Skill tool with "improve-codebase-architecture". The direction is the issue's area (see that skill's "plan stages" section). Each candidate the user picks becomes a plan step, a new issue, or a rejection. The plan's scope only grows if the user says so.
 
 ### 3. Grill
+
+Before the first round, be on the plan's branch, `<issue>-<slug>-plan`: if step 1 didn't switch you to one, run `git fetch origin` and create it from `origin/master` as "Git" in `CLAUDE.md` says. Then, unless step 1 found a plan file, write the skeleton plan, `.aiassistant/plans/<issue>-<slug>.md`, with the branch's slug: [TEMPLATE.md](TEMPLATE.md) filled with what's decided so far, the architecture scan's picks included, and "not settled yet" everywhere else.
+
+Keep the session's handoff file (`execute-plan`'s "Session handoff") current: write it with the skeleton, and again after each round, before asking the next one. Put what the round decided into the skeleton plan's own sections, uncommitted. The handoff's **Where** gives the rounds done, and **Next action** the next round's questions, or writing the plan after the last round. A session that's cleared or dies then loses only the round in progress.
 
 Call the Skill tool with "grill-with-docs". Beyond the design itself, the grilling is not done until every item below is settled for every step:
 
@@ -49,7 +62,7 @@ Call the Skill tool with "grill-with-docs". Beyond the design itself, the grilli
 
 ### 4. Write the plan
 
-Write `.aiassistant/plans/<issue>-<short-slug>.md` using [TEMPLATE.md](TEMPLATE.md). The phase order lives in `.aiassistant/plans/roadmap.md`: if the plan changes the order or adds tickets, update it (never with status text). Which PR ships that change is in `execute-plan`'s "Close-out".
+Complete the skeleton plan, following [TEMPLATE.md](TEMPLATE.md), then update the handoff file, with the hand-off (step 5) as **Next action**, so a resume doesn't go back to grilling. The phase order lives in `.aiassistant/plans/roadmap.md`: if the plan changes the order or adds tickets, update it (never with status text). Which PR ships that change is in `execute-plan`'s "Close-out".
 
 Write it so a sub-agent with no conversation history (the lookahead and the verifier) can understand and check any single step from the plan file alone.
 
@@ -57,6 +70,6 @@ Write it so a sub-agent with no conversation history (the lookahead and the veri
 
 - Show the user the plan path and a summary of the steps.
 - Offer to link the plan from the issue (a `gh issue comment`). Post only after the user says yes.
-- The plan ships as the issue's first PR, with no code: the Plan row in the plan's PRs table, review risk standard. Commit it on that row's branch (`<issue>-<slug>-plan`). If that branch already exists, for example because it was created when the slot was set up, switch to it (`git switch <branch>`). Otherwise run `git fetch origin` and create it from `origin/master` as "Git" in `CLAUDE.md` says. End your message with "Can I make this scoped commit?"; the user answers "make it so" or commits it themselves. Before pushing, do everything "Git" in `CLAUDE.md` asks of a push (its `beacon-code-review` checks the plan against the issue and the docs). Then open the PR (`Part of #<issue>`) and see it through as `execute-plan`'s "Pull request" section does, so the plan is reviewed before any code is written. What comes after this PR merges is in `execute-plan`'s "Close-out". Don't commit plans on `master`: a dev worktree slot can't check `master` out (`docs/worktrees.md`). Set board statuses on the BEACON board (project #2, see `execute-plan`'s "Ticket status" for the `gh project` commands): the planned issue → **Ready**; any issues created during planning → **Backlog**, added to the board if missing, each with a `Phase` (field on the board) and the `MVP` milestone when it is MVP work (post-MVP issues get the `Post-MVP` phase and no milestone). `execute-plan` moves the ticket to **In progress** when it starts.
+- The plan ships as the issue's first PR, with no code: the Plan row in the plan's PRs table, review risk standard. Commit it on that row's branch, which you've been on since step 3. End your message with "Can I make this scoped commit?"; the user answers "make it so" or commits it themselves. Before pushing, do everything "Git" in `CLAUDE.md` asks of a push (its `beacon-code-review` checks the plan against the issue and the docs). Then open the PR (`Part of #<issue>`) and see it through as `execute-plan`'s "Pull request" section does, so the plan is reviewed before any code is written. Don't commit plans on `master`: a dev worktree slot can't check `master` out (`docs/worktrees.md`). Set board statuses on the BEACON board (project #2, see `execute-plan`'s "Ticket status" for the `gh project` commands): the planned issue → **Ready**; any issues created during planning → **Backlog**, added to the board if missing, each with a `Phase` (field on the board) and the `MVP` milestone when it is MVP work (post-MVP issues get the `Post-MVP` phase and no milestone). `execute-plan` moves the ticket to **In progress** when it starts. When the plan PR has merged, follow `execute-plan`'s "Close-out", which ends with the prompt to type after `/clear`.
 
 If anything you say doesn't land, the user may call `wait-what`.

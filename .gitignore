@@ -15,5 +15,8 @@ backend/Http/http-client.private.env.json
 # Plans shown to the user but never committed (CLAUDE.md, "Showing files and plans")
 .aiassistant/plans/drafts/
 
+# Live session notes, kept in the main checkout (execute-plan, "Session handoff")
+.aiassistant/handoff/
+
 # Presentations made by the show-me skill, and improve-codebase-architecture reports
 .aiassistant/show-me/

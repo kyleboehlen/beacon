@@ -17,6 +17,7 @@ Copy this structure into `.aiassistant/plans/<issue>-<short-slug>.md`. Keep ever
 
 ## Decisions
 - <decision> — <why>. ADR: `docs/adr/NNNN-<slug>.md` (if one was written)
+- <a promise to another lane, if any>. Later decisions that outlast a session are added here too.
 
 ## Docs to update
 | Doc | Change | Step |
@@ -84,12 +85,4 @@ Whole plan (checked on the last PR):
 
 ## Deferred
 - <item> → #<issue>
-
-## Session handoff
-- **Where:** <the PR and its branch, the step in progress and what's done in it, the last committed step and its commit>
-- **Next action:** <what the session does next>
-- **Waiting on the user:** <a rebuild, manual tests, a commit approval or an open question, or nothing>
-- **Decisions:** <decisions made since the plan was written that aren't recorded elsewhere in the plan yet, or none>
-- **Promises to other lanes:** <what this plan promised another lane, or none>
-- **After this PR merges:** <what the next session does>
 ```

@@ -47,12 +47,16 @@ source of truth. When a stage changes, change its own doc and this summary in th
 
 ## Inside implementation-plan
 
-1. **Load the issue:** the ticket with its comments, parent and sub-issues; any existing plan; where it sits in
-   `roadmap.md`; questionnaire answers that already decided something (never re-asked); and every doc in
-   `.agents/DOCS-INDEX.md`.
+1. **Load the issue:** first, any existing plan: a merged one ends the run with its `/execute-plan` prompt, and a
+   started one (a `-plan` branch or an open plan PR) is resumed, or started fresh on that branch if it has no plan file
+   yet. Anything else starts fresh on the latest `origin/master`. Then the ticket with its comments, parent and
+   sub-issues; the parent's plan; where it sits in `roadmap.md`; questionnaire answers that already decided something
+   (never re-asked); and every doc in `.agents/DOCS-INDEX.md`.
 2. **Architecture scan (start):** `improve-codebase-architecture` looks at the issue's area. Each candidate the user
    picks becomes a plan step, a new issue, or a rejection; scope only grows if the user says so.
-3. **Grill:** `grill-with-docs` questions the user against the docs until every step has settled:
+3. **Grill:** the session creates the plan branch and a skeleton plan, and records each round's decisions in it,
+   uncommitted, with its handoff notes. `grill-with-docs` questions the user against the docs until every step has
+   settled:
    - **Scope**, in and explicitly out (deferred items become issues).
    - **Steps** as the smallest possible commits: one behavior or one refactor move, never "and", each leaving every
      required test container green and the app working.
@@ -69,26 +73,28 @@ source of truth. When a stage changes, change its own doc and this summary in th
    - **Docs to update**, in the same step as the code, and any **ADRs**.
 4. **Write the plan** from `TEMPLATE.md` to `.aiassistant/plans/<issue>-<slug>.md`: goal, links, out of scope,
    decisions, docs to update, accessibility requirements, the PRs table, the steps (each readable by a sub-agent with
-   no conversation history), the definition of done, what's deferred, and the session handoff. Which PR ships a
+   no conversation history), the definition of done, and what's deferred. Which PR ships a
    roadmap order change is in `execute-plan`'s Close-out.
-5. **Hand off:** the user reviews the plan, which is committed, with no code, on the issue's first PR. That PR is
-   reviewed and stamped before its push like any other, and its automated review is triaged the same way. The planned
-   issue moves to **Ready**, new issues to **Backlog** with a Phase. What comes after that PR merges is
-   `execute-plan`'s Close-out.
+5. **Hand off:** the user reviews the plan, which is committed on the plan branch, with no code, as the issue's first
+   PR. That PR is reviewed and stamped before its push like any other, and its automated review is triaged the same
+   way. The planned issue moves to **Ready**, new issues to **Backlog** with a Phase. What comes after that PR merges
+   is `execute-plan`'s Close-out.
 
 ## Inside execute-plan
 
-**Preflight**, once: the plan is on `master` (its plan PR merged) and has seams, automated tests and (for UI)
-accessibility requirements, or it goes back to `implementation-plan`; the working tree is clean; the stack is up
-(started by the session if it's down) and every test container marked required in `.agents/DOCS-INDEX.md` (Test
-strategies) is green. A red baseline stops the run. The ticket moves to **In progress**.
+**Preflight**, at the start of each session, on the PR's branch (created first if need be): the plan is on `master` (its plan PR merged) and has seams, automated
+tests and (for UI) accessibility requirements, or it goes back to `implementation-plan`; the working tree is clean;
+the stack is up (started by the session if it's down) and every test container marked required in
+`.agents/DOCS-INDEX.md` (Test strategies) is green. A red baseline stops the run. The ticket moves to
+**In progress**. A session resuming a PR that's under way expects the unfinished step's changes and failing tests, and
+leaves the ticket where it is (`execute-plan`'s Preflight).
 
 **The step loop**, for each step of the current PR:
 
 1. **Lookahead (step N+1), in the background.** A fresh sub-agent works one step ahead: proposed tests, a suggested
    diff and drift notes (anything in the code that makes the next step wrong, harder or already done), all under
-   `.scratch/plans/<issue>/`, so the watch-mode containers don't run them early. The first lookahead, before step 1,
-   is also the drift check between the plan and today's code.
+   `.scratch/plans/<issue>/`, so the watch-mode containers don't run them early. The first lookahead, before the session's
+   first step, is also the drift check between the plan and today's code.
 2. **Implement step N, test-first, in the main thread.** The session adopts the proposed tests one at a time (each
    must fail before code is written for it), makes small Edit calls the user sees as IDE diffs, updates the docs the
    step lists, and reads the container logs after each change.
@@ -104,7 +110,9 @@ strategies) is green. A red baseline stops the run. The ticket moves to **In pro
    message ends with "Can I make this scoped commit?". The next step starts only after the step is committed (the
    user answers "make it so", or commits it themselves) and reports the manual test results, if there were any.
 
-The plan's `## Session handoff` section is kept current, so a new session can resume where the last one stopped.
+The session keeps live notes in a gitignored handoff file in the main checkout, so a new session in any checkout can
+resume where the last one stopped. What goes in it rather than the plan, and checking its facts on resume, are in
+`execute-plan`'s "Session handoff".
 
 ## Commits, pushes and the ready stamp
 
@@ -115,6 +123,8 @@ one place those rules are written, and a hook (`.agents/scripts/git-permission-h
 
 - **Commits and pushes need the codeword, and pushes need the ready stamp** (see "Git" in `CLAUDE.md`).
 - **Never push to `master`.** Every change goes through a PR.
+- **A session working a plan ends when its PR merges**, and hands off with the prompt to type after `/clear`, when
+  there is one (`execute-plan`'s Close-out).
 - **Ask before posting to GitHub** (comments, replies, resolving threads), and before opening a file in Rider (for the
   exceptions, see "Showing files and plans" in `CLAUDE.md`).
 - **Ticket and PR references** always carry a short title and the full URL.
