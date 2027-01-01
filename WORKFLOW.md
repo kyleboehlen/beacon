@@ -33,19 +33,15 @@ source of truth. When a stage changes, change its own doc and this summary in th
    edits it (`.agents/skills/edit-wt/`). Off by default.
 6. **Review cycles, before each PR.** On the plan's last PR, an architecture scan of everything the plan changed
    (`improve-codebase-architecture`). Then `beacon-code-review` against `origin/master`: Standards, Spec, Docs and
-   Accessibility, each in its own sub-agent, aimed at what spans steps. Every finding is triaged with the user (fix
-   now, new issue, or waived); fixes go test-first, each batch ending with "Can I make this scoped commit?". Then the
-   plan's definition of done, item by item, with every required test container green (`.agents/DOCS-INDEX.md`, Test
-   strategies). UI changes also get `/polish` (#169, once it lands).
+   Accessibility, each in its own sub-agent, aimed at what spans steps. Its findings are triaged as `execute-plan`'s
+   "PR review" step 3 says. Then the plan's definition of done, item by item, with every required test container green
+   (`.agents/DOCS-INDEX.md`, Test strategies). UI changes also get `/polish` (#169, once it lands).
 7. **Ready stamp, push and PR.** The session stamps the reviewed code (see "Git" in `CLAUDE.md`), then ends its
    message with "Can I push this branch and open the PR?". The PR opens with `Part of #<issue>`, or
    `Closes #<issue>` on the plan's last PR, ends with its `Worktree:` line (see "Rules across every stage"), and the
    ticket moves as `execute-plan`'s "Ticket status" says.
-8. **Automated review.** Kilo reviews every push using `REVIEW.md`. Every comment is triaged with the user first (fix,
-   won't fix, question, already handled), then the session fixes what they approve, runs a verifier on the fixes,
-   reviews and stamps again, and asks for the next push. Replies to review threads are posted only when the user says
-   so. If the review fails, follow "When a review fails" in `REVIEW.md`. CodeRabbit runs only on high-risk PRs, on an
-   `@coderabbitai review` comment after the fixes are pushed (`.coderabbit.yaml`).
+8. **Automated review.** Kilo reviews every push using `REVIEW.md`. Its comments, and CodeRabbit's when a PR gets
+   one, are triaged and fixed as `execute-plan`'s "Pull request" steps 3–7 say.
 9. **Merge.** The user merges, always. What happens next (the ticket's status, the roadmap's Lanes section, and the
    plan's next PR or the lane's next ticket) is `execute-plan`'s Close-out.
 
